@@ -1,12 +1,18 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useMemo, useState, type ReactNode } from "react";
 
 import {
   updateSiteSections,
   type SectionsActionState,
 } from "@/app/(admin)/admin/sites/actions";
 import { SectionFields } from "@/app/(admin)/admin/sites/section-fields";
+import {
+  IconChevronDown,
+  IconChevronUp,
+  IconEye,
+  IconEyeOff,
+} from "@/components/portal/icons";
 import { SiteEditorWorkspace } from "@/components/site-editor/site-editor-workspace";
 import type { LiveEditorSection } from "@/components/site-editor/build-live-document";
 import type { SiteDocument } from "@/lib/sites/document";
@@ -24,6 +30,17 @@ type SiteSectionsEditorProps = {
 
 const initialState: SectionsActionState = {};
 
+function serializeSections(list: LiveEditorSection[]) {
+  return JSON.stringify(
+    list.map((s) => ({
+      id: s.id,
+      is_visible: s.is_visible,
+      content: cleanContent(s.content),
+      settings: s.settings,
+    })),
+  );
+}
+
 export function SiteSectionsEditor({
   siteId,
   sections: initialSections,
@@ -34,17 +51,38 @@ export function SiteSectionsEditor({
 }: SiteSectionsEditorProps) {
   const action = updateSiteSections.bind(null, siteId);
   const [state, formAction, pending] = useActionState(action, initialState);
-  const [sections, setSections] = useState<LiveEditorSection[]>(
-    initialSections.map((section) => ({
-      id: section.id,
-      module_key: section.module_key,
-      section_key: section.section_key,
-      is_visible: section.is_visible,
-      content: section.content,
-      settings: section.settings,
-    })),
+
+  const mappedInitial = useMemo<LiveEditorSection[]>(
+    () =>
+      initialSections.map((section) => ({
+        id: section.id,
+        module_key: section.module_key,
+        section_key: section.section_key,
+        is_visible: section.is_visible,
+        content: section.content,
+        settings: section.settings,
+      })),
+    [initialSections],
   );
-  const [focusSectionKey, setFocusSectionKey] = useState<string | null>(null);
+
+  const [sections, setSections] = useState<LiveEditorSection[]>(mappedInitial);
+  const [focusSectionKey, setFocusSectionKey] = useState<string | null>(
+    mappedInitial[0]?.section_key ?? null,
+  );
+  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() =>
+    mappedInitial[0] ? { [mappedInitial[0].id]: true } : {},
+  );
+
+  const initialSnapshot = useMemo(
+    () => serializeSections(mappedInitial),
+    [mappedInitial],
+  );
+  const currentSnapshot = useMemo(
+    () => serializeSections(sections),
+    [sections],
+  );
+  const isDirty = currentSnapshot !== initialSnapshot;
+  const visibleCount = sections.filter((s) => s.is_visible).length;
 
   function moveSection(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -59,6 +97,36 @@ export function SiteSectionsEditor({
     });
   }
 
+  function toggleExpand(section: LiveEditorSection) {
+    setExpandedIds((prev) => {
+      const nextOpen = !prev[section.id];
+      if (nextOpen) {
+        setFocusSectionKey(section.section_key);
+      }
+      return { ...prev, [section.id]: nextOpen };
+    });
+  }
+
+  function jumpToSection(section: LiveEditorSection) {
+    setFocusSectionKey(section.section_key);
+    setExpandedIds((prev) => ({ ...prev, [section.id]: true }));
+    const el = document.getElementById(`editor-section-${section.id}`);
+    el?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  const allExpanded =
+    sections.length > 0 && sections.every((s) => Boolean(expandedIds[s.id]));
+
+  function toggleExpandAll() {
+    if (allExpanded) {
+      setExpandedIds({});
+    } else {
+      const next: Record<string, boolean> = {};
+      for (const s of sections) next[s.id] = true;
+      setExpandedIds(next);
+    }
+  }
+
   return (
     <SiteEditorWorkspace
       baseDocument={baseDocument}
@@ -68,117 +136,218 @@ export function SiteSectionsEditor({
       header={header}
       aside={aside}
     >
-      <form action={formAction} className="grid gap-6">
-        <input
-          type="hidden"
-          name="sections"
-          value={JSON.stringify(
-            sections.map((section) => ({
-              id: section.id,
-              is_visible: section.is_visible,
-              content: cleanContent(section.content),
-              settings: section.settings,
-            })),
-          )}
-        />
+      <form action={formAction} className="grid gap-5">
+        <input type="hidden" name="sections" value={currentSnapshot} />
 
         {state.error ? (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className="portal-error">
             {state.error}
           </p>
         ) : null}
 
-        <div className="grid gap-1">
-          <h2 className="text-lg font-medium">Seções</h2>
-          <p className="text-sm text-zinc-500">
-            Edite à esquerda e veja a prévia ao vivo à direita.
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="portal-section-title" style={{ fontSize: "1.18rem" }}>
+              Seções da página inicial
+            </h2>
+            <p className="portal-section-desc">
+              {visibleCount} de {sections.length} visíveis · edite e acompanhe
+              na prévia ao vivo.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={toggleExpandAll}
+            className="portal-btn portal-btn-ghost portal-btn-sm"
+          >
+            {allExpanded ? "Recolher todas" : "Expandir todas"}
+          </button>
         </div>
 
-        <div className="grid gap-4">
-          {sections.map((section, index) => (
-            <section
-              key={section.id}
-              className="grid gap-4 rounded-lg border border-transparent border-t-zinc-200 pt-6 focus-within:border-zinc-300 focus-within:bg-zinc-50/70 focus-within:p-4 focus-within:pt-4 dark:border-t-zinc-800 dark:focus-within:border-zinc-700 dark:focus-within:bg-zinc-900/40"
-              onFocusCapture={() => setFocusSectionKey(section.section_key)}
-            >
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="grid gap-1">
-                  <h3 className="font-medium">
-                    {moduleLabel(section.module_key)}
-                  </h3>
-                  <p className="text-sm text-zinc-500">
-                    {section.section_key} · {section.module_key}
-                  </p>
+        {/* Quick Section Outline Bar */}
+        {sections.length > 1 ? (
+          <div
+            className="mc-editor-outline"
+            role="navigation"
+            aria-label="Atalhos de seções"
+          >
+            {sections.map((section, idx) => (
+              <button
+                key={section.id}
+                type="button"
+                className="mc-outline-chip"
+                data-active={
+                  focusSectionKey === section.section_key ? "true" : "false"
+                }
+                data-hidden={!section.is_visible ? "true" : "false"}
+                onClick={() => jumpToSection(section)}
+              >
+                <span className="opacity-55">{idx + 1}.</span>
+                <span>{moduleLabel(section.module_key)}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+
+        {/* Accordion Section Cards */}
+        <div className="grid gap-3">
+          {sections.map((section, index) => {
+            const expanded = Boolean(expandedIds[section.id]);
+            return (
+              <section
+                id={`editor-section-${section.id}`}
+                key={section.id}
+                className="mc-section-card"
+                data-expanded={expanded ? "true" : "false"}
+                data-hidden={!section.is_visible ? "true" : "false"}
+                onFocusCapture={() => setFocusSectionKey(section.section_key)}
+              >
+                <div className="mc-section-card-head">
+                  <button
+                    type="button"
+                    className="mc-section-toggle"
+                    aria-expanded={expanded}
+                    onClick={() => toggleExpand(section)}
+                  >
+                    <span className="mc-section-index">{index + 1}</span>
+                    <span className="grid min-w-0">
+                      <span className="truncate text-sm font-semibold text-[var(--portal-ink)]">
+                        {moduleLabel(section.module_key)}
+                      </span>
+                      <span className="text-xs text-[var(--portal-muted)]">
+                        {section.is_visible ? "Visível no site" : "Oculta"}
+                      </span>
+                    </span>
+                  </button>
+
+                  <div className="flex items-center gap-1.5">
+                    <label
+                      className="mc-switch mr-1"
+                      title={
+                        section.is_visible
+                          ? "Ocultar seção no site"
+                          : "Exibir seção no site"
+                      }
+                    >
+                      <input
+                        type="checkbox"
+                        checked={section.is_visible}
+                        onChange={(event) => {
+                          const visible = event.target.checked;
+                          setSections((current) =>
+                            current.map((item, itemIndex) =>
+                              itemIndex === index
+                                ? { ...item, is_visible: visible }
+                                : item,
+                            ),
+                          );
+                        }}
+                      />
+                      <span className="mc-switch-track" aria-hidden="true" />
+                      <span className="sr-only">Visível</span>
+                    </label>
+
+                    <span
+                      className="text-[var(--portal-muted)] mr-1"
+                      aria-hidden="true"
+                    >
+                      {section.is_visible ? (
+                        <IconEye size={14} />
+                      ) : (
+                        <IconEyeOff size={14} />
+                      )}
+                    </span>
+
+                    <button
+                      type="button"
+                      className="mc-icon-btn"
+                      disabled={index === 0}
+                      onClick={() => moveSection(index, -1)}
+                      title="Mover para cima"
+                      aria-label={`Mover ${moduleLabel(section.module_key)} para cima`}
+                    >
+                      <IconChevronUp size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="mc-icon-btn"
+                      disabled={index === sections.length - 1}
+                      onClick={() => moveSection(index, 1)}
+                      title="Mover para baixo"
+                      aria-label={`Mover ${moduleLabel(section.module_key)} para baixo`}
+                    >
+                      <IconChevronDown size={15} />
+                    </button>
+                    <button
+                      type="button"
+                      className="mc-icon-btn"
+                      onClick={() => toggleExpand(section)}
+                      aria-label={expanded ? "Recolher seção" : "Expandir seção"}
+                      title={expanded ? "Recolher" : "Expandir"}
+                    >
+                      {expanded ? (
+                        <IconChevronUp size={15} />
+                      ) : (
+                        <IconChevronDown size={15} />
+                      )}
+                    </button>
+                  </div>
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <label className="flex items-center gap-2 text-sm">
-                    <input
-                      type="checkbox"
-                      checked={section.is_visible}
-                      onChange={(event) => {
-                        const visible = event.target.checked;
+
+                {expanded ? (
+                  <div className="mc-section-card-body">
+                    <SectionFields
+                      siteId={siteId}
+                      moduleKey={section.module_key}
+                      content={section.content}
+                      settings={section.settings}
+                      onContentChange={(content) => {
                         setSections((current) =>
                           current.map((item, itemIndex) =>
-                            itemIndex === index
-                              ? { ...item, is_visible: visible }
-                              : item,
+                            itemIndex === index ? { ...item, content } : item,
+                          ),
+                        );
+                      }}
+                      onSettingsChange={(settings) => {
+                        setSections((current) =>
+                          current.map((item, itemIndex) =>
+                            itemIndex === index ? { ...item, settings } : item,
                           ),
                         );
                       }}
                     />
-                    Visível
-                  </label>
-                  <button
-                    type="button"
-                    className="rounded-md border border-zinc-300 px-2 py-1 text-sm disabled:opacity-40 dark:border-zinc-700"
-                    disabled={index === 0}
-                    onClick={() => moveSection(index, -1)}
-                  >
-                    Subir
-                  </button>
-                  <button
-                    type="button"
-                    className="rounded-md border border-zinc-300 px-2 py-1 text-sm disabled:opacity-40 dark:border-zinc-700"
-                    disabled={index === sections.length - 1}
-                    onClick={() => moveSection(index, 1)}
-                  >
-                    Descer
-                  </button>
-                </div>
-              </div>
-
-              <SectionFields
-                siteId={siteId}
-                moduleKey={section.module_key}
-                content={section.content}
-                settings={section.settings}
-                onContentChange={(content) => {
-                  setSections((current) =>
-                    current.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, content } : item,
-                    ),
-                  );
-                }}
-                onSettingsChange={(settings) => {
-                  setSections((current) =>
-                    current.map((item, itemIndex) =>
-                      itemIndex === index ? { ...item, settings } : item,
-                    ),
-                  );
-                }}
-              />
-            </section>
-          ))}
+                  </div>
+                ) : null}
+              </section>
+            );
+          })}
         </div>
 
-        <button
-          type="submit"
-          disabled={pending || sections.length === 0}
-          className="sticky bottom-4 justify-self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white shadow-lg disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
-        >
-          {pending ? "Salvando…" : "Salvar"}
-        </button>
+        {/* Floating Sticky Save Bar */}
+        <div className="mc-editor-savebar">
+          <div className="mc-editor-savebar-status">
+            <span
+              className={`mc-editor-savebar-dot${
+                isDirty ? " mc-editor-savebar-dot-dirty" : ""
+              }`}
+              aria-hidden="true"
+            />
+            <span>
+              {pending
+                ? "Salvando alterações no rascunho…"
+                : isDirty
+                  ? "Há alterações não salvas no rascunho"
+                  : "Rascunho sincronizado"}
+            </span>
+          </div>
+          <button
+            type="submit"
+            disabled={pending || sections.length === 0}
+            className="portal-btn portal-btn-sage portal-btn-sm"
+          >
+            {pending ? "Salvando…" : "Salvar rascunho"}
+          </button>
+        </div>
       </form>
     </SiteEditorWorkspace>
   );

@@ -7,6 +7,13 @@ import {
   unpublishSite,
   type PublishActionState,
 } from "@/app/(admin)/admin/sites/actions";
+import {
+  IconAlertCircle,
+  IconCheckCircle,
+  IconExternalLink,
+  IconGlobe,
+  IconRefresh,
+} from "@/components/portal/icons";
 
 type SitePublishControlsProps = {
   siteId: string;
@@ -42,52 +49,55 @@ export function SitePublishControls({
 
   return (
     <div className="publish-controls">
-      <div className="grid gap-1">
-        <p className="portal-hint" style={{ margin: 0 }}>
-          {statusLabel}
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <p className="portal-hint">{statusLabel}</p>
         {isLive ? (
           <a
             href={publicUrl}
             target="_blank"
             rel="noreferrer"
-            className="text-sm font-medium underline-offset-4 hover:underline"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--portal-sage)] underline-offset-4 hover:underline"
           >
-            Abrir site público
+            <span>Abrir site público</span>
+            <IconExternalLink size={13} />
           </a>
-        ) : (
-          <p className="portal-hint" style={{ margin: 0 }}>
-            Publique para gerar o snapshot no ar.
-          </p>
-        )}
+        ) : null}
       </div>
 
       {needsRepublish ? (
         <div className="publish-pending-banner" role="status">
-          <strong>Há mudanças no rascunho.</strong>
-          <span>
-            {" "}
-            SEO, textos, blog ou perfil foram alterados depois da última
-            publicação. Clique em <em>Republicar</em> para ir ao ar.
-          </span>
+          <IconAlertCircle size={17} className="shrink-0 mt-0.5 text-[var(--portal-gold-deep)]" />
+          <div>
+            <strong>Alterações pendentes no rascunho.</strong> SEO, textos,
+            blog ou perfil mudaram desde a última publicação. Clique em{" "}
+            <em>Republicar agora</em> para atualizar o site no ar.
+          </div>
         </div>
       ) : null}
 
       {isLive && !hasPendingChanges ? (
-        <div className="publish-pending-banner publish-pending-banner-ok" role="status">
-          <strong>Site atualizado no ar.</strong>
-          <span>
-            {" "}
-            O público já vê a versão mais recente do rascunho. Só republicar se
-            fizer novas edições.
-          </span>
+        <div
+          className="publish-pending-banner publish-pending-banner-ok"
+          role="status"
+        >
+          <IconCheckCircle size={17} className="shrink-0 mt-0.5" />
+          <div>
+            <strong>Site sincronizado no ar.</strong> Os visitantes já veem a
+            versão mais recente do rascunho.
+          </div>
         </div>
       ) : null}
 
       {!isLive ? (
-        <div className="publish-pending-banner publish-pending-banner-info" role="status">
-          <strong>Site ainda em rascunho.</strong>
-          <span> Publique para o público ver a versão atual.</span>
+        <div
+          className="publish-pending-banner publish-pending-banner-info"
+          role="status"
+        >
+          <IconGlobe size={17} className="shrink-0 mt-0.5 text-[var(--portal-muted)]" />
+          <div>
+            <strong>Site em rascunho.</strong> Publique para gerar o snapshot
+            público e tornar a página acessível.
+          </div>
         </div>
       ) : null}
 
@@ -100,25 +110,39 @@ export function SitePublishControls({
               needsRepublish || !isLive
                 ? "portal-btn-attention"
                 : "portal-btn-primary"
-            } disabled:opacity-60`}
+            }`}
           >
-            {publishPending
-              ? isLive
-                ? "Republicando…"
-                : "Publicando…"
-              : isLive
-                ? needsRepublish
-                  ? "Republicar agora"
-                  : "Republicar"
-                : "Publicar"}
+            <IconRefresh size={14} />
+            <span>
+              {publishPending
+                ? isLive
+                  ? "Republicando…"
+                  : "Publicando…"
+                : isLive
+                  ? needsRepublish
+                    ? "Republicar agora"
+                    : "Republicar"
+                  : "Publicar site"}
+            </span>
           </button>
         </form>
         {isLive ? (
-          <form action={unpublishAction}>
+          <form
+            action={unpublishAction}
+            onSubmit={(event) => {
+              if (
+                !window.confirm(
+                  "Deseja retirar este site do ar? Os visitantes deixarão de acessar a página pública até uma nova publicação.",
+                )
+              ) {
+                event.preventDefault();
+              }
+            }}
+          >
             <button
               type="submit"
               disabled={pending}
-              className="portal-btn portal-btn-danger disabled:opacity-60"
+              className="portal-btn portal-btn-danger"
             >
               {unpublishPending ? "Despublicando…" : "Despublicar"}
             </button>

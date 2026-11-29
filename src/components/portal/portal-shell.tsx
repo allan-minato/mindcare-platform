@@ -1,0 +1,687 @@
+"use client";
+
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentType,
+  type ReactNode,
+} from "react";
+
+import { signOut } from "@/app/login/actions";
+import {
+  IconBuilding,
+  IconCalendar,
+  IconChevronRight,
+  IconClipboard,
+  IconGlobe,
+  IconHome,
+  IconKanban,
+  IconLayers,
+  IconLogOut,
+  IconMenu,
+  IconMessageCircle,
+  IconPlus,
+  IconPresentation,
+  IconSearch,
+  IconShield,
+  IconUser,
+  IconUsers,
+  IconWallet,
+  IconX,
+  type IconProps,
+} from "@/components/portal/icons";
+import { BETA_MODULES, type BetaModuleSlug } from "@/lib/roadmap/beta-modules";
+
+export type ShellNavItem = {
+  href: string;
+  label: string;
+  icon: ComponentType<IconProps>;
+  match: (pathname: string) => boolean;
+  badge?: string;
+  external?: boolean;
+};
+
+export type ShellNavGroup = {
+  label: string;
+  badge?: string;
+  items: ShellNavItem[];
+};
+
+export type ShellCommandItem = {
+  id: string;
+  group: string;
+  label: string;
+  subtitle?: string;
+  href: string;
+  icon: ComponentType<IconProps>;
+  badge?: string;
+};
+
+type PortalShellProps = {
+  mode: "admin" | "app";
+  userName: string;
+  userRoleLabel: string;
+  navGroups: ShellNavGroup[];
+  quickCommands?: ShellCommandItem[];
+  children: ReactNode;
+};
+
+const BETA_ICONS: Record<BetaModuleSlug, ComponentType<IconProps>> = {
+  contatos: IconUsers,
+  crm: IconKanban,
+  agendamento: IconCalendar,
+  whatsapp: IconMessageCircle,
+  financeiro: IconWallet,
+  clinicas: IconBuilding,
+  prontuario: IconClipboard,
+};
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "MC";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+}
+
+function buildBreadcrumbs(
+  pathname: string,
+  mode: "admin" | "app",
+): Array<{ label: string; href?: string }> {
+  const rootHref = mode === "admin" ? "/admin" : "/app";
+  const rootLabel = mode === "admin" ? "Admin" : "Portal";
+
+  const segments = pathname.split("/").filter(Boolean);
+  if (segments.length <= 1) {
+    return [{ label: rootLabel }, { label: "Visão geral" }];
+  }
+
+  const crumbs: Array<{ label: string; href?: string }> = [
+    { label: rootLabel, href: rootHref },
+  ];
+
+  const section = segments[1];
+  if (section === "professionals") {
+    crumbs.push({ label: "Profissionais", href: `${rootHref}/professionals` });
+    if (segments[2] === "new") {
+      crumbs.push({ label: "Novo profissional" });
+    } else if (segments[2]) {
+      crumbs.push({ label: "Cadastro" });
+    }
+    return crumbs;
+  }
+
+  if (section === "sites") {
+    if (mode === "admin") {
+      crumbs.push({ label: "Sites", href: "/admin/sites" });
+    } else {
+      crumbs.push({ label: "Meu site", href: rootHref });
+    }
+    if (segments[2] === "new") {
+      crumbs.push({ label: "Novo site" });
+    } else if (segments[2]) {
+      const siteRoot = `${rootHref}/sites/${segments[2]}`;
+      const sub = segments[3];
+      if (!sub) {
+        crumbs.push({ label: "Editor" });
+      } else {
+        crumbs.push({ label: "Editor", href: siteRoot });
+        if (sub === "ai") {
+          crumbs.push(
+            segments[4]
+              ? { label: "Criar com IA", href: `${siteRoot}/ai` }
+              : { label: "Criar com IA" },
+          );
+          if (segments[4]) crumbs.push({ label: "Revisar sugestões" });
+        } else if (sub === "seo") {
+          crumbs.push({ label: "SEO e descoberta" });
+        } else if (sub === "blog") {
+          crumbs.push(
+            segments[4]
+              ? { label: "Blog", href: `${siteRoot}/blog` }
+              : { label: "Blog" },
+          );
+          if (segments[4] === "new") crumbs.push({ label: "Novo post" });
+          else if (segments[4]) crumbs.push({ label: "Editar post" });
+        } else if (sub === "domains") {
+          crumbs.push({ label: "Domínios" });
+        }
+      }
+    }
+    return crumbs;
+  }
+
+  if (section === "team") {
+    crumbs.push({ label: "Equipe" });
+    return crumbs;
+  }
+
+  if (section === "profile") {
+    crumbs.push({ label: "Meu perfil" });
+    return crumbs;
+  }
+
+  if (section === "beta") {
+    crumbs.push({ label: "Ecossistema BETA", href: `${rootHref}/beta` });
+    if (segments[2]) {
+      const mod = BETA_MODULES.find((m) => m.slug === segments[2]);
+      crumbs.push({ label: mod?.shortLabel ?? segments[2] });
+    }
+    return crumbs;
+  }
+
+  return crumbs;
+}
+
+export function PortalShell({
+  mode,
+  userName,
+  userRoleLabel,
+  navGroups,
+  quickCommands = [],
+  children,
+}: PortalShellProps) {
+  const pathname = usePathname();
+  const router = useRouter();
+  const [drawerOpen, setDrawerOpen] = useState(false);
+  const [cmdOpen, setCmdOpen] = useState(false);
+  const [cmdQuery, setCmdQuery] = useState("");
+  const [selectedIdx, setSelectedIdx] = useState(0);
+  const cmdInputRef = useRef<HTMLInputElement>(null);
+
+  const rootHref = mode === "admin" ? "/admin" : "/app";
+  const breadcrumbs = useMemo(
+    () => buildBreadcrumbs(pathname, mode),
+    [pathname, mode],
+  );
+
+  // Build full command palette list
+  const allCommands = useMemo<ShellCommandItem[]>(() => {
+    const navCmds: ShellCommandItem[] = navGroups.flatMap((group) =>
+      group.items.map((item) => ({
+        id: `nav-${item.href}`,
+        group: group.label,
+        label: item.label,
+        href: item.href,
+        icon: item.icon,
+        badge: item.badge,
+      })),
+    );
+
+    const betaCmds: ShellCommandItem[] = BETA_MODULES.map((mod) => ({
+      id: `beta-${mod.slug}`,
+      group: "Demonstrações BETA",
+      label: mod.title,
+      subtitle: `${mod.phase} · ${mod.shortLabel}`,
+      href: `${rootHref}/beta/${mod.slug}`,
+      icon: BETA_ICONS[mod.slug],
+      badge: "BETA",
+    }));
+
+    const seen = new Set<string>();
+    const combined = [...quickCommands, ...navCmds, ...betaCmds];
+    return combined.filter((item) => {
+      if (seen.has(item.href)) return false;
+      seen.add(item.href);
+      return true;
+    });
+  }, [navGroups, quickCommands, rootHref]);
+
+  const filteredCommands = useMemo(() => {
+    const q = cmdQuery.trim().toLowerCase();
+    if (!q) return allCommands;
+    return allCommands.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        item.group.toLowerCase().includes(q) ||
+        (item.subtitle?.toLowerCase().includes(q) ?? false),
+    );
+  }, [allCommands, cmdQuery]);
+
+  // Global Cmd+K / Ctrl+K shortcut
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setCmdOpen((open) => !open);
+        setCmdQuery("");
+        setSelectedIdx(0);
+      } else if (event.key === "Escape") {
+        setCmdOpen(false);
+        setDrawerOpen(false);
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (cmdOpen) {
+      window.setTimeout(() => cmdInputRef.current?.focus(), 20);
+    }
+  }, [cmdOpen]);
+
+  function openPalette() {
+    setCmdQuery("");
+    setSelectedIdx(0);
+    setCmdOpen(true);
+  }
+
+  function runCommand(href: string) {
+    setCmdOpen(false);
+    setDrawerOpen(false);
+    router.push(href);
+  }
+
+  function handlePaletteKeyDown(event: React.KeyboardEvent<HTMLInputElement>) {
+    if (filteredCommands.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setSelectedIdx((i) => (i + 1) % filteredCommands.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setSelectedIdx(
+        (i) => (i - 1 + filteredCommands.length) % filteredCommands.length,
+      );
+    } else if (event.key === "Enter") {
+      event.preventDefault();
+      const target = filteredCommands[selectedIdx] ?? filteredCommands[0];
+      if (target) runCommand(target.href);
+    }
+  }
+
+  return (
+    <div className="mc-shell">
+      {drawerOpen ? (
+        <div
+          className="mc-drawer-backdrop"
+          onClick={() => setDrawerOpen(false)}
+          aria-hidden="true"
+        />
+      ) : null}
+
+      <aside
+        className="mc-sidebar"
+        data-open={drawerOpen ? "true" : "false"}
+        aria-label="Navegação principal"
+      >
+        <div className="mc-sidebar-head">
+          <Link
+            href={rootHref}
+            className="mc-brand"
+            onClick={() => setDrawerOpen(false)}
+          >
+            <span className="mc-brand-glyph" aria-hidden="true">
+              M
+            </span>
+            <span className="portal-brand-mark">
+              Mind<em>Care</em>
+            </span>
+          </Link>
+          <span className="mc-env-pill">
+            {mode === "admin" ? "Admin" : "Portal"}
+          </span>
+          <button
+            type="button"
+            className="mc-drawer-close"
+            onClick={() => setDrawerOpen(false)}
+            aria-label="Fechar menu"
+          >
+            <IconX size={16} />
+          </button>
+        </div>
+
+        <nav className="mc-sidebar-scroll">
+          {navGroups.map((group) => (
+            <div key={group.label} className="mc-nav-group">
+              <div className="mc-nav-group-label">
+                <span>{group.label}</span>
+                {group.badge ? (
+                  <span className="beta-badge beta-badge-sm">{group.badge}</span>
+                ) : null}
+              </div>
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = item.match(pathname);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="mc-nav-item"
+                    data-active={active ? "true" : "false"}
+                    aria-current={active ? "page" : undefined}
+                    onClick={() => setDrawerOpen(false)}
+                  >
+                    <Icon size={17} />
+                    <span className="mc-nav-item-label">{item.label}</span>
+                    {item.badge ? (
+                      <span className="beta-badge beta-badge-sm">
+                        {item.badge}
+                      </span>
+                    ) : null}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div className="mc-sidebar-foot">
+          <div className="mc-user-card">
+            <span className="mc-user-avatar" aria-hidden="true">
+              {getInitials(userName)}
+            </span>
+            <div className="mc-user-info">
+              <span className="mc-user-name">{userName}</span>
+              <span className="mc-user-role">{userRoleLabel}</span>
+            </div>
+          </div>
+          <form action={signOut}>
+            <button type="submit" className="mc-signout-btn">
+              <IconLogOut size={15} />
+              <span>Sair da conta</span>
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <div className="mc-main-col">
+        <header className="mc-topbar">
+          <div className="mc-topbar-left">
+            <button
+              type="button"
+              className="mc-menu-trigger"
+              onClick={() => setDrawerOpen(true)}
+              aria-label="Abrir menu de navegação"
+              aria-expanded={drawerOpen}
+            >
+              <IconMenu size={18} />
+            </button>
+
+            <nav className="mc-breadcrumbs" aria-label="Localização">
+              {breadcrumbs.map((crumb, index) => {
+                const isLast = index === breadcrumbs.length - 1;
+                return (
+                  <span
+                    key={`${crumb.label}-${index}`}
+                    className="inline-flex min-w-0 items-center gap-1.5"
+                  >
+                    {index > 0 ? (
+                      <IconChevronRight
+                        size={14}
+                        className="shrink-0 opacity-45"
+                      />
+                    ) : null}
+                    {isLast || !crumb.href ? (
+                      <span className="mc-breadcrumbs-current">
+                        {crumb.label}
+                      </span>
+                    ) : (
+                      <Link href={crumb.href}>{crumb.label}</Link>
+                    )}
+                  </span>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="mc-topbar-right">
+            <button
+              type="button"
+              className="mc-cmd-trigger"
+              onClick={openPalette}
+              aria-label="Abrir busca rápida (Ctrl+K)"
+            >
+              <IconSearch size={14} />
+              <span className="mc-cmd-trigger-text">Ir para…</span>
+              <kbd className="mc-kbd">Ctrl K</kbd>
+            </button>
+            <Link
+              href="/apresentacao"
+              className="portal-btn portal-btn-ghost portal-btn-sm hidden sm:inline-flex"
+            >
+              <IconPresentation size={14} />
+              <span>Apresentação</span>
+            </Link>
+          </div>
+        </header>
+
+        {children}
+      </div>
+
+      {cmdOpen ? (
+        <div
+          className="mc-cmdk-overlay"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Navegação rápida"
+          onClick={() => setCmdOpen(false)}
+        >
+          <div
+            className="mc-cmdk-dialog"
+            onClick={(event) => event.stopPropagation()}
+          >
+            <div className="mc-cmdk-input-row">
+              <IconSearch size={17} />
+              <input
+                ref={cmdInputRef}
+                type="text"
+                value={cmdQuery}
+                onChange={(event) => {
+                  setCmdQuery(event.target.value);
+                  setSelectedIdx(0);
+                }}
+                onKeyDown={handlePaletteKeyDown}
+                placeholder="Buscar páginas, ações ou módulos BETA..."
+                className="mc-cmdk-input"
+              />
+              <button
+                type="button"
+                onClick={() => setCmdOpen(false)}
+                className="mc-icon-btn"
+                aria-label="Fechar busca rápida"
+              >
+                <IconX size={14} />
+              </button>
+            </div>
+
+            <div className="mc-cmdk-list">
+              {filteredCommands.length === 0 ? (
+                <div className="py-8 text-center text-sm text-[var(--portal-muted)]">
+                  Nenhum destino encontrado para “{cmdQuery}”.
+                </div>
+              ) : (
+                filteredCommands.map((cmd, index) => {
+                  const Icon = cmd.icon;
+                  const prevGroup =
+                    index > 0 ? filteredCommands[index - 1]?.group : null;
+                  const showGroup = cmd.group !== prevGroup;
+                  return (
+                    <div key={cmd.id}>
+                      {showGroup ? (
+                        <div className="mc-cmdk-group">{cmd.group}</div>
+                      ) : null}
+                      <button
+                        type="button"
+                        className="mc-cmdk-item"
+                        data-selected={index === selectedIdx ? "true" : "false"}
+                        onMouseEnter={() => setSelectedIdx(index)}
+                        onClick={() => runCommand(cmd.href)}
+                      >
+                        <span className="mc-cmdk-item-left">
+                          <Icon size={16} className="shrink-0 opacity-70" />
+                          <span className="truncate">{cmd.label}</span>
+                          {cmd.subtitle ? (
+                            <span className="mc-cmdk-item-sub hidden sm:inline">
+                              · {cmd.subtitle}
+                            </span>
+                          ) : null}
+                        </span>
+                        {cmd.badge ? (
+                          <span className="beta-badge beta-badge-sm">
+                            {cmd.badge}
+                          </span>
+                        ) : null}
+                      </button>
+                    </div>
+                  );
+                })
+              )}
+            </div>
+
+            <div className="mc-cmdk-footer">
+              <span>Use ↑ ↓ para navegar · Enter para abrir</span>
+              <span>Esc para fechar</span>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+export function buildAdminNavGroups(canManageTeam: boolean): ShellNavGroup[] {
+  return [
+    {
+      label: "Operação",
+      items: [
+        {
+          href: "/admin",
+          label: "Visão geral",
+          icon: IconHome,
+          match: (p) => p === "/admin" || p === "/admin/",
+        },
+        {
+          href: "/admin/professionals",
+          label: "Profissionais",
+          icon: IconUsers,
+          match: (p) => p.startsWith("/admin/professionals"),
+        },
+        {
+          href: "/admin/sites",
+          label: "Sites",
+          icon: IconGlobe,
+          match: (p) => p.startsWith("/admin/sites"),
+        },
+        ...(canManageTeam
+          ? [
+              {
+                href: "/admin/team",
+                label: "Equipe",
+                icon: IconShield,
+                match: (p: string) => p.startsWith("/admin/team"),
+              },
+            ]
+          : []),
+      ],
+    },
+    {
+      label: "Ecossistema futuro",
+      badge: "BETA",
+      items: [
+        {
+          href: "/admin/beta",
+          label: "Central BETA",
+          icon: IconLayers,
+          match: (p) => p === "/admin/beta" || p === "/admin/beta/",
+        },
+        ...BETA_MODULES.map((mod) => ({
+          href: `/admin/beta/${mod.slug}`,
+          label: mod.shortLabel,
+          icon: BETA_ICONS[mod.slug],
+          match: (p: string) => p.startsWith(`/admin/beta/${mod.slug}`),
+        })),
+      ],
+    },
+    {
+      label: "Comercial",
+      items: [
+        {
+          href: "/apresentacao",
+          label: "Apresentação",
+          icon: IconPresentation,
+          match: (p) => p.startsWith("/apresentacao"),
+        },
+      ],
+    },
+  ];
+}
+
+export function buildAdminQuickCommands(
+  canWrite: boolean,
+): ShellCommandItem[] {
+  if (!canWrite) return [];
+  return [
+    {
+      id: "quick-new-pro",
+      group: "Ações rápidas",
+      label: "Cadastrar profissional",
+      subtitle: "Novo cliente na plataforma",
+      href: "/admin/professionals/new",
+      icon: IconPlus,
+    },
+    {
+      id: "quick-new-site",
+      group: "Ações rápidas",
+      label: "Criar novo site",
+      subtitle: "Escolher profissional e template",
+      href: "/admin/sites/new",
+      icon: IconPlus,
+    },
+  ];
+}
+
+export function buildAppNavGroups(): ShellNavGroup[] {
+  return [
+    {
+      label: "Meu espaço",
+      items: [
+        {
+          href: "/app",
+          label: "Visão geral",
+          icon: IconHome,
+          match: (p) =>
+            p === "/app" || p === "/app/" || p.startsWith("/app/sites"),
+        },
+        {
+          href: "/app/profile",
+          label: "Meu perfil",
+          icon: IconUser,
+          match: (p) => p.startsWith("/app/profile"),
+        },
+      ],
+    },
+    {
+      label: "Ecossistema futuro",
+      badge: "BETA",
+      items: [
+        {
+          href: "/app/beta",
+          label: "Central BETA",
+          icon: IconLayers,
+          match: (p) => p === "/app/beta" || p === "/app/beta/",
+        },
+        ...BETA_MODULES.map((mod) => ({
+          href: `/app/beta/${mod.slug}`,
+          label: mod.shortLabel,
+          icon: BETA_ICONS[mod.slug],
+          match: (p: string) => p.startsWith(`/app/beta/${mod.slug}`),
+        })),
+      ],
+    },
+    {
+      label: "Comercial",
+      items: [
+        {
+          href: "/apresentacao",
+          label: "Apresentação MindCare",
+          icon: IconPresentation,
+          match: (p) => p.startsWith("/apresentacao"),
+        },
+      ],
+    },
+  ];
+}

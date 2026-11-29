@@ -28,7 +28,6 @@ export function ScrollReveal({
 
   useEffect(() => {
     if (immediate) {
-      setVisible(true);
       return;
     }
 
@@ -38,8 +37,10 @@ export function ScrollReveal({
     }
 
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      setVisible(true);
-      return;
+      const reducedFrame = window.requestAnimationFrame(() => {
+        setVisible(true);
+      });
+      return () => window.cancelAnimationFrame(reducedFrame);
     }
 
     const scrollRoot = closestScrollRoot(node);

@@ -38,28 +38,28 @@ export function SiteEditorWorkspace({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-[#e4ddd2] px-6 py-2 lg:hidden">
+      <div className="flex items-center gap-2 border-b border-[var(--portal-line)] bg-white px-5 py-2 lg:hidden">
         <TabButton
           active={mobileTab === "edit"}
           onClick={() => setMobileTab("edit")}
         >
-          Editar
+          Editar conteúdo
         </TabButton>
         <TabButton
           active={mobileTab === "preview"}
           onClick={() => setMobileTab("preview")}
         >
-          Prévia
+          Prévia ao vivo
         </TabButton>
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)] xl:grid-cols-[minmax(24rem,32rem)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(25rem,33rem)_minmax(0,1fr)]">
         <div
-          className={`min-h-0 overflow-y-auto px-6 pb-6 pt-4 lg:pt-5 ${
+          className={`min-h-0 overflow-y-auto px-5 pb-8 pt-5 sm:px-6 ${
             mobileTab === "edit" ? "block" : "hidden lg:block"
           }`}
         >
-          <div className="mx-auto flex w-full max-w-xl flex-col gap-8">
+          <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
             {header}
             {aside}
             {children}
@@ -67,7 +67,7 @@ export function SiteEditorWorkspace({
         </div>
 
         <div
-          className={`min-h-[70vh] border-t border-[#e4ddd2] bg-[#f3efe8] px-3 pb-2 pt-1 lg:sticky lg:top-0 lg:h-[100dvh] lg:max-h-[100dvh] lg:border-t-0 lg:border-l ${
+          className={`min-h-[70vh] border-t border-[var(--portal-line)] bg-[var(--portal-paper-subtle)] px-3 pb-3 pt-1 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:max-h-[calc(100dvh-58px)] lg:border-t-0 lg:border-l ${
             mobileTab === "preview" ? "block" : "hidden lg:block"
           }`}
         >
@@ -96,11 +96,11 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-md px-3 py-1.5 text-sm font-semibold transition"
+      className="rounded-lg px-3 py-1.5 text-sm font-semibold transition"
       style={
         active
-          ? { background: "#141210", color: "#fffcf8" }
-          : { background: "transparent", color: "#5c564e" }
+          ? { background: "#161412", color: "#fffdf9" }
+          : { background: "transparent", color: "#6e675e" }
       }
     >
       {children}

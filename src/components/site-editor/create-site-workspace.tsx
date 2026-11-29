@@ -4,11 +4,11 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { buildCreatePreviewDocument } from "@/components/site-editor/build-live-document";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
-import type { EligibleProfessional, SiteTemplateOption } from "@/lib/sites/schema";
-import {
-  isTemplateKey,
-  type TemplateKey,
-} from "@/lib/templates/registry";
+import type {
+  EligibleProfessional,
+  SiteTemplateOption,
+} from "@/lib/sites/schema";
+import { isTemplateKey, type TemplateKey } from "@/lib/templates/registry";
 
 type CreateSiteWorkspaceProps = {
   professionals: EligibleProfessional[];
@@ -60,47 +60,47 @@ export function CreateSiteWorkspace({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-[#e4ddd2] px-6 py-2 lg:hidden">
+      <div className="flex items-center gap-2 border-b border-[var(--portal-line)] bg-white px-5 py-2 lg:hidden">
         <button
           type="button"
           onClick={() => setMobileTab("form")}
-          className="rounded-md px-3 py-1.5 text-sm font-semibold"
+          className="rounded-lg px-3 py-1.5 text-sm font-semibold"
           style={
             mobileTab === "form"
-              ? { background: "#141210", color: "#fffcf8" }
-              : { background: "transparent", color: "#5c564e" }
+              ? { background: "#161412", color: "#fffdf9" }
+              : { background: "transparent", color: "#6e675e" }
           }
         >
-          Formulário
+          Configuração
         </button>
         <button
           type="button"
           onClick={() => setMobileTab("preview")}
-          className="rounded-md px-3 py-1.5 text-sm font-semibold"
+          className="rounded-lg px-3 py-1.5 text-sm font-semibold"
           style={
             mobileTab === "preview"
-              ? { background: "#141210", color: "#fffcf8" }
-              : { background: "transparent", color: "#5c564e" }
+              ? { background: "#161412", color: "#fffdf9" }
+              : { background: "transparent", color: "#6e675e" }
           }
         >
-          Prévia
+          Prévia do template
         </button>
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)] xl:grid-cols-[minmax(24rem,32rem)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(25rem,33rem)_minmax(0,1fr)]">
         <div
-          className={`min-h-0 overflow-y-auto px-6 pb-6 pt-4 lg:pt-5 ${
+          className={`min-h-0 overflow-y-auto px-5 pb-8 pt-5 sm:px-6 ${
             mobileTab === "form" ? "block" : "hidden lg:block"
           }`}
         >
-          <div className="mx-auto flex w-full max-w-xl flex-col gap-8">
+          <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
             {header}
             {children}
           </div>
         </div>
 
         <div
-          className={`min-h-[70vh] border-t border-[#e4ddd2] bg-[#f3efe8] px-3 pb-2 pt-1 lg:sticky lg:top-0 lg:h-[100dvh] lg:max-h-[100dvh] lg:border-t-0 lg:border-l ${
+          className={`min-h-[70vh] border-t border-[var(--portal-line)] bg-[var(--portal-paper-subtle)] px-3 pb-3 pt-1 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:max-h-[calc(100dvh-58px)] lg:border-t-0 lg:border-l ${
             mobileTab === "preview" ? "block" : "hidden lg:block"
           }`}
         >
@@ -111,7 +111,7 @@ export function CreateSiteWorkspace({
               className="h-full"
             />
           ) : (
-            <p className="text-sm text-zinc-500">
+            <p className="p-6 text-sm text-[var(--portal-muted)]">
               Selecione um profissional para ver a prévia.
             </p>
           )}

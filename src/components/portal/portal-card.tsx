@@ -6,7 +6,11 @@ type PortalCardProps = {
   className?: string;
 };
 
-export function PortalCard({ children, quiet = false, className }: PortalCardProps) {
+export function PortalCard({
+  children,
+  quiet = false,
+  className,
+}: PortalCardProps) {
   return (
     <div
       className={`portal-card${quiet ? " portal-card-quiet" : ""}${
@@ -21,21 +25,26 @@ export function PortalCard({ children, quiet = false, className }: PortalCardPro
 type PortalSectionProps = {
   title: string;
   description?: string;
+  action?: ReactNode;
   children: ReactNode;
 };
 
 export function PortalSection({
   title,
   description,
+  action,
   children,
 }: PortalSectionProps) {
   return (
     <section className="portal-section">
       <div className="portal-section-head">
-        <h2 className="portal-section-title">{title}</h2>
-        {description ? (
-          <p className="portal-section-desc">{description}</p>
-        ) : null}
+        <div>
+          <h2 className="portal-section-title">{title}</h2>
+          {description ? (
+            <p className="portal-section-desc">{description}</p>
+          ) : null}
+        </div>
+        {action ? <div className="shrink-0">{action}</div> : null}
       </div>
       {children}
     </section>

@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { Fraunces, Manrope } from "next/font/google";
 
 import { PortalPageSkeleton } from "@/components/portal";
-import { AccessDenied, AdminHeader } from "@/app/(admin)/admin-shell";
+import { AccessDenied, AdminShell } from "@/app/(admin)/admin-shell";
 import "@/components/portal/portal.css";
 import { requireAdmin } from "@/lib/auth/admin";
 
@@ -50,8 +50,7 @@ async function AdminGate({ children }: { children: ReactNode }) {
 
   return (
     <div className={`${display.variable} ${sans.variable} admin-root`}>
-      <AdminHeader admin={access.admin} />
-      {children}
+      <AdminShell admin={access.admin}>{children}</AdminShell>
     </div>
   );
 }

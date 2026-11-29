@@ -8,7 +8,9 @@ import {
   PortalPage,
   PortalPageHeader,
   PortalSection,
+  StatusChip,
 } from "@/components/portal";
+import { IconArrowRight, IconClock } from "@/components/portal/icons";
 import { requireAdminProfile } from "@/lib/auth/admin";
 import {
   documentsReadyForGenerate,
@@ -28,6 +30,25 @@ type PageProps = {
   params: Promise<{ id: string }>;
 };
 
+function actionLabel(action: string) {
+  if (action === "generate") return "Geração completa do site";
+  if (action === "improve") return "Refinamento de módulo";
+  return action;
+}
+
+function runStatus(status: string) {
+  switch (status) {
+    case "applied":
+      return { label: "Aplicada", live: true, pending: false };
+    case "completed":
+      return { label: "Aguardando revisão", live: false, pending: true };
+    case "failed":
+      return { label: "Falhou", live: false, pending: false };
+    default:
+      return { label: "Processando", live: false, pending: true };
+  }
+}
+
 export default async function AdminSiteAiPage({ params }: PageProps) {
   await requireAdminProfile();
   const { id } = await params;
@@ -38,24 +59,24 @@ export default async function AdminSiteAiPage({ params }: PageProps) {
 
   const [documents, runs] = await Promise.all([
     listActiveAiDocuments(id),
-    listRecentRuns(id, 5),
+    listRecentRuns(id, 8),
   ]);
   const ready = documentsReadyForGenerate(documents);
   const missing = missingDocumentLabels(documents);
 
   return (
-    <PortalPage>
+    <PortalPage wide>
       <PortalPageHeader
         backHref={`/admin/sites/${id}`}
         backLabel="Voltar ao editor"
-        kicker="Inteligência artificial"
-        title="Criar com IA"
-        lead="Envie os três documentos estratégicos. A IA gera sugestões; o editor continua sendo a fonte oficial do conteúdo."
+        kicker="Assistente editorial · IA"
+        title="Estúdio de conteúdo com IA"
+        lead={`${site.name} · Envie os 3 PDFs estratégicos ou refine um módulo específico. Você sempre revisa antes de aplicar ao rascunho.`}
       />
 
       <PortalSection
-        title="Documentos"
-        description="PDF com texto selecionável. Você pode editar o site manualmente a qualquer momento, com ou sem estes arquivos."
+        title="1. Documentos estratégicos (3 PDFs)"
+        description="Envie PDFs com texto selecionável. A edição manual no editor continua sempre disponível."
       >
         <AiDocumentsPanel
           siteId={id}
@@ -67,34 +88,54 @@ export default async function AdminSiteAiPage({ params }: PageProps) {
       </PortalSection>
 
       <PortalSection
-        title="Melhorar módulo"
-        description="Ferramenta permanente: refine um conteúdo existente sem precisar regenerar o site inteiro."
+        title="2. Refinar módulo existente"
+        description="Ajuste o tom, clareza ou destaque de uma seção específica sem regenerar o site inteiro."
       >
         <AiImprovePanel siteId={id} portal="admin" />
       </PortalSection>
 
       {runs.length > 0 ? (
         <PortalSection
-          title="Gerações recentes"
-          description="Histórico de sugestões. Aplicar nunca publica o site automaticamente."
+          title="Histórico de sugestões"
+          description="Clique em qualquer execução para revisar ou reaplicar módulos ao rascunho."
         >
-          <ul className="flex flex-col gap-2">
-            {runs.map((run) => (
-              <li key={run.id}>
-                <Link
-                  href={`/admin/sites/${id}/ai/${run.id}`}
-                  className="portal-card portal-card-quiet flex items-center justify-between gap-3 text-sm"
-                >
-                  <span>
-                    {run.action} · {run.status}
-                  </span>
-                  <span className="text-[var(--portal-muted)]">
-                    {new Date(run.created_at).toLocaleString("pt-BR")}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
+          <div className="portal-list">
+            {runs.map((run) => {
+              const st = runStatus(run.status);
+              return (
+                <div key={run.id} className="portal-list-item">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-semibold text-[var(--portal-ink)]">
+                      {actionLabel(run.action)}
+                    </span>
+                    <StatusChip
+                      live={st.live}
+                      pending={st.pending}
+                      label={st.label}
+                    />
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <span className="inline-flex items-center gap-1 text-xs text-[var(--portal-muted)]">
+                      <IconClock size={13} />
+                      <span>
+                        {new Date(run.created_at).toLocaleString("pt-BR", {
+                          dateStyle: "short",
+                          timeStyle: "short",
+                        })}
+                      </span>
+                    </span>
+                    <Link
+                      href={`/admin/sites/${id}/ai/${run.id}`}
+                      className="portal-btn portal-btn-ghost portal-btn-sm"
+                    >
+                      <span>Revisar</span>
+                      <IconArrowRight size={13} />
+                    </Link>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </PortalSection>
       ) : null}
     </PortalPage>

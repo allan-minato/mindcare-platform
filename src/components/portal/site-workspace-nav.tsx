@@ -2,6 +2,16 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import type { ComponentType } from "react";
+
+import {
+  IconBookOpen,
+  IconGlobe,
+  IconLayout,
+  IconSearch,
+  IconSparkles,
+  type IconProps,
+} from "@/components/portal/icons";
 
 export type SiteWorkspaceArea =
   | "editor"
@@ -17,12 +27,15 @@ type SiteWorkspaceNavProps = {
   showDomains?: boolean;
 };
 
-const LABELS: Record<SiteWorkspaceArea, string> = {
-  editor: "Página inicial",
-  ai: "Criar com IA",
-  seo: "SEO",
-  blog: "Blog",
-  domains: "Domínios",
+const AREA_META: Record<
+  SiteWorkspaceArea,
+  { label: string; icon: ComponentType<IconProps> }
+> = {
+  editor: { label: "Página inicial", icon: IconLayout },
+  ai: { label: "Criar com IA", icon: IconSparkles },
+  seo: { label: "SEO", icon: IconSearch },
+  blog: { label: "Blog", icon: IconBookOpen },
+  domains: { label: "Domínios", icon: IconGlobe },
 };
 
 function resolveActive(pathname: string, root: string): SiteWorkspaceArea {
@@ -62,18 +75,24 @@ export function SiteWorkspaceNav({
 
   return (
     <nav className="portal-subnav" aria-label="Áreas do site">
-      {items.map((item) => (
-        <Link
-          key={item.area}
-          href={item.href}
-          className="portal-subnav-link"
-          data-active={item.area === active ? "true" : undefined}
-          aria-current={item.area === active ? "page" : undefined}
-          prefetch
-        >
-          {LABELS[item.area]}
-        </Link>
-      ))}
+      {items.map((item) => {
+        const meta = AREA_META[item.area];
+        const Icon = meta.icon;
+        const isActive = item.area === active;
+        return (
+          <Link
+            key={item.area}
+            href={item.href}
+            className="portal-subnav-link"
+            data-active={isActive ? "true" : undefined}
+            aria-current={isActive ? "page" : undefined}
+            prefetch
+          >
+            <Icon size={15} />
+            <span>{meta.label}</span>
+          </Link>
+        );
+      })}
     </nav>
   );
 }

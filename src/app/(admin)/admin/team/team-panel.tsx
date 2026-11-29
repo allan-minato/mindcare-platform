@@ -8,6 +8,7 @@ import {
   setTeamMemberRole,
   type TeamActionState,
 } from "@/app/(admin)/admin/team/actions";
+import { StatusChip } from "@/components/portal";
 import { adminRoleLabel, type AdminRole } from "@/lib/auth/roles";
 import { teamRoles, type TeamMember } from "@/lib/team/schema";
 
@@ -17,6 +18,13 @@ type TeamPanelProps = {
 };
 
 const initialState: TeamActionState = {};
+
+function getInitials(name: string) {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "MC";
+  if (parts.length === 1) return parts[0]!.slice(0, 2).toUpperCase();
+  return `${parts[0]![0] ?? ""}${parts[parts.length - 1]![0] ?? ""}`.toUpperCase();
+}
 
 export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
   const [inviteState, inviteAction, invitePending] = useActionState(
@@ -28,7 +36,15 @@ export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
     <div className="portal-form">
       <section className="portal-section">
         <div className="portal-section-head">
-          <h2 className="portal-section-title">Membros</h2>
+          <div>
+            <h2 className="portal-section-title">
+              Membros da equipe ({members.length})
+            </h2>
+            <p className="portal-section-desc">
+              Defina papéis de operação e controle quem tem acesso ao painel
+              administrativo.
+            </p>
+          </div>
         </div>
         {members.length === 0 ? (
           <p className="portal-hint">Nenhum membro cadastrado.</p>
@@ -47,16 +63,23 @@ export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
 
       <section className="portal-section">
         <div className="portal-section-head">
-          <h2 className="portal-section-title">Convidar</h2>
+          <div>
+            <h2 className="portal-section-title">Convidar operador</h2>
+            <p className="portal-section-desc">
+              O convidado receberá um e-mail para configurar a senha e acessar o
+              painel.
+            </p>
+          </div>
         </div>
         <form action={inviteAction} className="portal-field-grid">
           <div className="portal-label">
-            <label htmlFor="full_name">Nome</label>
+            <label htmlFor="full_name">Nome completo</label>
             <input
               id="full_name"
               name="full_name"
               type="text"
               required
+              placeholder="Nome do membro"
               className="portal-input"
             />
             {inviteState.fieldErrors?.full_name?.[0] ? (
@@ -66,12 +89,13 @@ export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
             ) : null}
           </div>
           <div className="portal-label">
-            <label htmlFor="email">E-mail</label>
+            <label htmlFor="email">E-mail corporativo</label>
             <input
               id="email"
               name="email"
               type="email"
               required
+              placeholder="nome@mindcare.com.br"
               className="portal-input"
             />
             {inviteState.fieldErrors?.email?.[0] ? (
@@ -79,7 +103,7 @@ export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
             ) : null}
           </div>
           <div className="portal-label">
-            <label htmlFor="role">Papel</label>
+            <label htmlFor="role">Papel inicial</label>
             <select
               id="role"
               name="role"
@@ -97,16 +121,18 @@ export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
             <button
               type="submit"
               disabled={invitePending}
-              className="portal-btn portal-btn-primary"
+              className="portal-btn portal-btn-sage"
             >
-              Enviar convite
+              {invitePending ? "Enviando convite…" : "Enviar convite"}
             </button>
           </div>
           {inviteState.error ? (
             <p className="portal-error portal-field-span">{inviteState.error}</p>
           ) : null}
           {inviteState.success ? (
-            <p className="portal-hint portal-field-span">{inviteState.success}</p>
+            <p className="portal-success-banner portal-field-span">
+              {inviteState.success}
+            </p>
           ) : null}
         </form>
       </section>
@@ -122,25 +148,28 @@ function MemberRow({
   isSelf: boolean;
 }) {
   return (
-    <div className="portal-list-item grid gap-3">
-      <div className="grid gap-1">
-        <p className="font-medium">
-          {member.full_name}
-          {isSelf ? (
-            <span className="ml-2 text-xs font-normal text-[var(--portal-muted)]">
-              você
+    <div className="portal-list-item">
+      <div className="flex min-w-0 items-center gap-3">
+        <span className="mc-avatar" aria-hidden="true">
+          {getInitials(member.full_name)}
+        </span>
+        <div className="min-w-0 grid gap-0.5">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[var(--portal-ink)]">
+              {member.full_name}
             </span>
-          ) : null}
-        </p>
-        <p className="portal-hint" style={{ margin: 0 }}>
-          {member.email}
-          {" · "}
-          {adminRoleLabel(member.role)}
-          {" · "}
-          {member.is_active ? "Ativo" : "Inativo"}
-        </p>
+            {isSelf ? <span className="beta-pill">Você</span> : null}
+            <StatusChip
+              live={member.is_active}
+              label={member.is_active ? "Ativo" : "Inativo"}
+            />
+          </div>
+          <p className="portal-hint">
+            {member.email} · {adminRoleLabel(member.role)}
+          </p>
+        </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         {teamRoles.map((role) => (
           <RoleButton
             key={role}
@@ -180,7 +209,9 @@ function RoleButton({
       <button
         type="submit"
         disabled={pending || active || disabled}
-        className={`portal-btn ${active ? "portal-btn-primary" : "portal-btn-ghost"}`}
+        className={`portal-btn portal-btn-sm ${
+          active ? "portal-btn-primary" : "portal-btn-ghost"
+        }`}
       >
         {adminRoleLabel(role)}
       </button>
@@ -209,7 +240,9 @@ function ActiveButton({
       <button
         type="submit"
         disabled={pending || disabled}
-        className="portal-btn portal-btn-ghost"
+        className={`portal-btn portal-btn-sm ${
+          isActive ? "portal-btn-danger" : "portal-btn-sage"
+        }`}
       >
         {isActive ? "Desativar" : "Reativar"}
       </button>

@@ -50,9 +50,9 @@ export function ProfessionalForm({
   const office = professional?.office_address ?? {};
   const social = professional?.social_links ?? {};
   const modes = new Set(professional?.attendance_modes ?? []);
-  const elevated = portalMode || studio;
-  const fieldClass = elevated ? portalInputClass : inputClass;
-  const labelClass = elevated ? "portal-label" : undefined;
+  const elevated = Boolean(portalMode || studio || true);
+  const fieldClass = portalInputClass;
+  const labelClass = "portal-label";
 
   return (
     <form
@@ -584,7 +584,5 @@ function Field({
   );
 }
 
-const inputClass =
-  "rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-zinc-500 read-only:opacity-70 dark:border-zinc-700";
-
 const portalInputClass = "portal-input";
+const inputClass = portalInputClass;

@@ -36,26 +36,32 @@ export function AiProgressPanel({
   mode = "generate",
   estimatedSeconds = mode === "generate" ? 55 : 25,
 }: AiProgressPanelProps) {
+  if (!active) {
+    return null;
+  }
+
+  return (
+    <AiProgressActive mode={mode} estimatedSeconds={estimatedSeconds} />
+  );
+}
+
+function AiProgressActive({
+  mode,
+  estimatedSeconds,
+}: {
+  mode: "generate" | "improve";
+  estimatedSeconds: number;
+}) {
   const [elapsed, setElapsed] = useState(0);
   const steps = mode === "generate" ? GENERATE_STEPS : IMPROVE_STEPS;
 
   useEffect(() => {
-    if (!active) {
-      setElapsed(0);
-      return;
-    }
-
-    setElapsed(0);
     const id = window.setInterval(() => {
       setElapsed((value) => value + 1);
     }, 1000);
 
     return () => window.clearInterval(id);
-  }, [active]);
-
-  if (!active) {
-    return null;
-  }
+  }, []);
 
   const currentStep =
     [...steps].reverse().find((step) => elapsed >= step.at) ?? steps[0]!;

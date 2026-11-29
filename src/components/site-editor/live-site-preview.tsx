@@ -11,6 +11,11 @@ import {
   type ReactNode,
 } from "react";
 
+import {
+  IconExternalLink,
+  IconMonitor,
+  IconSmartphone,
+} from "@/components/portal/icons";
 import type {
   SiteDocument,
   SiteDocumentBlogPost,
@@ -51,7 +56,7 @@ export function LiveSitePreview({
   previewBasePath,
   fullPreviewHref,
   focusSectionKey,
-  badge = "Ao vivo · não salvo",
+  badge = "Prévia ao vivo",
   className,
 }: LiveSitePreviewProps) {
   const [device, setDevice] = useState<PreviewDevice>("desktop");
@@ -121,7 +126,6 @@ export function LiveSitePreview({
     scrollBox.scrollTo({ top, behavior: "smooth" });
   }, [focusSectionKey, deferredDocument, deferredPost, device, zoom]);
 
-  // Links absolutos do site (/blog, /) saem do editor — redireciona para a prévia cheia.
   useEffect(() => {
     const root = contentRef.current;
     if (!root || !linkBasePath) {
@@ -180,26 +184,32 @@ export function LiveSitePreview({
 
   return (
     <div className={`flex h-full min-h-0 flex-col gap-2 ${className ?? ""}`}>
-      <div className="live-preview-chrome flex flex-wrap items-center justify-between gap-2 pt-0.5">
+      <div className="live-preview-chrome flex flex-wrap items-center justify-between gap-2 px-1 py-1.5">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-900">
+          <span className="portal-chip portal-chip-live">
+            <span
+              aria-hidden
+              className="inline-block h-1.5 w-1.5 rounded-full bg-current"
+            />
             {badge}
           </span>
-          <div className="flex rounded-md border border-[#d6d0c6] bg-[#fffcf8] p-0.5 text-xs">
+          <div className="flex rounded-lg border border-[var(--portal-line-strong)] bg-white p-0.5 text-xs">
             <DeviceButton
               active={device === "desktop"}
               onClick={() => setDevice("desktop")}
             >
-              Desktop
+              <IconMonitor size={13} />
+              <span>Desktop</span>
             </DeviceButton>
             <DeviceButton
               active={device === "mobile"}
               onClick={() => setDevice("mobile")}
             >
-              Mobile
+              <IconSmartphone size={13} />
+              <span>Mobile</span>
             </DeviceButton>
           </div>
-          <div className="flex items-center gap-1 rounded-md border border-[#d6d0c6] bg-[#fffcf8] p-0.5 text-xs">
+          <div className="flex items-center gap-0.5 rounded-lg border border-[var(--portal-line-strong)] bg-white p-0.5 text-xs">
             <ZoomButton
               label="Diminuir zoom"
               disabled={zoom <= ZOOM_MIN + 0.001}
@@ -215,7 +225,7 @@ export function LiveSitePreview({
               type="button"
               title="Ajustar à tela"
               onClick={() => setZoom(1)}
-              className="min-w-12 rounded px-1.5 py-1 font-medium tabular-nums text-[#2a2622] hover:bg-[#efeae2]"
+              className="min-w-11 rounded px-1.5 py-1 font-semibold tabular-nums text-[var(--portal-ink-soft)] hover:bg-[var(--portal-paper-subtle)]"
             >
               {zoomPercent}%
             </button>
@@ -237,19 +247,20 @@ export function LiveSitePreview({
             href={fullPreviewHref}
             target="_blank"
             rel="noreferrer"
-            className="text-xs font-semibold text-[#2a2622] underline-offset-4 hover:underline"
+            className="portal-btn portal-btn-ghost portal-btn-sm"
           >
-            Abrir em tela cheia
+            <span>Tela cheia</span>
+            <IconExternalLink size={13} />
           </Link>
         ) : null}
       </div>
 
       <div
         ref={frameRef}
-        className={`relative min-h-0 flex-1 overflow-hidden rounded-xl border border-zinc-200 dark:border-zinc-800 ${
+        className={`relative min-h-0 flex-1 overflow-hidden rounded-xl border border-[var(--portal-line-strong)] ${
           device === "mobile"
-            ? "overflow-auto bg-[radial-gradient(ellipse_at_center,#3f3f46_0%,#18181b_55%,#09090b_100%)]"
-            : "bg-zinc-100 p-2 dark:bg-zinc-950"
+            ? "overflow-auto bg-[radial-gradient(ellipse_at_center,#2d2b28_0%,#181614_60%,#100e0c_100%)]"
+            : "bg-[#eae6de] p-2"
         }`}
       >
         {device === "mobile" ? (
@@ -261,7 +272,6 @@ export function LiveSitePreview({
                 height: phoneOuterHeight * scale,
               }}
             >
-              {/* zoom (não transform) para o header sticky continuar funcionando */}
               <div
                 style={
                   {
@@ -305,14 +315,9 @@ export function LiveSitePreview({
             </div>
           </div>
         ) : (
-          /*
-            Desktop: canvas fixo 1280px + CSS zoom. O wrapper externo usa
-            width/height já escalados para o zoom não “encolher” o container
-            e deixar faixa vazia à direita.
-          */
           <div className="flex h-full min-h-0 w-full items-start justify-center overflow-auto">
             <div
-              className="overflow-hidden rounded-lg shadow-sm ring-1 ring-zinc-200"
+              className="overflow-hidden rounded-lg shadow-md ring-1 ring-black/10"
               style={{
                 width: DESKTOP_WIDTH * scale,
                 height: desktopFrameH,
@@ -339,7 +344,7 @@ export function LiveSitePreview({
                     banner={
                       <div
                         className="px-3 py-2 text-center text-xs tracking-wide"
-                        style={{ background: "#141210", color: "#fffcf8" }}
+                        style={{ background: "#161412", color: "#fffcf8" }}
                       >
                         Prévia ao vivo · desktop 1280px
                       </div>
@@ -438,7 +443,6 @@ function PreviewContent({
   );
 }
 
-/** Evita véu branco de backdrop-filter dentro do zoom da prévia. */
 const phonePreviewCss = `
 .live-preview-phone header,
 .live-preview-phone [class*="-header"] {
@@ -451,7 +455,6 @@ function roundZoom(value: number) {
   return Math.round(value * 100) / 100;
 }
 
-/** Mapeia caminhos do site público para a prévia `/preview/{id}/…`. */
 function resolvePreviewHref(href: string, previewBase: string): string | null {
   const base = previewBase.replace(/\/$/, "");
   if (href === "/" || href === base) {
@@ -486,11 +489,11 @@ function DeviceButton({
     <button
       type="button"
       onClick={onClick}
-      className="rounded px-2.5 py-1 font-semibold transition"
+      className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition"
       style={
         active
-          ? { background: "#141210", color: "#fffcf8" }
-          : { background: "transparent", color: "#5c564e" }
+          ? { background: "#161412", color: "#fffdf9" }
+          : { background: "transparent", color: "#6e675e" }
       }
     >
       {children}
@@ -516,7 +519,7 @@ function ZoomButton({
       title={label}
       disabled={disabled}
       onClick={onClick}
-      className="rounded px-2.5 py-1 text-sm font-semibold text-[#2a2622] transition hover:bg-[#efeae2] disabled:cursor-not-allowed disabled:opacity-40"
+      className="rounded px-2 py-1 text-sm font-semibold text-[var(--portal-ink-soft)] transition hover:bg-[var(--portal-paper-subtle)] disabled:cursor-not-allowed disabled:opacity-35"
     >
       {children}
     </button>

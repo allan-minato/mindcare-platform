@@ -9,6 +9,15 @@ import {
   type AiContentActionState,
 } from "@/app/(admin)/admin/sites/ai-content-actions";
 import { AiProgressPanel } from "@/app/(admin)/admin/sites/ai-progress-panel";
+import { StatusChip } from "@/components/portal";
+import {
+  IconCheckCircle,
+  IconFileText,
+  IconLock,
+  IconSparkles,
+  IconTrash,
+  IconUpload,
+} from "@/components/portal/icons";
 import {
   AI_DOCUMENT_TYPE_LABELS,
   aiDocumentTypes,
@@ -26,16 +35,31 @@ type AiDocumentsPanelProps = {
   missingLabels: string[];
 };
 
-function statusLabel(status: string | undefined) {
+const DOC_HINTS: Record<AiDocumentType, { step: string; desc: string }> = {
+  brand_dossier: {
+    step: "01",
+    desc: "Define tom de voz, posicionamento, paleta verbal e diferenciais da marca.",
+  },
+  professional_identity: {
+    step: "02",
+    desc: "Traz trajetória clínica, abordagem terapêutica, valores e forma de atuar.",
+  },
+  ideal_patient: {
+    step: "03",
+    desc: "Orienta dores, dúvidas frequentes e linguagem empática para o paciente.",
+  },
+};
+
+function statusMeta(status: string | undefined) {
   switch (status) {
     case "extracted":
-      return "Pronto";
+      return { label: "Pronto", live: true, pending: false };
     case "extraction_failed":
-      return "Falha na extração";
+      return { label: "Falha na leitura", live: false, pending: true };
     case "uploaded":
-      return "Enviado";
+      return { label: "Enviado", live: false, pending: true };
     default:
-      return "Pendente";
+      return { label: "Pendente", live: false, pending: false };
   }
 }
 
@@ -57,20 +81,51 @@ export function AiDocumentsPanel({
     initialState,
   );
 
+  const readyCount = aiDocumentTypes.filter(
+    (type) => documents[type]?.status === "extracted",
+  ).length;
+  const pct = Math.round((readyCount / aiDocumentTypes.length) * 100);
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       {(uploadState.error || generateState.error) && (
-        <p className="portal-form-error" role="alert">
+        <p className="portal-error" role="alert">
           {uploadState.error ?? generateState.error}
         </p>
       )}
       {(uploadState.success || generateState.success) && (
-        <p className="text-sm text-[var(--portal-success,#176b3a)]" role="status">
+        <p className="portal-success-banner" role="status">
           {uploadState.success ?? generateState.success}
         </p>
       )}
 
-      <div className="grid gap-4">
+      {/* Pipeline Readiness Strip */}
+      <div className="mc-ai-hero-strip">
+        <div className="grid gap-1 flex-1 min-w-[220px]">
+          <div className="flex items-center gap-2">
+            <IconSparkles size={16} className="text-[var(--portal-sage)]" />
+            <span className="text-sm font-semibold text-[var(--portal-ink)]">
+              Preparação dos documentos estratégicos ({readyCount}/3)
+            </span>
+          </div>
+          <p className="portal-hint">
+            {readyToGenerate
+              ? "Os três PDFs foram extraídos com sucesso. Você já pode gerar a proposta completa de conteúdo."
+              : `Ainda faltam: ${missingLabels.join(", ") || "enviar PDFs válidos"}.`}
+          </p>
+        </div>
+        <div className="w-full sm:w-44 grid gap-1.5">
+          <div className="mc-progress-track">
+            <div className="mc-progress-fill" style={{ width: `${pct}%` }} />
+          </div>
+          <span className="text-right text-xs font-semibold tabular-nums text-[var(--portal-sage)]">
+            {pct}% pronto
+          </span>
+        </div>
+      </div>
+
+      {/* 3 Document Cards */}
+      <div className="mc-ai-docs-grid">
         {aiDocumentTypes.map((type) => (
           <DocumentSlot
             key={type}
@@ -84,29 +139,45 @@ export function AiDocumentsPanel({
         ))}
       </div>
 
-      <div className="portal-card portal-card-quiet flex flex-col gap-3">
-        <p className="text-sm text-[var(--portal-muted)]">
-          {readyToGenerate
-            ? "Os três documentos estão prontos. A IA interpretará os materiais em conjunto e gerará sugestões para revisão — nada é publicado automaticamente."
-            : `Ainda faltam: ${missingLabels.join(", ") || "documentos válidos"}. Você pode continuar editando o site manualmente enquanto isso.`}
-        </p>
+      {/* Generate Action Panel */}
+      <div className="rounded-2xl border border-[var(--portal-line-strong)] bg-[var(--portal-surface-tint)] p-5 flex flex-col gap-4">
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          <div className="grid gap-1 max-w-2xl">
+            <h3 className="m-0 text-base font-semibold text-[var(--portal-ink)]">
+              Gerar proposta completa para o site
+            </h3>
+            <p className="portal-hint">
+              A IA cruza os três materiais em conjunto para sugerir headlines,
+              seções clínicas, FAQ e SEO. Nada substitui o rascunho nem entra no
+              ar sem sua revisão explícita.
+            </p>
+          </div>
+          <form action={generateFormAction} className="shrink-0">
+            <button
+              type="submit"
+              className="portal-btn portal-btn-sage"
+              disabled={!readyToGenerate || generatePending}
+            >
+              <IconSparkles size={15} />
+              <span>
+                {generatePending
+                  ? "Gerando sugestões…"
+                  : "Gerar conteúdos com IA"}
+              </span>
+            </button>
+          </form>
+        </div>
+
         <AiProgressPanel active={generatePending} mode="generate" />
-        <form action={generateFormAction}>
-          <button
-            type="submit"
-            className="portal-button"
-            disabled={!readyToGenerate || generatePending}
-          >
-            {generatePending ? "Gerando…" : "Gerar conteúdos com IA"}
-          </button>
-        </form>
+
         {!generatePending ? (
-          <p className="text-xs text-[var(--portal-muted)]">
-            A geração costuma levar cerca de 30 a 60 segundos. Ao gerar, trechos
-            dos documentos são enviados à OpenAI sob a política de privacidade da
-            plataforma. Dados factuais (CRP, WhatsApp etc.) nunca são inventados
-            nem alterados automaticamente.
-          </p>
+          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--portal-line)] pt-3 text-xs text-[var(--portal-muted)]">
+            <IconLock size={14} className="shrink-0 text-[var(--portal-sage)]" />
+            <span>
+              Dados factuais (CRP/CRM, telefone, WhatsApp e endereço) nunca são
+              inventados nem sobrescritos automaticamente. Tempo médio: 30–60s.
+            </span>
+          </div>
         ) : null}
       </div>
     </div>
@@ -128,53 +199,100 @@ function DocumentSlot({
   uploadFormAction: (payload: FormData) => void;
   uploadPending: boolean;
 }) {
+  const hint = DOC_HINTS[type];
+  const st = statusMeta(document?.status);
+  const extracted = document?.status === "extracted";
+
   return (
-    <div className="portal-card flex flex-col gap-3">
-      <div className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="font-medium">{AI_DOCUMENT_TYPE_LABELS[type]}</h3>
-          <p className="text-sm text-[var(--portal-muted)]">
-            Status: {statusLabel(document?.status)}
-            {document?.original_filename
-              ? ` · ${document.original_filename}`
-              : ""}
-            {document?.extracted_char_count
-              ? ` · ${document.extracted_char_count.toLocaleString("pt-BR")} caracteres`
-              : ""}
-          </p>
-          {document?.extraction_error ? (
-            <p className="portal-form-error mt-1 text-sm">
-              {document.extraction_error}
-            </p>
-          ) : null}
+    <div
+      className="mc-ai-doc-card"
+      data-status={document?.status ?? "pending"}
+    >
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span
+            className={`inline-grid h-7 w-7 place-items-center rounded-lg text-xs font-bold ${
+              extracted
+                ? "bg-[var(--portal-sage-soft)] text-[var(--portal-sage)]"
+                : "bg-[var(--portal-paper-subtle)] text-[var(--portal-muted)]"
+            }`}
+          >
+            {extracted ? <IconCheckCircle size={15} /> : hint.step}
+          </span>
+          <StatusChip live={st.live} pending={st.pending} label={st.label} />
         </div>
+
         {document ? (
           <form
             action={async () => {
               await deleteSiteAiDocument(siteId, portal, type);
             }}
           >
-            <button type="submit" className="portal-button-ghost text-sm">
-              Remover
+            <button
+              type="submit"
+              className="mc-icon-btn"
+              title="Remover documento"
+              aria-label={`Remover ${AI_DOCUMENT_TYPE_LABELS[type]}`}
+            >
+              <IconTrash size={14} />
             </button>
           </form>
         ) : null}
       </div>
 
-      <form action={uploadFormAction} className="flex flex-wrap items-end gap-3">
+      <div className="grid gap-1">
+        <h3 className="m-0 text-sm font-semibold text-[var(--portal-ink)]">
+          {AI_DOCUMENT_TYPE_LABELS[type]}
+        </h3>
+        <p className="portal-hint">{hint.desc}</p>
+      </div>
+
+      {document ? (
+        <div className="flex items-center gap-2 rounded-lg border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] px-3 py-2 text-xs">
+          <IconFileText
+            size={14}
+            className="shrink-0 text-[var(--portal-sage)]"
+          />
+          <div className="min-w-0 flex-1">
+            <p className="m-0 truncate font-semibold text-[var(--portal-ink)]">
+              {document.original_filename ?? "Documento enviado"}
+            </p>
+            {document.extracted_char_count ? (
+              <p className="m-0 text-[var(--portal-muted)]">
+                {document.extracted_char_count.toLocaleString("pt-BR")}{" "}
+                caracteres extraídos
+              </p>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {document?.extraction_error ? (
+        <p className="portal-error text-xs">{document.extraction_error}</p>
+      ) : null}
+
+      <form
+        action={uploadFormAction}
+        className="mt-auto grid gap-2 border-t border-[var(--portal-line)] pt-3"
+      >
         <input type="hidden" name="document_type" value={type} />
-        <label className="flex min-w-[220px] flex-1 flex-col gap-1 text-sm">
-          <span>PDF (até 10 MB)</span>
+        <label className="grid gap-1 text-xs font-medium text-[var(--portal-muted)]">
+          <span>Selecionar PDF (até 10 MB)</span>
           <input
             type="file"
             name="file"
             accept="application/pdf,.pdf"
             required
-            className="portal-input"
+            className="portal-input text-xs file:mr-2 file:rounded-md file:border-0 file:bg-[var(--portal-paper-subtle)] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--portal-ink)]"
           />
         </label>
-        <button type="submit" className="portal-button" disabled={uploadPending}>
-          {document ? "Substituir" : "Enviar"}
+        <button
+          type="submit"
+          className="portal-btn portal-btn-ghost portal-btn-sm w-full"
+          disabled={uploadPending}
+        >
+          <IconUpload size={13} />
+          <span>{document ? "Substituir PDF" : "Enviar PDF"}</span>
         </button>
       </form>
     </div>

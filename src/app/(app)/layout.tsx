@@ -2,11 +2,9 @@ import { Suspense, type ReactNode } from "react";
 import { Fraunces, Manrope } from "next/font/google";
 
 import { signOut } from "@/app/login/actions";
-import { PortalHeader, PortalPageSkeleton } from "@/components/portal";
+import { PortalPageSkeleton, ProfessionalShell } from "@/components/portal";
 import "@/components/portal/portal.css";
-import {
-  requireProfessional,
-} from "@/lib/auth/professional";
+import { requireProfessional } from "@/lib/auth/professional";
 
 export const instant = false;
 
@@ -52,8 +50,7 @@ async function AppGate({ children }: { children: ReactNode }) {
 
   return (
     <div className={`${display.variable} ${sans.variable} portal-root`}>
-      <PortalHeader profile={access.profile} />
-      {children}
+      <ProfessionalShell profile={access.profile}>{children}</ProfessionalShell>
     </div>
   );
 }

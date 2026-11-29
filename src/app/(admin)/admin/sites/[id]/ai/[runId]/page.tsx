@@ -68,15 +68,18 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
   }
 
   return (
-    <PortalPage>
+    <PortalPage wide>
       <PortalPageHeader
         backHref={`/admin/sites/${id}/ai`}
-        backLabel="Documentos"
-        kicker="Inteligência artificial"
-        title="Revisar sugestões"
-        lead="Compare e escolha o que aplicar ao rascunho. Depois refine no editor."
+        backLabel="Estúdio de IA"
+        kicker="Inteligência artificial · Revisão"
+        title="Revisar sugestões geradas"
+        lead="Compare cada módulo sugerido pela IA e escolha exatamente o que deseja aplicar ao rascunho. Nada é publicado automaticamente."
       />
-      <PortalSection title="Sugestões">
+      <PortalSection
+        title="Conteúdo sugerido"
+        description="Apenas os itens marcados serão copiados para o rascunho do site."
+      >
         <AiReviewPanel
           siteId={id}
           portal="admin"

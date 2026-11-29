@@ -1,9 +1,13 @@
 "use client";
 
-import Link from "next/link";
-import { usePathname } from "next/navigation";
+import type { ReactNode } from "react";
 
 import { signOut } from "@/app/login/actions";
+import {
+  buildAdminNavGroups,
+  buildAdminQuickCommands,
+  PortalShell,
+} from "@/components/portal/portal-shell";
 import {
   adminRoleLabel,
   hasMinRole,
@@ -16,67 +20,34 @@ type AdminHeaderProfile = {
   role: AdminRole;
 };
 
-export function AdminHeader({ admin }: { admin: AdminHeaderProfile }) {
-  const pathname = usePathname();
+export function AdminShell({
+  admin,
+  children,
+}: {
+  admin: AdminHeaderProfile;
+  children: ReactNode;
+}) {
   const canManageTeam = hasMinRole(admin.role, "super_admin");
-
-  const items = [
-    { href: "/admin", label: "Início", match: (p: string) => p === "/admin" || p === "/admin/" },
-    {
-      href: "/admin/professionals",
-      label: "Profissionais",
-      match: (p: string) => p.startsWith("/admin/professionals"),
-    },
-    {
-      href: "/admin/sites",
-      label: "Sites",
-      match: (p: string) => p.startsWith("/admin/sites"),
-    },
-    ...(canManageTeam
-      ? [
-          {
-            href: "/admin/team",
-            label: "Equipe",
-            match: (p: string) => p.startsWith("/admin/team"),
-          },
-        ]
-      : []),
-  ];
+  const canWrite = hasMinRole(admin.role, "admin");
+  const navGroups = buildAdminNavGroups(canManageTeam);
+  const quickCommands = buildAdminQuickCommands(canWrite);
 
   return (
-    <header className="portal-header">
-      <div className="portal-header-inner">
-        <Link href="/admin" className="portal-brand">
-          <span className="portal-brand-mark">
-            Mind<em>Care</em>
-          </span>
-          <span className="portal-brand-user">{admin.fullName}</span>
-        </Link>
-
-        <div className="portal-header-actions">
-          <span className="portal-chip portal-chip-draft">
-            {adminRoleLabel(admin.role)}
-          </span>
-          <nav className="portal-nav" aria-label="Admin">
-            {items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                data-active={item.match(pathname) ? "true" : "false"}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-          <form action={signOut}>
-            <button type="submit" className="portal-btn portal-btn-ghost">
-              Sair
-            </button>
-          </form>
-        </div>
-      </div>
-    </header>
+    <PortalShell
+      mode="admin"
+      userName={admin.fullName}
+      userRoleLabel={adminRoleLabel(admin.role)}
+      navGroups={navGroups}
+      quickCommands={quickCommands}
+    >
+      {children}
+    </PortalShell>
   );
+}
+
+/** Mantido para compatibilidade caso importado diretamente. */
+export function AdminHeader({ admin }: { admin: AdminHeaderProfile }) {
+  return <AdminShell admin={admin}>{null}</AdminShell>;
 }
 
 export function AccessDenied() {
@@ -85,7 +56,7 @@ export function AccessDenied() {
       <p className="portal-kicker">Admin</p>
       <h1 className="portal-title">Sem acesso ao painel</h1>
       <p className="portal-lead" style={{ marginInline: "auto" }}>
-        Esta conta não faz parte da equipe.
+        Esta conta não faz parte da equipe MindCare.
       </p>
       <form action={signOut}>
         <button type="submit" className="portal-btn portal-btn-ghost">

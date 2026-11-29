@@ -10,10 +10,7 @@ import {
   type EligibleProfessional,
   type SiteTemplateOption,
 } from "@/lib/sites/schema";
-import {
-  isTemplateKey,
-  type TemplateKey,
-} from "@/lib/templates/registry";
+import { isTemplateKey, type TemplateKey } from "@/lib/templates/registry";
 
 type SiteFormProps = {
   action: (
@@ -67,17 +64,24 @@ export function SiteForm({
 
   if (professionals.length === 0) {
     return (
-      <p className="text-sm text-zinc-500">
-        Cadastre um profissional ativo ou inativo antes de criar um site.
-      </p>
+      <div className="portal-page">
+        <div className="portal-card portal-card-quiet">
+          <div className="portal-empty">
+            <p className="portal-section-title">Nenhum profissional elegível</p>
+            <p>
+              Cadastre um profissional ativo ou inativo antes de criar um site.
+            </p>
+          </div>
+        </div>
+      </div>
     );
   }
 
   if (templates.length === 0) {
     return (
-      <p className="text-sm text-zinc-500">
-        Nenhum template ativo disponível.
-      </p>
+      <div className="portal-page">
+        <p className="portal-hint">Nenhum template ativo disponível.</p>
+      </div>
     );
   }
 
@@ -90,17 +94,15 @@ export function SiteForm({
       slug={slug}
       header={header}
     >
-      <form action={formAction} className="grid gap-6">
+      <form action={formAction} className="portal-section">
         {state.error ? (
-          <p role="alert" className="text-sm text-red-700 dark:text-red-400">
+          <p role="alert" className="portal-error">
             {state.error}
           </p>
         ) : null}
 
-        <div className="grid gap-1.5">
-          <label htmlFor="professional_id" className="text-sm font-medium">
-            Profissional
-          </label>
+        <div className="portal-label">
+          <label htmlFor="professional_id">Profissional</label>
           <select
             id="professional_id"
             name="professional_id"
@@ -119,11 +121,12 @@ export function SiteForm({
                 setSlug(suggestSlug(suggestedName));
               }
             }}
-            className={inputClass}
+            className="portal-input"
           >
             {professionals.map((professional) => (
               <option key={professional.id} value={professional.id}>
-                {professional.professional_name?.trim() || professional.full_name}
+                {professional.professional_name?.trim() ||
+                  professional.full_name}
                 {professional.professional_name
                   ? ` (${professional.full_name})`
                   : ""}
@@ -131,16 +134,14 @@ export function SiteForm({
             ))}
           </select>
           {state.fieldErrors?.professional_id?.[0] ? (
-            <p className="text-sm text-red-700 dark:text-red-400">
+            <p className="portal-error">
               {state.fieldErrors.professional_id[0]}
             </p>
           ) : null}
         </div>
 
-        <div className="grid gap-1.5">
-          <label htmlFor="template_key" className="text-sm font-medium">
-            Template
-          </label>
+        <div className="portal-label">
+          <label htmlFor="template_key">Template visual</label>
           <select
             id="template_key"
             name="template_key"
@@ -152,7 +153,7 @@ export function SiteForm({
                 setTemplateKey(next);
               }
             }}
-            className={inputClass}
+            className="portal-input"
           >
             {templates.map((template) => (
               <option key={template.key} value={template.key}>
@@ -161,21 +162,18 @@ export function SiteForm({
             ))}
           </select>
           {selectedProfessional ? (
-            <p className="text-sm text-zinc-500">
-              A prévia à direita muda com o template e o profissional.
+            <p className="portal-hint">
+              A prévia à direita atualiza automaticamente com o template e o
+              profissional.
             </p>
           ) : null}
           {state.fieldErrors?.template_key?.[0] ? (
-            <p className="text-sm text-red-700 dark:text-red-400">
-              {state.fieldErrors.template_key[0]}
-            </p>
+            <p className="portal-error">{state.fieldErrors.template_key[0]}</p>
           ) : null}
         </div>
 
-        <div className="grid gap-1.5">
-          <label htmlFor="name" className="text-sm font-medium">
-            Nome do site
-          </label>
+        <div className="portal-label">
+          <label htmlFor="name">Nome do site</label>
           <input
             id="name"
             name="name"
@@ -188,19 +186,15 @@ export function SiteForm({
                 setSlug(suggestSlug(nextName));
               }
             }}
-            className={inputClass}
+            className="portal-input"
           />
           {state.fieldErrors?.name?.[0] ? (
-            <p className="text-sm text-red-700 dark:text-red-400">
-              {state.fieldErrors.name[0]}
-            </p>
+            <p className="portal-error">{state.fieldErrors.name[0]}</p>
           ) : null}
         </div>
 
-        <div className="grid gap-1.5">
-          <label htmlFor="slug" className="text-sm font-medium">
-            Slug
-          </label>
+        <div className="portal-label">
+          <label htmlFor="slug">Slug (endereço interno)</label>
           <input
             id="slug"
             name="slug"
@@ -210,29 +204,26 @@ export function SiteForm({
               setSlugTouched(true);
               setSlug(event.target.value.toLowerCase());
             }}
-            className={inputClass}
+            className="portal-input"
           />
-          <p className="text-sm text-zinc-500">
-            Letras minúsculas, números e hífens. Usado no host interno depois.
+          <p className="portal-hint">
+            Letras minúsculas, números e hífens. Usado na URL da plataforma.
           </p>
           {state.fieldErrors?.slug?.[0] ? (
-            <p className="text-sm text-red-700 dark:text-red-400">
-              {state.fieldErrors.slug[0]}
-            </p>
+            <p className="portal-error">{state.fieldErrors.slug[0]}</p>
           ) : null}
         </div>
 
-        <button
-          type="submit"
-          disabled={pending}
-          className="justify-self-start rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
-        >
-          {pending ? "Criando…" : "Criar site"}
-        </button>
+        <div className="pt-1">
+          <button
+            type="submit"
+            disabled={pending}
+            className="portal-btn portal-btn-sage"
+          >
+            {pending ? "Criando site…" : "Criar site"}
+          </button>
+        </div>
       </form>
     </CreateSiteWorkspace>
   );
 }
-
-const inputClass =
-  "rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-zinc-500 dark:border-zinc-700";

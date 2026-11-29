@@ -1,23 +1,13 @@
 "use client";
 
-import {
-  useActionState,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useActionState, useMemo, useState, type ReactNode } from "react";
 
-import {
-  type BlogActionState,
-} from "@/app/(admin)/admin/sites/blog-actions";
+import { type BlogActionState } from "@/app/(admin)/admin/sites/blog-actions";
 import { buildLiveBlogPost } from "@/components/site-editor/build-live-blog-post";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
 import { Markdown } from "@/lib/markdown";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
-import {
-  suggestPostSlug,
-  type SitePost,
-} from "@/lib/sites/posts";
+import { suggestPostSlug, type SitePost } from "@/lib/sites/posts";
 
 type MobileTab = "edit" | "preview";
 
@@ -109,43 +99,40 @@ export function BlogPostForm({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-2 border-b border-[#e4ddd2] px-6 py-2 lg:hidden">
+      <div className="flex items-center gap-2 border-b border-[var(--portal-line)] bg-white px-5 py-2 lg:hidden">
         <TabButton
           active={mobileTab === "edit"}
           onClick={() => setMobileTab("edit")}
         >
-          Editar
+          Editar artigo
         </TabButton>
         <TabButton
           active={mobileTab === "preview"}
           onClick={() => setMobileTab("preview")}
         >
-          Prévia
+          Prévia ao vivo
         </TabButton>
       </div>
 
-      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,28rem)_minmax(0,1fr)] xl:grid-cols-[minmax(24rem,32rem)_minmax(0,1fr)]">
+      <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(25rem,33rem)_minmax(0,1fr)]">
         <div
-          className={`min-h-0 overflow-y-auto px-6 pb-6 pt-4 lg:pt-5 ${
+          className={`min-h-0 overflow-y-auto px-5 pb-8 pt-5 sm:px-6 ${
             mobileTab === "edit" ? "block" : "hidden lg:block"
           }`}
         >
-          <div className="mx-auto flex w-full max-w-xl flex-col gap-8">
+          <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
             {header}
 
-            <form action={formAction} className="grid gap-5">
+            <form action={formAction} className="portal-section">
               {state.error ? (
-                <p
-                  role="alert"
-                  className="text-sm text-red-700 dark:text-red-400"
-                >
+                <p role="alert" className="portal-error">
                   {state.error}
                 </p>
               ) : null}
 
               <Field
                 id="title"
-                label="Título"
+                label="Título do artigo"
                 error={state.fieldErrors?.title?.[0]}
               >
                 <input
@@ -160,11 +147,15 @@ export function BlogPostForm({
                       setSlug(suggestPostSlug(next));
                     }
                   }}
-                  className={inputClass}
+                  className="portal-input"
                 />
               </Field>
 
-              <Field id="slug" label="Slug" error={state.fieldErrors?.slug?.[0]}>
+              <Field
+                id="slug"
+                label="Slug da URL"
+                error={state.fieldErrors?.slug?.[0]}
+              >
                 <input
                   id="slug"
                   name="slug"
@@ -174,13 +165,13 @@ export function BlogPostForm({
                     setSlugTouched(true);
                     setSlug(event.target.value);
                   }}
-                  className={inputClass}
+                  className="portal-input"
                 />
               </Field>
 
               <Field
                 id="excerpt"
-                label="Resumo (listagem)"
+                label="Resumo (exibido na listagem)"
                 error={state.fieldErrors?.excerpt?.[0]}
               >
                 <textarea
@@ -189,13 +180,13 @@ export function BlogPostForm({
                   rows={3}
                   value={excerpt}
                   onChange={(event) => setExcerpt(event.target.value)}
-                  className={inputClass}
+                  className="portal-input"
                 />
               </Field>
 
               <Field
                 id="cover_image_url"
-                label="Imagem de capa"
+                label="Imagem de capa (URL pública)"
                 error={state.fieldErrors?.cover_image_url?.[0]}
               >
                 <input
@@ -203,58 +194,57 @@ export function BlogPostForm({
                   name="cover_image_url"
                   value={coverImageUrl}
                   onChange={(event) => setCoverImageUrl(event.target.value)}
-                  className={inputClass}
+                  className="portal-input"
                   placeholder="https://exemplo.com/foto-de-capa.jpg"
                 />
-                <p className="mt-1 text-xs text-zinc-500">
-                  Cole o link https da imagem. Ela aparece no card da listagem e
-                  no topo do artigo. Ainda não há upload — use uma URL pública.
+                <p className="portal-hint">
+                  Aparece no card da listagem e no topo do artigo.
                 </p>
               </Field>
 
               <Field
                 id="body_markdown"
-                label="Corpo (Markdown)"
+                label="Conteúdo (Markdown)"
                 error={state.fieldErrors?.body_markdown?.[0]}
               >
                 <textarea
                   id="body_markdown"
                   name="body_markdown"
-                  rows={16}
+                  rows={14}
                   value={body}
                   onChange={(event) => setBody(event.target.value)}
-                  className={`${inputClass} font-mono text-[13px] leading-relaxed`}
+                  className="portal-input font-mono text-[13px] leading-relaxed"
                 />
-                <details className="mt-2 rounded-md border border-[#e4ddd2] bg-[#fffcf8] px-3 py-2">
-                  <summary className="cursor-pointer text-xs font-semibold text-[#2a2622]">
-                    Prévia do Markdown
-                  </summary>
-                  <div className="mt-3 border-t border-[#ebe4d8] pt-3">
+                <details className="seo-guide mt-1">
+                  <summary>Prévia rápida do Markdown</summary>
+                  <div className="px-4 pb-4 pt-1">
                     {body.trim() ? (
-                      <div className="site-md-preview prose-like text-sm text-zinc-800">
+                      <div className="site-md-preview text-sm text-[var(--portal-ink-soft)]">
                         <Markdown source={body} />
                       </div>
                     ) : (
-                      <p className="text-sm text-zinc-500">
-                        Digite o corpo acima para ver a prévia.
+                      <p className="portal-hint">
+                        Digite o conteúdo acima para visualizar a formatação.
                       </p>
                     )}
                   </div>
                 </details>
               </Field>
 
-              <Field id="status" label="Status">
+              <Field id="status" label="Status do artigo">
                 <select
                   id="status"
                   name="status"
                   defaultValue={post?.status ?? "draft"}
-                  className={inputClass}
+                  className="portal-input"
                 >
                   <option value="draft">Rascunho</option>
-                  <option value="published">Pronto para publicar no site</option>
+                  <option value="published">
+                    Pronto para publicar no site
+                  </option>
                 </select>
-                <p className="mt-1 text-xs text-zinc-500">
-                  Posts “prontos” entram no ar só depois de publicar o site.
+                <p className="portal-hint">
+                  Posts prontos entram no ar na próxima publicação do site.
                 </p>
               </Field>
 
@@ -265,7 +255,7 @@ export function BlogPostForm({
                     name="seo_title"
                     value={seoTitle}
                     onChange={(event) => setSeoTitle(event.target.value)}
-                    className={inputClass}
+                    className="portal-input"
                   />
                 </Field>
                 <Field id="seo_description" label="SEO · descrição">
@@ -274,62 +264,67 @@ export function BlogPostForm({
                     name="seo_description"
                     value={seoDescription}
                     onChange={(event) => setSeoDescription(event.target.value)}
-                    className={inputClass}
+                    className="portal-input"
                   />
                 </Field>
               </div>
 
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2.5 pt-2">
                 <button
                   type="submit"
                   disabled={pending}
-                  className="rounded-md bg-zinc-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-60 dark:bg-zinc-100 dark:text-zinc-900"
+                  className="portal-btn portal-btn-sage"
                 >
                   {pending ? "Salvando…" : "Salvar post"}
                 </button>
-                <a
-                  href={cancelHref}
-                  className="rounded-md border border-zinc-300 px-4 py-2 text-sm font-medium dark:border-zinc-700"
-                >
+                <a href={cancelHref} className="portal-btn portal-btn-ghost">
                   Voltar
                 </a>
               </div>
             </form>
 
             {deleteAction ? (
-              <div className="rounded-lg border border-red-200 p-4 dark:border-red-900">
+              <div className="portal-card border-[rgba(168,42,42,0.22)]">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="m-0 text-sm font-semibold text-[var(--portal-danger)]">
+                      Zona de exclusão
+                    </p>
+                    <p className="portal-hint">
+                      Remove este artigo permanentemente do rascunho.
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    disabled={deleting}
+                    onClick={async () => {
+                      if (
+                        !window.confirm(
+                          "Excluir este post permanentemente do rascunho?",
+                        )
+                      ) {
+                        return;
+                      }
+                      setDeleting(true);
+                      const result = await deleteAction();
+                      setDeleteState(result);
+                      setDeleting(false);
+                    }}
+                    className="portal-btn portal-btn-danger portal-btn-sm"
+                  >
+                    {deleting ? "Excluindo…" : "Excluir post"}
+                  </button>
+                </div>
                 {deleteState.error ? (
-                  <p className="mb-2 text-sm text-red-700 dark:text-red-400">
-                    {deleteState.error}
-                  </p>
+                  <p className="portal-error mt-3">{deleteState.error}</p>
                 ) : null}
-                <button
-                  type="button"
-                  disabled={deleting}
-                  onClick={async () => {
-                    if (
-                      !window.confirm(
-                        "Excluir este post permanentemente do rascunho?",
-                      )
-                    ) {
-                      return;
-                    }
-                    setDeleting(true);
-                    const result = await deleteAction();
-                    setDeleteState(result);
-                    setDeleting(false);
-                  }}
-                  className="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 disabled:opacity-60 dark:border-red-900 dark:text-red-400"
-                >
-                  {deleting ? "Excluindo…" : "Excluir post"}
-                </button>
               </div>
             ) : null}
           </div>
         </div>
 
         <div
-          className={`min-h-[70vh] border-t border-[#e4ddd2] bg-[#f3efe8] px-3 pb-2 pt-1 lg:sticky lg:top-0 lg:h-[100dvh] lg:max-h-[100dvh] lg:border-t-0 lg:border-l ${
+          className={`min-h-[70vh] border-t border-[var(--portal-line)] bg-[var(--portal-paper-subtle)] px-3 pb-3 pt-1 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:max-h-[calc(100dvh-58px)] lg:border-t-0 lg:border-l ${
             mobileTab === "preview" ? "block" : "hidden lg:block"
           }`}
         >
@@ -345,14 +340,14 @@ export function BlogPostForm({
       </div>
 
       <style>{`
-        .site-md-preview h2 { font-size: 1.25rem; font-weight: 600; margin: 1.25rem 0 0.5rem; }
-        .site-md-preview h3 { font-size: 1.05rem; font-weight: 600; margin: 1rem 0 0.4rem; }
-        .site-md-preview p, .site-md-preview li { line-height: 1.65; margin: 0.55rem 0; }
+        .site-md-preview h2 { font-size: 1.2rem; font-weight: 600; margin: 1.15rem 0 0.45rem; }
+        .site-md-preview h3 { font-size: 1.02rem; font-weight: 600; margin: 0.9rem 0 0.35rem; }
+        .site-md-preview p, .site-md-preview li { line-height: 1.65; margin: 0.5rem 0; }
         .site-md-preview ul { padding-left: 1.2rem; list-style: disc; }
         .site-md-preview ol { padding-left: 1.2rem; list-style: decimal; }
-        .site-md-preview blockquote { border-left: 2px solid #a1a1aa; padding-left: 0.85rem; color: #52525b; margin: 0.75rem 0; }
+        .site-md-preview blockquote { border-left: 2px solid var(--portal-sage); padding-left: 0.85rem; color: var(--portal-muted); margin: 0.75rem 0; }
         .site-md-preview a { text-decoration: underline; }
-        .site-md-preview code { font-size: 0.85em; background: rgba(0,0,0,0.06); padding: 0.1em 0.3em; border-radius: 3px; }
+        .site-md-preview code { font-size: 0.85em; background: rgba(0,0,0,0.06); padding: 0.1em 0.3em; border-radius: 4px; }
       `}</style>
     </div>
   );
@@ -371,11 +366,11 @@ function TabButton({
     <button
       type="button"
       onClick={onClick}
-      className="rounded-md px-3 py-1.5 text-sm font-semibold transition"
+      className="rounded-lg px-3 py-1.5 text-sm font-semibold transition"
       style={
         active
-          ? { background: "#141210", color: "#fffcf8" }
-          : { color: "#2a2622" }
+          ? { background: "#161412", color: "#fffdf9" }
+          : { color: "#6e675e" }
       }
     >
       {children}
@@ -395,17 +390,10 @@ function Field({
   children: ReactNode;
 }) {
   return (
-    <div className="grid gap-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
+    <div className="portal-label">
+      <label htmlFor={id}>{label}</label>
       {children}
-      {error ? (
-        <p className="text-xs text-red-700 dark:text-red-400">{error}</p>
-      ) : null}
+      {error ? <p className="portal-error">{error}</p> : null}
     </div>
   );
 }
-
-const inputClass =
-  "w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-zinc-500 dark:border-zinc-700";

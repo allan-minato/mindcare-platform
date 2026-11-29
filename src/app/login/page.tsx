@@ -47,9 +47,14 @@ export default async function LoginPage({ searchParams }: PageProps) {
           <Link href="/" className="marketing-brand">
             Mind<em>Care</em>
           </Link>
-          <Link href="/" className="marketing-btn marketing-btn-ghost">
-            Voltar
-          </Link>
+          <div style={{ display: "flex", gap: "0.5rem", alignItems: "center" }}>
+            <Link href="/apresentacao" className="marketing-btn marketing-btn-ghost">
+              Apresentação
+            </Link>
+            <Link href="/" className="marketing-btn marketing-btn-ghost">
+              Início
+            </Link>
+          </div>
         </nav>
 
         <main className="marketing-login-main">

@@ -1,13 +1,19 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+import { IconArrowLeft } from "@/components/portal/icons";
+
 type PortalPageProps = {
   children: ReactNode;
   wide?: boolean;
   className?: string;
 };
 
-export function PortalPage({ children, wide = false, className }: PortalPageProps) {
+export function PortalPage({
+  children,
+  wide = false,
+  className,
+}: PortalPageProps) {
   return (
     <main
       className={`portal-page${wide ? " portal-page-wide" : ""}${
@@ -46,8 +52,8 @@ export function PortalPageHeader({
         <div className="portal-page-header-copy">
           {backHref ? (
             <Link href={backHref} className="portal-back">
-              <span aria-hidden="true">←</span>
-              {backLabel}
+              <IconArrowLeft size={13} />
+              <span>{backLabel}</span>
             </Link>
           ) : null}
           {kicker ? <p className="portal-kicker">{kicker}</p> : null}

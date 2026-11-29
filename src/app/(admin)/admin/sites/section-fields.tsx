@@ -1,6 +1,7 @@
 "use client";
 
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
+import { IconPlus, IconTrash } from "@/components/portal/icons";
 import type { ModuleKey } from "@/modules/registry";
 
 type SectionFieldsProps = {
@@ -11,9 +12,6 @@ type SectionFieldsProps = {
   onContentChange: (content: Record<string, unknown>) => void;
   onSettingsChange: (settings: Record<string, unknown>) => void;
 };
-
-const inputClass =
-  "w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-zinc-500 dark:border-zinc-700";
 
 export function SectionFields({
   siteId,
@@ -28,24 +26,24 @@ export function SectionFields({
   switch (key) {
     case "hero":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Headline"
             value={stringValue(content.headline)}
             onChange={(headline) => onContentChange({ ...content, headline })}
           />
           <TextAreaField
-            label="Apoio"
+            label="Texto de apoio"
             value={stringValue(content.support)}
             onChange={(support) => onContentChange({ ...content, support })}
           />
           <StringListField
-            label="Selos"
+            label="Selos de destaque"
             values={stringArray(content.badges)}
             onChange={(badges) => onContentChange({ ...content, badges })}
           />
           <ImageUploadField
-            label="Imagem"
+            label="Imagem principal"
             value={stringValue(content.image_url)}
             target={{ kind: "site", siteId }}
             onChange={(image_url) =>
@@ -56,14 +54,14 @@ export function SectionFields({
       );
     case "recognition":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
             onChange={(title) => onContentChange({ ...content, title })}
           />
           <ObjectListField
-            label="Itens"
+            label="Itens de reconhecimento"
             items={objectArray(content.items)}
             fields={[
               { key: "title", label: "Título" },
@@ -76,14 +74,14 @@ export function SectionFields({
       );
     case "about":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
             onChange={(title) => onContentChange({ ...content, title })}
           />
           <TextAreaField
-            label="Texto"
+            label="Apresentação"
             value={stringValue(content.body)}
             onChange={(body) => onContentChange({ ...content, body })}
           />
@@ -95,7 +93,7 @@ export function SectionFields({
             }
           />
           <ImageUploadField
-            label="Imagem"
+            label="Foto da seção Sobre"
             value={stringValue(content.image_url)}
             target={{ kind: "site", siteId }}
             onChange={(image_url) =>
@@ -106,7 +104,7 @@ export function SectionFields({
       );
     case "approach":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
@@ -126,18 +124,18 @@ export function SectionFields({
       );
     case "services":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
             onChange={(title) => onContentChange({ ...content, title })}
           />
           <ObjectListField
-            label="Itens"
+            label="Serviços"
             items={objectArray(content.items)}
             fields={[
               { key: "title", label: "Título" },
-              { key: "body", label: "Texto", multiline: true },
+              { key: "body", label: "Descrição", multiline: true },
             ]}
             emptyItem={{ title: "", body: "" }}
             onChange={(items) => onContentChange({ ...content, items })}
@@ -146,7 +144,7 @@ export function SectionFields({
       );
     case "specialties":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
@@ -157,10 +155,10 @@ export function SectionFields({
             values={stringArray(content.items)}
             onChange={(items) => onContentChange({ ...content, items })}
           />
-          <div className="grid gap-1.5">
-            <label className="text-sm font-medium">Exibição</label>
+          <div className="portal-label">
+            <span>Estilo de exibição</span>
             <select
-              className={inputClass}
+              className="portal-input"
               value={stringValue(settings.display) || "tags"}
               onChange={(event) =>
                 onSettingsChange({ ...settings, display: event.target.value })
@@ -174,7 +172,7 @@ export function SectionFields({
       );
     case "how_it_works":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
@@ -185,7 +183,7 @@ export function SectionFields({
             items={objectArray(content.steps)}
             fields={[
               { key: "title", label: "Título" },
-              { key: "body", label: "Texto", multiline: true },
+              { key: "body", label: "Descrição", multiline: true },
             ]}
             emptyItem={{ title: "", body: "" }}
             onChange={(steps) => onContentChange({ ...content, steps })}
@@ -194,7 +192,7 @@ export function SectionFields({
       );
     case "location":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
@@ -206,32 +204,43 @@ export function SectionFields({
             onChange={(body) => onContentChange({ ...content, body })}
           />
           <fieldset className="grid gap-2">
-            <legend className="text-sm font-medium">Modalidades</legend>
-            {(["in_person", "online"] as const).map((mode) => {
-              const modes = stringArray(content.modes);
-              const checked = modes.includes(mode);
-              return (
-                <label key={mode} className="flex items-center gap-2 text-sm">
-                  <input
-                    type="checkbox"
-                    checked={checked}
-                    onChange={(event) => {
-                      const next = event.target.checked
-                        ? [...modes, mode]
-                        : modes.filter((item) => item !== mode);
-                      onContentChange({ ...content, modes: next });
-                    }}
-                  />
-                  {mode === "in_person" ? "Presencial" : "Online"}
-                </label>
-              );
-            })}
+            <legend className="text-xs font-semibold uppercase tracking-wide text-[var(--portal-muted)]">
+              Modalidades
+            </legend>
+            <div className="flex flex-wrap gap-2">
+              {(["in_person", "online"] as const).map((mode) => {
+                const modes = stringArray(content.modes);
+                const checked = modes.includes(mode);
+                return (
+                  <label
+                    key={mode}
+                    className={`inline-flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition ${
+                      checked
+                        ? "border-[var(--portal-sage)] bg-[var(--portal-sage-soft)] text-[var(--portal-sage)]"
+                        : "border-[var(--portal-line-strong)] bg-white text-[var(--portal-ink-soft)]"
+                    }`}
+                  >
+                    <input
+                      type="checkbox"
+                      checked={checked}
+                      onChange={(event) => {
+                        const next = event.target.checked
+                          ? [...modes, mode]
+                          : modes.filter((item) => item !== mode);
+                        onContentChange({ ...content, modes: next });
+                      }}
+                    />
+                    {mode === "in_person" ? "Presencial" : "Online"}
+                  </label>
+                );
+              })}
+            </div>
           </fieldset>
         </div>
       );
     case "audience":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
@@ -246,7 +255,7 @@ export function SectionFields({
       );
     case "contact":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
@@ -258,7 +267,7 @@ export function SectionFields({
             onChange={(city) => onContentChange({ ...content, city })}
           />
           <TextAreaField
-            label="Nota"
+            label="Nota complementar"
             value={stringValue(content.note)}
             onChange={(note) => onContentChange({ ...content, note })}
           />
@@ -266,7 +275,7 @@ export function SectionFields({
       );
     case "education":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
@@ -281,14 +290,14 @@ export function SectionFields({
       );
     case "faq":
       return (
-        <div className="grid gap-3">
+        <div className="grid gap-3.5">
           <TextField
             label="Título"
             value={stringValue(content.title)}
             onChange={(title) => onContentChange({ ...content, title })}
           />
           <ObjectListField
-            label="Perguntas"
+            label="Perguntas frequentes"
             items={objectArray(content.items)}
             fields={[
               { key: "question", label: "Pergunta" },
@@ -301,9 +310,7 @@ export function SectionFields({
       );
     default:
       return (
-        <p className="text-sm text-zinc-500">
-          Módulo sem formulário nesta etapa.
-        </p>
+        <p className="portal-hint">Módulo sem formulário nesta etapa.</p>
       );
   }
 }
@@ -318,10 +325,10 @@ function TextField({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="grid gap-1.5">
-      <label className="text-sm font-medium">{label}</label>
+    <div className="portal-label">
+      <span>{label}</span>
       <input
-        className={inputClass}
+        className="portal-input"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -339,10 +346,10 @@ function TextAreaField({
   onChange: (value: string) => void;
 }) {
   return (
-    <div className="grid gap-1.5">
-      <label className="text-sm font-medium">{label}</label>
+    <div className="portal-label">
+      <span>{label}</span>
       <textarea
-        className={`${inputClass} min-h-24`}
+        className="portal-input min-h-24"
         value={value}
         onChange={(event) => onChange(event.target.value)}
       />
@@ -362,22 +369,25 @@ function StringListField({
   return (
     <div className="grid gap-2">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium">{label}</p>
+        <span className="text-[0.84rem] font-semibold text-[var(--portal-ink-soft)]">
+          {label}
+        </span>
         <button
           type="button"
-          className="text-sm text-zinc-600 underline-offset-4 hover:underline dark:text-zinc-400"
+          className="portal-btn portal-btn-ghost portal-btn-sm"
           onClick={() => onChange([...values, ""])}
         >
-          Adicionar
+          <IconPlus size={13} />
+          <span>Adicionar</span>
         </button>
       </div>
       {values.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nenhum item.</p>
+        <p className="portal-hint">Nenhum item adicionado.</p>
       ) : (
         values.map((value, index) => (
-          <div key={index} className="flex gap-2">
+          <div key={index} className="flex items-center gap-2">
             <input
-              className={inputClass}
+              className="portal-input"
               value={value}
               onChange={(event) => {
                 const next = [...values];
@@ -387,10 +397,12 @@ function StringListField({
             />
             <button
               type="button"
-              className="shrink-0 text-sm text-zinc-500 underline-offset-4 hover:underline"
+              className="mc-icon-btn shrink-0"
               onClick={() => onChange(values.filter((_, i) => i !== index))}
+              aria-label="Remover item"
+              title="Remover item"
             >
-              Remover
+              <IconTrash size={14} />
             </button>
           </div>
         ))
@@ -413,25 +425,41 @@ function ObjectListField({
   onChange: (items: Record<string, string>[]) => void;
 }) {
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-2.5">
       <div className="flex items-center justify-between gap-3">
-        <p className="text-sm font-medium">{label}</p>
+        <span className="text-[0.84rem] font-semibold text-[var(--portal-ink-soft)]">
+          {label} ({items.length})
+        </span>
         <button
           type="button"
-          className="text-sm text-zinc-600 underline-offset-4 hover:underline dark:text-zinc-400"
+          className="portal-btn portal-btn-ghost portal-btn-sm"
           onClick={() => onChange([...items, { ...emptyItem }])}
         >
-          Adicionar
+          <IconPlus size={13} />
+          <span>Adicionar</span>
         </button>
       </div>
       {items.length === 0 ? (
-        <p className="text-sm text-zinc-500">Nenhum item.</p>
+        <p className="portal-hint">Nenhum item cadastrado nesta seção.</p>
       ) : (
         items.map((item, index) => (
           <div
             key={index}
-            className="grid gap-2 border-t border-zinc-200 pt-3 dark:border-zinc-800"
+            className="grid gap-2.5 rounded-xl border border-[var(--portal-line)] bg-white p-3.5"
           >
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-bold uppercase tracking-wider text-[var(--portal-muted)]">
+                Item {index + 1}
+              </span>
+              <button
+                type="button"
+                className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--portal-danger)] hover:underline"
+                onClick={() => onChange(items.filter((_, i) => i !== index))}
+              >
+                <IconTrash size={13} />
+                <span>Remover</span>
+              </button>
+            </div>
             {fields.map((field) =>
               field.multiline ? (
                 <TextAreaField
@@ -457,13 +485,6 @@ function ObjectListField({
                 />
               ),
             )}
-            <button
-              type="button"
-              className="justify-self-start text-sm text-zinc-500 underline-offset-4 hover:underline"
-              onClick={() => onChange(items.filter((_, i) => i !== index))}
-            >
-              Remover item
-            </button>
           </div>
         ))
       )}

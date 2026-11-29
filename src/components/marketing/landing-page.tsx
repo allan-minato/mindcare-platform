@@ -14,6 +14,12 @@ export function LandingPage() {
             Mind<em>Care</em>
           </Link>
           <div className="marketing-nav-actions">
+            <Link
+              href="/apresentacao"
+              className="marketing-btn marketing-btn-ghost-on-dark"
+            >
+              Apresentação
+            </Link>
             <Link href={LOGIN_PRO} className="marketing-btn marketing-btn-on-dark">
               Entrar no portal
             </Link>
@@ -136,6 +142,7 @@ export function LandingPage() {
           Mind<em style={{ fontStyle: "italic", fontWeight: 400 }}>Care</em>
         </Link>
         <div style={{ display: "flex", gap: "1.25rem", flexWrap: "wrap" }}>
+          <Link href="/apresentacao">Apresentação</Link>
           <Link href={LOGIN_PRO}>Entrar no portal</Link>
           <Link href={LOGIN_TEAM}>Acesso da equipe</Link>
         </div>

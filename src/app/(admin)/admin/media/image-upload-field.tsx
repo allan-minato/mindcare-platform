@@ -7,6 +7,7 @@ import {
   uploadSiteImage,
   type MediaUploadState,
 } from "@/app/(admin)/admin/media/actions";
+import { IconImage, IconTrash, IconUpload } from "@/components/portal/icons";
 import {
   ALLOWED_IMAGE_TYPES,
   isAllowedImageType,
@@ -76,57 +77,76 @@ export function ImageUploadField({
   }
 
   return (
-    <div className="grid gap-2">
-      <p className="text-sm font-medium">{label}</p>
-      {value ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={value}
-          alt=""
-          className="h-32 w-auto max-w-full rounded-md border border-zinc-300 object-cover dark:border-zinc-700"
-        />
-      ) : null}
-      <div className="flex flex-wrap items-center gap-3">
-        <label className="cursor-pointer text-sm font-medium underline underline-offset-4">
-          {pending ? "Enviando…" : value ? "Trocar imagem" : "Enviar imagem"}
-          <input
-            type="file"
-            accept={ALLOWED_IMAGE_TYPES.join(",")}
-            className="sr-only"
-            disabled={disabled || pending}
-            onChange={(event) => {
-              handleFileChange(event.target.files);
-              event.target.value = "";
-            }}
-          />
-        </label>
+    <div className="portal-label">
+      <span>{label}</span>
+      <div className="mc-upload-box">
+        <div className="mc-upload-preview">
+          {value ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={value} alt="" className="mc-upload-thumb" />
+          ) : (
+            <div className="mc-upload-thumb flex items-center justify-center text-[var(--portal-subtle)]">
+              <IconImage size={22} />
+            </div>
+          )}
+
+          <div className="grid flex-1 gap-2 min-w-[160px]">
+            <div className="flex flex-wrap items-center gap-2">
+              <label className="portal-btn portal-btn-ghost portal-btn-sm cursor-pointer">
+                <IconUpload size={14} />
+                <span>
+                  {pending
+                    ? "Enviando…"
+                    : value
+                      ? "Trocar imagem"
+                      : "Enviar imagem"}
+                </span>
+                <input
+                  type="file"
+                  accept={ALLOWED_IMAGE_TYPES.join(",")}
+                  className="sr-only"
+                  disabled={disabled || pending}
+                  onChange={(event) => {
+                    handleFileChange(event.target.files);
+                    event.target.value = "";
+                  }}
+                />
+              </label>
+
+              {value ? (
+                <button
+                  type="button"
+                  className="portal-btn portal-btn-danger portal-btn-sm"
+                  disabled={disabled || pending}
+                  onClick={() => {
+                    setError(null);
+                    onChange("");
+                  }}
+                >
+                  <IconTrash size={13} />
+                  <span>Remover</span>
+                </button>
+              ) : null}
+            </div>
+            <p className="portal-hint">JPEG, PNG ou WebP · até 5 MB</p>
+          </div>
+        </div>
+
         {value ? (
-          <button
-            type="button"
-            className="text-sm text-zinc-500 underline-offset-4 hover:underline"
-            disabled={disabled || pending}
-            onClick={() => {
-              setError(null);
-              onChange("");
-            }}
-          >
-            Remover
-          </button>
+          <input
+            className="portal-input text-xs text-[var(--portal-muted)]"
+            value={value}
+            readOnly
+            aria-label="URL da imagem"
+          />
+        ) : null}
+
+        {error ? (
+          <p role="alert" className="portal-error">
+            {error}
+          </p>
         ) : null}
       </div>
-      <p className="text-sm text-zinc-500">JPEG, PNG ou WebP · até 5 MB</p>
-      {value ? (
-        <input
-          className="w-full rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm outline-none focus:border-zinc-500 dark:border-zinc-700"
-          value={value}
-          readOnly
-        />
-      ) : null}
-      {error ? (
-        <p role="alert" className="text-sm text-red-700 dark:text-red-400">
-          {error}
-        </p>
-      ) : null}
     </div>
   );
 }

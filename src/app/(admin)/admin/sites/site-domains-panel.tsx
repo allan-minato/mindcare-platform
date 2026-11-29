@@ -10,6 +10,8 @@ import {
   setDomainVerification,
   type DomainActionState,
 } from "@/app/(admin)/admin/sites/domain-actions";
+import { StatusChip } from "@/components/portal";
+import { IconExternalLink, IconGlobe } from "@/components/portal/icons";
 import {
   configurationLabel,
   domainConfigurationStatuses,
@@ -52,31 +54,33 @@ export function SiteDomainsPanel({
     : platformUrl;
 
   return (
-    <div className="grid gap-4">
-      <div className="rounded-lg border border-[#e4ddd2] bg-[#fffcf8] px-3 py-3">
-        <p className="text-xs font-semibold uppercase tracking-wide text-[#6b645c]">
-          URL atual do site
-        </p>
+    <div className="grid gap-5">
+      <div className="rounded-xl border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] p-4">
+        <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[var(--portal-muted)]">
+          <IconGlobe size={14} />
+          <span>URL pública atual</span>
+        </div>
         {isLive ? (
           <>
             <a
               href={currentPublicUrl}
               target="_blank"
               rel="noreferrer"
-              className="mt-1 block break-all text-sm font-medium text-[#141210] underline-offset-4 hover:underline"
+              className="mt-1.5 inline-flex items-center gap-1.5 break-all text-sm font-semibold text-[var(--portal-sage)] underline-offset-4 hover:underline"
             >
-              {currentPublicUrl}
+              <span>{currentPublicUrl}</span>
+              <IconExternalLink size={14} className="shrink-0" />
             </a>
-            <p className="mt-1 text-xs text-[#6b645c]">
+            <p className="portal-hint mt-1">
               {customLiveUrl
-                ? "Domínio personalizado verificado (principal quando houver)."
-                : "URL da plataforma pelo slug. Em hosts Railway, usamos /s/{slug} (subdomínio aninhado não tem certificado SSL)."}
+                ? "Domínio personalizado verificado ativo."
+                : "URL padrão da plataforma pelo slug."}
             </p>
           </>
         ) : (
-          <p className="mt-1 text-sm text-[#6b645c]">
-            Site ainda não está no ar. Depois de publicar, a URL pública será{" "}
-            <span className="break-all font-medium text-[#141210]">
+          <p className="mt-1.5 text-sm text-[var(--portal-muted)]">
+            Site ainda em rascunho. Ao publicar, a URL será{" "}
+            <span className="break-all font-semibold text-[var(--portal-ink)]">
               {platformUrl}
             </span>
             .
@@ -85,11 +89,9 @@ export function SiteDomainsPanel({
       </div>
 
       {domains.length === 0 ? (
-        <p className="text-sm text-zinc-600 dark:text-zinc-400">
-          Nenhum domínio personalizado cadastrado.
-        </p>
+        <p className="portal-hint">Nenhum domínio personalizado cadastrado.</p>
       ) : (
-        <ul className="grid gap-4">
+        <ul className="grid gap-3">
           {domains.map((domain) => (
             <DomainRow
               key={domain.id}
@@ -101,32 +103,35 @@ export function SiteDomainsPanel({
       )}
 
       {canManage ? (
-        <div className="grid gap-3 rounded-[10px] border border-dashed border-[rgba(20,18,16,0.16)] bg-[rgba(255,252,248,0.55)] px-3 py-3">
+        <div className="grid gap-3 rounded-xl border border-dashed border-[var(--portal-line-strong)] bg-[var(--portal-surface-tint)] p-4">
           <div className="grid gap-1">
-            <label htmlFor="domain" className="text-sm font-medium">
+            <label
+              htmlFor="domain"
+              className="text-sm font-semibold text-[var(--portal-ink)]"
+            >
               Adicionar domínio personalizado
             </label>
-            <p className="portal-hint" style={{ margin: 0 }}>
-              Digite o domínio já comprado (ou o subdomínio), sem{" "}
-              <code className="seo-code">https://</code>. Ex.:{" "}
-              <code className="seo-code">clinica.com.br</code> ou{" "}
-              <code className="seo-code">www.clinica.com.br</code>. Isso só
-              registra no MindCare — a compra e o DNS continuam no registrador /
-              Railway.
+            <p className="portal-hint">
+              Informe apenas o domínio sem <code className="seo-code">https://</code>{" "}
+              (ex.: <code className="seo-code">clinica.com.br</code>). A compra
+              e o apontamento DNS continuam no registrador e hospedagem.
             </p>
           </div>
-          <form action={addAction} className="grid gap-2 sm:grid-cols-[1fr_auto]">
-            <div className="grid gap-1">
+          <form
+            action={addAction}
+            className="grid gap-2.5 sm:grid-cols-[1fr_auto] sm:items-start"
+          >
+            <div className="grid gap-1.5">
               <input
                 id="domain"
                 name="domain"
                 type="text"
                 required
                 placeholder="clinica.exemplo.com.br"
-                className="rounded-md border border-zinc-300 bg-transparent px-3 py-2 text-sm dark:border-zinc-700"
+                className="portal-input"
               />
               {addState.fieldErrors?.domain?.[0] ? (
-                <p className="text-sm text-red-700 dark:text-red-400">
+                <p className="portal-error">
                   {addState.fieldErrors.domain[0]}
                 </p>
               ) : null}
@@ -134,20 +139,18 @@ export function SiteDomainsPanel({
             <button
               type="submit"
               disabled={addPending}
-              className="portal-btn portal-btn-primary disabled:opacity-60"
+              className="portal-btn portal-btn-sage"
             >
               {addPending ? "Adicionando…" : "Adicionar domínio"}
             </button>
             {addState.error ? (
-              <p className="text-sm text-red-700 sm:col-span-2 dark:text-red-400">
-                {addState.error}
-              </p>
+              <p className="portal-error sm:col-span-2">{addState.error}</p>
             ) : null}
           </form>
         </div>
       ) : (
-        <p className="text-sm text-zinc-500">
-          Sua conta pode ver os domínios, mas não gerenciá-los.
+        <p className="portal-hint">
+          Sua conta pode visualizar os domínios, mas não gerenciá-los.
         </p>
       )}
 
@@ -157,7 +160,10 @@ export function SiteDomainsPanel({
           <li>Comprar domínio fora do MindCare (Registro.br, etc.).</li>
           <li>Cadastrar o domínio no Railway (ou host) e aguardar SSL.</li>
           <li>Apontar DNS no registrador para o host.</li>
-          <li>Adicionar o mesmo nome aqui e marcar verificado só quando abrir em https.</li>
+          <li>
+            Adicionar o mesmo nome aqui e marcar verificado só quando abrir em
+            https.
+          </li>
         </ol>
       </details>
     </div>
@@ -188,20 +194,23 @@ function DomainRow({
       : null;
 
   return (
-    <li className="grid gap-3 border-b border-zinc-200 pb-4 last:border-b-0 last:pb-0 dark:border-zinc-800">
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
+    <li className="grid gap-3 rounded-xl border border-[var(--portal-line)] bg-white p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="grid gap-1">
-          <p className="font-medium">
-            {domain.domain}
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="font-semibold text-[var(--portal-ink)]">
+              {domain.domain}
+            </span>
             {domain.is_primary ? (
-              <span className="ml-2 text-xs font-normal text-zinc-500">
-                principal
-              </span>
+              <span className="beta-pill">Principal</span>
             ) : null}
-          </p>
-          <p className="text-sm text-zinc-600 dark:text-zinc-400">
-            Verificação: {verificationLabel(domain.verification_status)}
-            {" · "}
+            <StatusChip
+              live={domain.verification_status === "verified"}
+              pending={domain.verification_status === "pending"}
+              label={verificationLabel(domain.verification_status)}
+            />
+          </div>
+          <p className="portal-hint">
             Configuração: {configurationLabel(domain.configuration_status)}
           </p>
           {verifiedUrl ? (
@@ -209,16 +218,17 @@ function DomainRow({
               href={verifiedUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-sm underline-offset-4 hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--portal-sage)] underline-offset-4 hover:underline"
             >
-              {verifiedUrl}
+              <span>{verifiedUrl}</span>
+              <IconExternalLink size={12} />
             </a>
           ) : null}
         </div>
       </div>
 
       {canManage ? (
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-1.5 border-t border-[var(--portal-line)] pt-3">
           {!domain.is_primary ? (
             <ActionButton
               action={primaryAction}
@@ -249,7 +259,7 @@ function DomainRow({
             <button
               type="submit"
               disabled={removePending}
-              className="rounded-md border border-red-300 px-3 py-1.5 text-sm text-red-700 disabled:opacity-60 dark:border-red-900 dark:text-red-400"
+              className="portal-btn portal-btn-danger portal-btn-sm"
             >
               Remover
             </button>
@@ -258,7 +268,7 @@ function DomainRow({
       ) : null}
 
       {primaryState.error || removeState.error ? (
-        <p className="text-sm text-red-700 dark:text-red-400">
+        <p className="portal-error">
           {primaryState.error ?? removeState.error}
         </p>
       ) : null}
@@ -284,18 +294,18 @@ function VerificationButton({
       <button
         type="submit"
         disabled={pending || active}
-        className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm disabled:opacity-60 dark:border-zinc-700"
+        className={`portal-btn portal-btn-sm ${
+          active ? "portal-btn-primary" : "portal-btn-ghost"
+        }`}
       >
         {status === "verified"
-          ? "Marcar verificado"
+          ? "Verificado"
           : status === "failed"
-            ? "Marcar falhou"
-            : "Marcar pendente"}
+            ? "Falhou"
+            : "Pendente"}
       </button>
       {state.error ? (
-        <span className="ml-2 text-sm text-red-700 dark:text-red-400">
-          {state.error}
-        </span>
+        <span className="ml-2 portal-error">{state.error}</span>
       ) : null}
     </form>
   );
@@ -319,14 +329,14 @@ function ConfigurationButton({
       <button
         type="submit"
         disabled={pending || active}
-        className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm disabled:opacity-60 dark:border-zinc-700"
+        className={`portal-btn portal-btn-sm ${
+          active ? "portal-btn-primary" : "portal-btn-ghost"
+        }`}
       >
         Config: {configurationLabel(status).toLowerCase()}
       </button>
       {state.error ? (
-        <span className="ml-2 text-sm text-red-700 dark:text-red-400">
-          {state.error}
-        </span>
+        <span className="ml-2 portal-error">{state.error}</span>
       ) : null}
     </form>
   );
@@ -346,7 +356,7 @@ function ActionButton({
       <button
         type="submit"
         disabled={pending}
-        className="rounded-md border border-zinc-300 px-3 py-1.5 text-sm disabled:opacity-60 dark:border-zinc-700"
+        className="portal-btn portal-btn-ghost portal-btn-sm"
       >
         {label}
       </button>
