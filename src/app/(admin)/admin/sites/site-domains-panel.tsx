@@ -154,18 +154,6 @@ export function SiteDomainsPanel({
         </p>
       )}
 
-      <details className="seo-guide">
-        <summary>Lembrete rápido: compra → DNS → verificar aqui</summary>
-        <ol className="seo-guide-steps">
-          <li>Comprar domínio fora do MindCare (Registro.br, etc.).</li>
-          <li>Cadastrar o domínio no Railway (ou host) e aguardar SSL.</li>
-          <li>Apontar DNS no registrador para o host.</li>
-          <li>
-            Adicionar o mesmo nome aqui e marcar verificado só quando abrir em
-            https.
-          </li>
-        </ol>
-      </details>
     </div>
   );
 }
@@ -237,23 +225,33 @@ function DomainRow({
             />
           ) : null}
 
-          {domainVerificationStatuses.map((status) => (
-            <VerificationButton
-              key={status}
-              domainId={domain.id}
-              status={status}
-              current={domain.verification_status}
-            />
-          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-[var(--portal-muted)]">
+              Verificação manual:
+            </span>
+            {domainVerificationStatuses.map((status) => (
+              <VerificationButton
+                key={status}
+                domainId={domain.id}
+                status={status}
+                current={domain.verification_status}
+              />
+            ))}
+          </div>
 
-          {domainConfigurationStatuses.map((status) => (
-            <ConfigurationButton
-              key={status}
-              domainId={domain.id}
-              status={status}
-              current={domain.configuration_status}
-            />
-          ))}
+          <div className="flex flex-wrap items-center gap-1.5">
+            <span className="text-xs font-semibold text-[var(--portal-muted)]">
+              Configuração DNS:
+            </span>
+            {domainConfigurationStatuses.map((status) => (
+              <ConfigurationButton
+                key={status}
+                domainId={domain.id}
+                status={status}
+                current={domain.configuration_status}
+              />
+            ))}
+          </div>
 
           <form action={removeAction}>
             <button
@@ -333,7 +331,7 @@ function ConfigurationButton({
           active ? "portal-btn-primary" : "portal-btn-ghost"
         }`}
       >
-        Config: {configurationLabel(status).toLowerCase()}
+        {configurationLabel(status)}
       </button>
       {state.error ? (
         <span className="ml-2 portal-error">{state.error}</span>

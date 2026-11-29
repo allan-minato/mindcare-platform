@@ -11,6 +11,7 @@ import {
 } from "@/components/portal";
 import { hasMinRole, requireAdminProfile } from "@/lib/auth/admin";
 import { publicSiteUrl } from "@/lib/sites/host";
+import { sitePublicationChipLabel } from "@/lib/sites/publication-label";
 import { getSite } from "@/lib/sites/queries";
 
 export const instant = false;
@@ -35,6 +36,7 @@ export default async function AdminSiteDomainsPage({ params }: PageProps) {
 
   const isLive = Boolean(site.live_publication_id);
   const hasPendingChanges = site.has_pending_changes;
+  const platformUrl = publicSiteUrl(site.slug);
   const verifiedCount = site.domains.filter(
     (domain) => domain.verification_status === "verified",
   ).length;
@@ -52,13 +54,11 @@ export default async function AdminSiteDomainsPage({ params }: PageProps) {
           <StatusChip
             live={isLive}
             pending={hasPendingChanges}
-            label={
-              hasPendingChanges
-                ? `No ar · v${site.published_version ?? "—"} · republicar`
-                : isLive
-                  ? `No ar · v${site.published_version ?? "—"} · atualizado`
-                  : "Rascunho"
-            }
+            label={sitePublicationChipLabel({
+              isLive,
+              hasPendingChanges,
+              publishedVersion: site.published_version,
+            })}
           />
         }
         actions={
@@ -74,79 +74,74 @@ export default async function AdminSiteDomainsPage({ params }: PageProps) {
       />
 
       <div className="seo-intro">
-        <h2 className="seo-intro-title">O MindCare não vende domínio</h2>
+        <h2 className="seo-intro-title">Um domínio próprio é opcional</h2>
         <p className="seo-intro-body">
-          Todo site já tem uma URL na plataforma. Um domínio próprio (ex.:{" "}
-          <code className="seo-code">clinica.com.br</code>) é opcional: compra-se
-          fora (Registro.br, Cloudflare, GoDaddy, etc.) e depois se aponta para
-          a hospedagem. Enquanto isso, o site funciona pela URL da plataforma.
+          Todo site já funciona na URL da plataforma. Um domínio próprio (ex.:{" "}
+          <code className="seo-code">clinica.com.br</code>) é comprado fora do
+          MindCare, no registrador, e depois apontado para a hospedagem.
         </p>
       </div>
 
       <PortalSection
         title="Passo a passo"
-        description="O que fazer depois de comprar (ou receber) o domínio do cliente."
+        description="Siga na ordem ao receber ou comprar o domínio do cliente."
       >
-        <ol className="seo-guide-steps" style={{ paddingLeft: "1.35rem" }}>
+        <ol className="seo-guide-steps">
           <li>
             <strong>Compre ou use um domínio existente</strong> em um
-            registrador — isso não acontece dentro do MindCare.
+            registrador (Registro.br, Cloudflare, GoDaddy etc.).
           </li>
           <li>
-            <strong>No host (ex.: Railway)</strong>, cadastre o domínio no
-            serviço do site e espere o certificado SSL. Planos gratuitos podem
-            não oferecer domínio customizado; nesse caso use só a URL da
-            plataforma.
+            <strong>Cadastre o domínio na hospedagem</strong> (Railway) e aguarde
+            o certificado SSL. Planos gratuitos podem não oferecer domínio
+            customizado; nesse caso, use só a URL da plataforma.
           </li>
           <li>
-            <strong>No DNS do registrador</strong>, aponte o domínio (ou{" "}
-            <code className="seo-code">www</code>) para o host — em geral um{" "}
-            <strong>CNAME</strong> ou registro <strong>A</strong>, conforme a
-            documentação do Railway/hospedagem.
+            <strong>Aponte o DNS</strong> no registrador para a hospedagem, em
+            geral com um CNAME ou registro A, conforme a documentação do host.
           </li>
           <li>
-            <strong>Aqui no MindCare</strong>, adicione o mesmo domínio abaixo
-            (ex.: <code className="seo-code">clinica.com.br</code>).
+            <strong>Adicione o mesmo domínio abaixo</strong> no MindCare.
           </li>
           <li>
-            Quando DNS + SSL estiverem ok, marque como{" "}
-            <strong>verificado</strong> (e configuração ok). Se houver mais de
-            um, defina o <strong>principal</strong> — ele entra no SEO
-            (canonical).
+            <strong>Marque como verificado só depois</strong> que{" "}
+            <code className="seo-code">https://seudominio.com</code> abrir o
+            site de verdade. A verificação é uma confirmação manual da equipe:
+            o sistema não testa o DNS.
           </li>
           <li>
-            Garanta que o site esteja <strong>publicado</strong>. A “URL atual”
-            passa a ser a do domínio próprio.
+            <strong>Defina o principal</strong> se houver mais de um domínio. O
+            principal é preferido como URL pública, desde que também esteja
+            verificado.
+          </li>
+          <li>
+            <strong>Garanta que o site esteja publicado.</strong> Com um domínio
+            verificado, a URL pública passa a ser a do domínio próprio.
           </li>
         </ol>
-        <p className="portal-hint" style={{ marginTop: "1rem" }}>
-          Marque “verificado” só depois que{" "}
-          <code className="seo-code">https://seudominio.com</code> abrir o site
-          de verdade. Antes disso, a verificação no app seria só um rótulo.
-        </p>
       </PortalSection>
 
       <PortalSection
         title="Resumo deste site"
         description="Estado atual dos hosts."
       >
-        <div className="grid gap-3">
-          <p className="portal-hint" style={{ margin: 0 }}>
+        <div className="grid gap-2">
+          <p className="portal-hint">
             <strong>URL da plataforma (já funciona):</strong>{" "}
             <a
-              href={publicSiteUrl(site.slug)}
+              href={platformUrl}
               target="_blank"
               rel="noreferrer"
               className="underline-offset-4 hover:underline"
             >
-              {publicSiteUrl(site.slug)}
+              {platformUrl}
             </a>
           </p>
-          <p className="portal-hint" style={{ margin: 0 }}>
+          <p className="portal-hint">
             <strong>Domínios verificados:</strong> {verifiedCount}
             {primary ? ` · principal: ${primary.domain}` : null}
             {verifiedCount === 0
-              ? " · nenhum domínio próprio ativo ainda"
+              ? " · nenhum domínio próprio verificado ainda"
               : null}
           </p>
         </div>
@@ -154,13 +149,13 @@ export default async function AdminSiteDomainsPage({ params }: PageProps) {
 
       <PortalSection
         title="Gerenciar domínios"
-        description="Cadastre o host do cliente só depois de comprar/apontar o DNS. A verificação no MindCare não configura DNS sozinha."
+        description="Cadastre o host do cliente só depois de comprar e apontar o DNS. A verificação no MindCare não configura DNS sozinha."
       >
         <SiteDomainsPanel
           siteId={site.id}
           domains={site.domains}
           canManage={canManage}
-          platformUrl={publicSiteUrl(site.slug)}
+          platformUrl={platformUrl}
           isLive={isLive}
         />
       </PortalSection>

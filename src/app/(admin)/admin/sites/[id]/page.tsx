@@ -12,6 +12,7 @@ import {
 } from "@/components/portal";
 import { hasMinRole, requireAdminProfile } from "@/lib/auth/admin";
 import { publicSiteUrl } from "@/lib/sites/host";
+import { sitePublicationChipLabel } from "@/lib/sites/publication-label";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
 import { templateLabel } from "@/lib/templates/registry";
@@ -73,13 +74,11 @@ export default async function SiteDetailPage({ params }: PageProps) {
         <StatusChip
           live={isLive}
           pending={hasPendingChanges}
-          label={
-            hasPendingChanges
-              ? `No ar · v${site.published_version ?? "—"} · republicar`
-              : isLive
-                ? `No ar · v${site.published_version ?? "—"} · atualizado`
-                : "Rascunho"
-          }
+          label={sitePublicationChipLabel({
+            isLive,
+            hasPendingChanges,
+            publishedVersion: site.published_version,
+          })}
         />
       }
       actions={
