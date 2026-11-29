@@ -1565,3 +1565,236 @@ a.portal-btn-danger:hover {
     top: 5.25rem;
   }
 }
+
+/* Progresso visual da geração / melhoria com IA */
+.ai-progress-panel {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem 1.05rem;
+  border-radius: var(--portal-radius-sm);
+  border: 1px solid rgba(166, 134, 85, 0.35);
+  background:
+    linear-gradient(
+      135deg,
+      rgba(166, 134, 85, 0.12),
+      rgba(255, 255, 255, 0.55)
+    );
+}
+
+.ai-progress-panel-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.85rem;
+}
+
+.ai-progress-spinner {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.15rem;
+  border-radius: 999px;
+  border: 2px solid rgba(166, 134, 85, 0.25);
+  border-top-color: #8a6b3a;
+  animation: ai-progress-spin 0.8s linear infinite;
+  flex: 0 0 auto;
+}
+
+.ai-progress-copy {
+  flex: 1 1 12rem;
+  min-width: 0;
+}
+
+.ai-progress-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--portal-ink);
+}
+
+.ai-progress-step {
+  margin: 0.2rem 0 0;
+  font-size: 0.88rem;
+  line-height: 1.4;
+  color: var(--portal-ink-soft);
+}
+
+.ai-progress-timer {
+  display: grid;
+  justify-items: end;
+  gap: 0.1rem;
+  margin: 0;
+  margin-left: auto;
+}
+
+.ai-progress-timer-value {
+  font-variant-numeric: tabular-nums;
+  font-size: 0.95rem;
+  font-weight: 600;
+  color: var(--portal-ink);
+}
+
+.ai-progress-timer-hint {
+  font-size: 0.72rem;
+  color: var(--portal-muted);
+}
+
+.ai-progress-track {
+  height: 0.45rem;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(20, 18, 16, 0.08);
+}
+
+.ai-progress-fill {
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #a68655, #c4a574);
+  transition: width 0.85s ease;
+}
+
+.ai-progress-footnote {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--portal-muted);
+}
+
+@keyframes ai-progress-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Loading skeletons de navegação */
+.portal-skeleton-page {
+  display: grid;
+  gap: 2rem;
+}
+
+.portal-skeleton-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1.25rem;
+  padding-bottom: 1.5rem;
+  border-bottom: 1px solid var(--portal-line);
+}
+
+.portal-skeleton-copy {
+  display: grid;
+  gap: 0.65rem;
+  flex: 1 1 18rem;
+  max-width: 34rem;
+}
+
+.portal-skeleton-stack {
+  display: grid;
+  gap: 1rem;
+}
+
+.portal-skeleton-card {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.portal-skeleton-fields {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 0.25rem;
+}
+
+.portal-skeleton-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.portal-skeleton-row-copy {
+  display: grid;
+  gap: 0.55rem;
+  flex: 1 1 16rem;
+}
+
+.portal-skeleton-bar {
+  display: block;
+  border-radius: 8px;
+  background: linear-gradient(
+    90deg,
+    rgba(20, 18, 16, 0.06) 25%,
+    rgba(166, 134, 85, 0.14) 50%,
+    rgba(20, 18, 16, 0.06) 75%
+  );
+  background-size: 200% 100%;
+  animation: portal-skeleton-shimmer 1.4s ease-in-out infinite;
+}
+
+.portal-skeleton-kicker {
+  width: 6.5rem;
+  height: 0.75rem;
+}
+
+.portal-skeleton-title {
+  width: min(22rem, 75%);
+  height: 1.9rem;
+}
+
+.portal-skeleton-lead {
+  width: min(30rem, 92%);
+  height: 0.95rem;
+}
+
+.portal-skeleton-action {
+  width: 8.5rem;
+  height: 2.35rem;
+  border-radius: var(--portal-radius-sm);
+}
+
+.portal-skeleton-heading {
+  width: min(14rem, 55%);
+  height: 1.15rem;
+}
+
+.portal-skeleton-line {
+  width: 88%;
+  height: 0.85rem;
+}
+
+.portal-skeleton-line-short {
+  width: 58%;
+}
+
+.portal-skeleton-input {
+  width: 100%;
+  height: 2.5rem;
+  border-radius: var(--portal-radius-sm);
+}
+
+.portal-skeleton-textarea {
+  width: 100%;
+  height: 6rem;
+  border-radius: var(--portal-radius-sm);
+}
+
+.portal-skeleton-chip {
+  width: 7rem;
+  height: 1.75rem;
+  border-radius: 999px;
+}
+
+@keyframes portal-skeleton-shimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-skeleton-bar {
+    animation: none;
+  }
+}

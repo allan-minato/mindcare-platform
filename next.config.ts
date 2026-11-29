@@ -4,10 +4,12 @@ const nextConfig: NextConfig = {
   /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
-  // Upload de imagem via Server Action (UI permite até 5 MB + overhead multipart).
+  // pdf-parse/pdfjs quebram se o bundler reescrever o worker.
+  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "unpdf"],
+  // Upload de imagem (5 MB) e PDFs de IA (10 MB) via Server Action.
   experimental: {
     serverActions: {
-      bodySizeLimit: "6mb",
+      bodySizeLimit: "12mb",
     },
   },
   turbopack: {

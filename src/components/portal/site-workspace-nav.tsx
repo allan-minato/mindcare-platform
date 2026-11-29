@@ -3,7 +3,12 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
-export type SiteWorkspaceArea = "editor" | "seo" | "blog" | "domains";
+export type SiteWorkspaceArea =
+  | "editor"
+  | "ai"
+  | "seo"
+  | "blog"
+  | "domains";
 
 type SiteWorkspaceNavProps = {
   siteId: string;
@@ -14,12 +19,16 @@ type SiteWorkspaceNavProps = {
 
 const LABELS: Record<SiteWorkspaceArea, string> = {
   editor: "Página inicial",
+  ai: "Criar com IA",
   seo: "SEO",
   blog: "Blog",
   domains: "Domínios",
 };
 
 function resolveActive(pathname: string, root: string): SiteWorkspaceArea {
+  if (pathname.startsWith(`${root}/ai`)) {
+    return "ai";
+  }
   if (pathname.startsWith(`${root}/seo`)) {
     return "seo";
   }
@@ -43,6 +52,7 @@ export function SiteWorkspaceNav({
 
   const items: Array<{ area: SiteWorkspaceArea; href: string }> = [
     { area: "editor", href: root },
+    { area: "ai", href: `${root}/ai` },
     { area: "seo", href: `${root}/seo` },
     { area: "blog", href: `${root}/blog` },
   ];

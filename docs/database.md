@@ -32,6 +32,8 @@ erDiagram
 | `site_sections` | Módulos de cada página: `module_key`, `section_key`, ordem, `content`, `settings` e visibilidade |
 | `site_posts` | Artigos do blog do site (`draft` / `published`). Só `published` entram no snapshot |
 | `site_publications` | Histórico imutável dos snapshots publicados |
+| `site_ai_documents` | PDFs estratégicos por site (marca, identidade, paciente ideal). Bucket privado `site-ai-documents` |
+| `content_generation_runs` | Histórico de sugestões da IA (`generate` / `regenerate` / `improve`). Apply explícito no rascunho |
 
 ## Relacionamentos e exclusões
 
@@ -131,6 +133,8 @@ Tabela `professional_users` vincula `auth.users` a um `professionals` (1:1). O l
 | `20261117185758` | `site_media_bucket` | Bucket `site-media` (leitura pública; escrita `editor+`) |
 | `20261117195703` | `admin_users_email` | Coluna `email` em `admin_users` para listagem da equipe |
 | `20261117200753` | `professional_users` | Portal do profissional: vínculo Auth, helpers e RLS |
+| `20261119021511` | `site_posts_blog` | Blog por site |
+| `20261124201005` | `site_ai_content` | Documentos IA, runs de geração e bucket privado |
 
 Os nomes dos arquivos usam as mesmas versões registradas no projeto remoto.
 

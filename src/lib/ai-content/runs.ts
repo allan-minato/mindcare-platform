@@ -1,0 +1,241 @@
+import "server-only";
+
+import { randomUUID } from "crypto";
+
+import {
+  MAX_GENERATION_RUNS_PER_SITE_PER_DAY,
+  aiDocumentTypes,
+} from "@/lib/ai-content/constants";
+import {
+  documentsReadyForGenerate,
+  listActiveAiDocuments,
+  promptTextFromDocument,
+} from "@/lib/ai-content/documents";
+import { generateCanonicalPackage } from "@/lib/ai-content/openai";
+import {
+  generationScopeSchema,
+  type GenerationScope,
+} from "@/lib/ai-content/canonical-schema";
+import type {
+  AiGenerationAction,
+  ContentGenerationRun,
+  FieldDecision,
+} from "@/lib/ai-content/types";
+import { createClient } from "@/lib/supabase/server";
+
+function asRun(row: Record<string, unknown>): ContentGenerationRun {
+  return {
+    ...(row as unknown as ContentGenerationRun),
+    scope: generationScopeSchema.parse(row.scope ?? { level: "site" }),
+    canonical_package: (row.canonical_package as ContentGenerationRun["canonical_package"]) ?? null,
+    field_decisions:
+      (row.field_decisions as Record<string, FieldDecision>) ?? {},
+    error: (row.error as ContentGenerationRun["error"]) ?? null,
+    document_ids: Array.isArray(row.document_ids)
+      ? (row.document_ids as string[])
+      : [],
+    missing_fields: Array.isArray(row.missing_fields)
+      ? (row.missing_fields as string[])
+      : [],
+    input_snapshot:
+      row.input_snapshot && typeof row.input_snapshot === "object"
+        ? (row.input_snapshot as Record<string, unknown>)
+        : {},
+  };
+}
+
+export async function listRecentRuns(
+  siteId: string,
+  limit = 10,
+): Promise<ContentGenerationRun[]> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("content_generation_runs")
+    .select("*")
+    .eq("site_id", siteId)
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  return (data ?? []).map((row) => asRun(row));
+}
+
+export async function getRun(
+  siteId: string,
+  runId: string,
+): Promise<ContentGenerationRun | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("content_generation_runs")
+    .select("*")
+    .eq("site_id", siteId)
+    .eq("id", runId)
+    .maybeSingle();
+
+  return data ? asRun(data) : null;
+}
+
+async function assertRateLimit(siteId: string) {
+  const supabase = await createClient();
+  const since = new Date();
+  since.setUTCHours(0, 0, 0, 0);
+  const { count } = await supabase
+    .from("content_generation_runs")
+    .select("id", { count: "exact", head: true })
+    .eq("site_id", siteId)
+    .gte("created_at", since.toISOString());
+
+  if ((count ?? 0) >= MAX_GENERATION_RUNS_PER_SITE_PER_DAY) {
+    return {
+      ok: false as const,
+      error: `Limite diário de ${MAX_GENERATION_RUNS_PER_SITE_PER_DAY} gerações atingido para este site.`,
+    };
+  }
+  return { ok: true as const };
+}
+
+export type StartGenerationParams = {
+  siteId: string;
+  userId: string;
+  action: AiGenerationAction;
+  scope?: GenerationScope;
+  userInstruction?: string;
+  currentContent?: unknown;
+};
+
+export async function startGenerationRun(
+  params: StartGenerationParams,
+): Promise<
+  | { ok: true; run: ContentGenerationRun }
+  | { ok: false; error: string }
+> {
+  const scope = params.scope ?? { level: "site" as const };
+  const rate = await assertRateLimit(params.siteId);
+  if (!rate.ok) {
+    return rate;
+  }
+
+  const docs = await listActiveAiDocuments(params.siteId);
+  const needsDocuments =
+    params.action === "generate" ||
+    (params.action === "regenerate" && scope.level === "site");
+
+  if (needsDocuments && !documentsReadyForGenerate(docs)) {
+    return {
+      ok: false,
+      error:
+        "Envie e valide os três PDFs (marca, identidade e paciente ideal) antes de gerar o site completo.",
+    };
+  }
+
+  const documentIds = aiDocumentTypes
+    .map((type) => docs[type]?.id)
+    .filter((id): id is string => Boolean(id));
+
+  const promptDocs = aiDocumentTypes
+    .map((type) => {
+      const doc = docs[type];
+      if (!doc?.extracted_text) return null;
+      return { type, text: promptTextFromDocument(doc) };
+    })
+    .filter((item): item is { type: (typeof aiDocumentTypes)[number]; text: string } =>
+      Boolean(item),
+    );
+
+  if (
+    params.action === "improve" &&
+    promptDocs.length === 0 &&
+    params.currentContent === undefined
+  ) {
+    return {
+      ok: false,
+      error: "Informe o conteúdo atual ou envie os documentos para melhorar com IA.",
+    };
+  }
+
+  const supabase = await createClient();
+  const idempotencyKey = `${params.action}-${Date.now()}-${randomUUID().slice(0, 8)}`;
+
+  const { data: created, error: createError } = await supabase
+    .from("content_generation_runs")
+    .insert({
+      site_id: params.siteId,
+      action: params.action,
+      status: "processing",
+      scope,
+      idempotency_key: idempotencyKey,
+      document_ids: documentIds,
+      input_snapshot: {
+        user_instruction: params.userInstruction ?? null,
+        current_content: params.currentContent ?? null,
+        draft_hash: null,
+      },
+      created_by: params.userId,
+      started_at: new Date().toISOString(),
+    })
+    .select("*")
+    .single();
+
+  if (createError || !created) {
+    if (createError?.code === "23505") {
+      return {
+        ok: false,
+        error: "Já existe uma geração em andamento para este site.",
+      };
+    }
+    return { ok: false, error: "Não foi possível iniciar a geração." };
+  }
+
+  const generated = await generateCanonicalPackage({
+    action: params.action,
+    scope,
+    documents: promptDocs,
+    currentContent: params.currentContent,
+    userInstruction: params.userInstruction,
+  });
+
+  if (!generated.ok) {
+    const { data: failed } = await supabase
+      .from("content_generation_runs")
+      .update({
+        status: "failed",
+        error: { message: generated.error },
+        finished_at: new Date().toISOString(),
+      })
+      .eq("id", created.id)
+      .select("*")
+      .single();
+
+    void failed;
+    return {
+      ok: false,
+      error: generated.error,
+    };
+  }
+
+  const missing = generated.package.missing_fields ?? [];
+  const status =
+    missing.length > 0 ? "completed_with_gaps" : "completed";
+
+  const { data: completed, error: updateError } = await supabase
+    .from("content_generation_runs")
+    .update({
+      status,
+      canonical_package: generated.package,
+      missing_fields: missing,
+      model: generated.model,
+      finished_at: new Date().toISOString(),
+      error: null,
+    })
+    .eq("id", created.id)
+    .select("*")
+    .single();
+
+  if (updateError || !completed) {
+    return {
+      ok: false,
+      error: "A geração concluiu, mas falhou ao salvar o resultado.",
+    };
+  }
+
+  return { ok: true, run: asRun(completed) };
+}

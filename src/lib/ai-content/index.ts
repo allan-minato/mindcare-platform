@@ -1,0 +1,17 @@
+export * from "@/lib/ai-content/constants";
+export * from "@/lib/ai-content/canonical-schema";
+export * from "@/lib/ai-content/types";
+export {
+  listActiveAiDocuments,
+  documentsReadyForGenerate,
+  missingDocumentLabels,
+  uploadAiDocument,
+  deleteAiDocument,
+} from "@/lib/ai-content/documents";
+export { listRecentRuns, getRun, startGenerationRun } from "@/lib/ai-content/runs";
+export {
+  previewMappedDraft,
+  applyGenerationRun,
+  type ApplySelection,
+} from "@/lib/ai-content/apply";
+export { mapCanonicalToSiteDraft } from "@/lib/ai-content/map-to-site-draft";

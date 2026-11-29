@@ -2,7 +2,7 @@ import { Suspense, type ReactNode } from "react";
 import { Fraunces, Manrope } from "next/font/google";
 
 import { signOut } from "@/app/login/actions";
-import { PortalHeader } from "@/components/portal";
+import { PortalHeader, PortalPageSkeleton } from "@/components/portal";
 import "@/components/portal/portal.css";
 import {
   requireProfessional,
@@ -34,9 +34,7 @@ export default function AppGroupLayout({ children }: { children: ReactNode }) {
 function AppLoading() {
   return (
     <div className={`${display.variable} ${sans.variable} portal-root`}>
-      <main className="portal-page">
-        <p className="portal-hint">Carregando…</p>
-      </main>
+      <PortalPageSkeleton variant="list" />
     </div>
   );
 }

@@ -1,6 +1,7 @@
 import { Suspense, type ReactNode } from "react";
 import { Fraunces, Manrope } from "next/font/google";
 
+import { PortalPageSkeleton } from "@/components/portal";
 import { AccessDenied, AdminHeader } from "@/app/(admin)/admin-shell";
 import "@/components/portal/portal.css";
 import { requireAdmin } from "@/lib/auth/admin";
@@ -31,9 +32,7 @@ export default function AdminGroupLayout({ children }: { children: ReactNode }) 
 function AdminLoading() {
   return (
     <div className={`${display.variable} ${sans.variable} admin-root`}>
-      <main className="portal-page">
-        <p className="portal-hint">Carregando…</p>
-      </main>
+      <PortalPageSkeleton variant="list" />
     </div>
   );
 }
