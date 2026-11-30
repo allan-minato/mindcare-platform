@@ -8,6 +8,8 @@ import {
 
 type SeoChecklistProps = {
   items: SeoChecklistItem[];
+  /** Esconde o anel quando a nota já aparece em outro lugar da página. */
+  hideScore?: boolean;
 };
 
 const groupMeta: Record<
@@ -15,22 +17,22 @@ const groupMeta: Record<
   { label: string; blurb: string }
 > = {
   basico: {
-    label: "Fundação",
-    blurb: "Sem isso, o site mal se apresenta na busca.",
+    label: "O básico",
+    blurb: "O mínimo para aparecer bem na busca.",
   },
   descoberta: {
-    label: "Descoberta",
-    blurb: "Sinais locais e de entidade para Google e respostas com web.",
+    label: "Ser encontrado",
+    blurb: "Ajuda o Google a saber quem você é, onde e como atende.",
   },
   conteudo: {
     label: "Conteúdo",
-    blurb: "Blog reforça autoridade; resumo e capa ajudam o clique.",
+    blurb: "Artigos mostram seu conhecimento; resumo e capa ajudam o clique.",
   },
 };
 
 const groupOrder: SeoChecklistGroup[] = ["basico", "descoberta", "conteudo"];
 
-export function SeoChecklist({ items }: SeoChecklistProps) {
+export function SeoChecklist({ items, hideScore = false }: SeoChecklistProps) {
   // A nota conta só o que o profissional consegue fazer; publicar e conectar
   // domínio ficam num grupo à parte, "Com a equipe MindCare".
   const { done, total, percent } = summarizeSeoChecklist(items);
@@ -39,7 +41,7 @@ export function SeoChecklist({ items }: SeoChecklistProps) {
 
   return (
     <div className="seo-check">
-      <div className="seo-check-summary">
+      <div className="seo-check-summary" hidden={hideScore}>
         <div className="seo-check-score" aria-hidden="true">
           <svg viewBox="0 0 36 36" className="seo-check-ring">
             <path

@@ -8170,3 +8170,66 @@ a.bento-card:hover,
 .seo-fieldset > .seo-scope-options {
   margin-top: 0.9rem;
 }
+
+/* SEO, ajuste 2: título dos blocos dentro do card (não sobre a borda),
+   "Como o Google entende você" e checklist sem anel repetido. */
+.seo-fieldset > .seo-legend {
+  float: left;
+  width: 100%;
+  padding: 0;
+  margin: 0 0 0.3rem;
+  font-size: 1.02rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  color: var(--portal-ink);
+}
+.seo-fieldset > .seo-legend + * {
+  clear: both;
+}
+.seo-check-summary[hidden] {
+  display: none;
+}
+
+.seo-google {
+  display: grid;
+  gap: 0.75rem;
+}
+.seo-google .mc-group {
+  box-shadow: none;
+  background: var(--portal-surface-tint);
+}
+.seo-google-row {
+  min-height: 2.9rem;
+}
+.seo-google-label {
+  width: 10.5rem;
+  flex-shrink: 0;
+  font-size: 0.82rem;
+  color: var(--portal-muted);
+}
+.seo-google-value {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--portal-ink);
+}
+.seo-google-value[data-missing="true"] {
+  font-weight: 500;
+  color: var(--portal-warn);
+}
+.seo-google-foot {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--portal-muted);
+}
+@media (max-width: 560px) {
+  .seo-google-row {
+    flex-wrap: wrap;
+    gap: 0.2rem 0.75rem;
+  }
+  .seo-google-label {
+    width: 100%;
+  }
+}

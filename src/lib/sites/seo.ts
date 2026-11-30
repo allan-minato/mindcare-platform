@@ -501,21 +501,21 @@ export function buildSeoChecklist(input: {
   return [
     {
       id: "title",
-      label: "Título SEO da home",
+      label: "Título para o Google",
       ok: Boolean(fields.title),
       hint: fields.title
         ? undefined
-        : "Sem título customizado, o Google usa o nome do profissional.",
+        : "Sem título próprio, o Google mostra só o seu nome.",
       group: "basico",
       resolveHref: paths ? "#busca" : undefined,
     },
     {
       id: "description",
-      label: "Descrição SEO da home",
+      label: "Descrição para o Google",
       ok: Boolean(fields.description),
       hint: fields.description
         ? undefined
-        : "Adicione uma frase clara sobre o atendimento (até 155 caracteres).",
+        : "Uma ou duas frases sobre o atendimento e para quem é.",
       group: "basico",
       resolveHref: paths ? "#busca" : undefined,
     },
@@ -567,13 +567,13 @@ export function buildSeoChecklist(input: {
         ? serviceScope === "online" && hasLocality
           ? "Online no Brasil · cidade usada como base (opcional)."
           : undefined
-        : "Para presencial, informe a cidade. Para online, escolha “Só online” no modo de atendimento.",
+        : "Informe a cidade, ou escolha “Só online” se não atende presencialmente.",
       group: "descoberta",
       resolveHref: paths ? "#onde" : undefined,
     },
     {
       id: "faq",
-      label: "FAQ visível com perguntas",
+      label: "Perguntas frequentes no site",
       ok: faqState.ok,
       hint: faqState.hint,
       group: "descoberta",
@@ -581,12 +581,12 @@ export function buildSeoChecklist(input: {
     },
     {
       id: "social",
-      label: "Perfis sociais no cadastro",
+      label: "Redes sociais no perfil",
       ok: socialCount > 0,
       hint:
         socialCount > 0
           ? undefined
-          : "Instagram/LinkedIn no perfil reforçam a entidade do profissional na web.",
+          : "Instagram ou LinkedIn no perfil ajudam o Google a confirmar quem você é.",
       group: "descoberta",
       resolveHref: paths?.professional || undefined,
     },
@@ -602,22 +602,22 @@ export function buildSeoChecklist(input: {
     },
     {
       id: "posts-excerpt",
-      label: "Posts com resumo",
+      label: "Artigos com resumo",
       ok: posts.length === 0 || postsWithoutExcerpt.length === 0,
       hint:
         postsWithoutExcerpt.length > 0
-          ? `${postsWithoutExcerpt.length} post(s) sem resumo.`
+          ? `${postsWithoutExcerpt.length === 1 ? "1 artigo" : `${postsWithoutExcerpt.length} artigos`} sem resumo.`
           : undefined,
       group: "conteudo",
       resolveHref: paths?.blog,
     },
     {
       id: "posts-cover",
-      label: "Posts com capa",
+      label: "Artigos com imagem de capa",
       ok: posts.length === 0 || postsWithoutCover.length === 0,
       hint:
         postsWithoutCover.length > 0
-          ? `${postsWithoutCover.length} post(s) sem imagem de capa.`
+          ? `${postsWithoutCover.length === 1 ? "1 artigo" : `${postsWithoutCover.length} artigos`} sem imagem de capa.`
           : undefined,
       group: "conteudo",
       resolveHref: paths?.blog,
@@ -634,14 +634,14 @@ function resolveFaqChecklist(
     if (faqSections.length === 0) {
       return {
         ok: false,
-        hint: "Ative a seção FAQ no editor e preencha 3–5 dúvidas reais.",
+        hint: "Ative “Perguntas frequentes” no editor e escreva de 3 a 5 dúvidas reais.",
       };
     }
     const visible = faqSections.filter((section) => section.is_visible);
     if (visible.length === 0) {
       return {
         ok: false,
-        hint: "A seção FAQ existe, mas está oculta. Deixe visível e publique de novo.",
+        hint: "A seção “Perguntas frequentes” está oculta. Deixe visível no editor.",
       };
     }
     const hasItems = visible.some((section) => {
@@ -651,7 +651,7 @@ function resolveFaqChecklist(
     if (!hasItems) {
       return {
         ok: false,
-        hint: "FAQ visível sem perguntas. Adicione respostas curtas e claras.",
+        hint: "A seção “Perguntas frequentes” está sem perguntas. Adicione respostas curtas.",
       };
     }
     return { ok: true };
@@ -661,7 +661,7 @@ function resolveFaqChecklist(
   if (publishedItems.length === 0) {
     return {
       ok: false,
-      hint: "Ative a seção FAQ no editor e preencha 3–5 dúvidas reais.",
+      hint: "Ative “Perguntas frequentes” no editor e escreva de 3 a 5 dúvidas reais.",
     };
   }
   return { ok: true };

@@ -37,7 +37,7 @@ export default async function AppSiteSeoPage({ params }: PageProps) {
       <PortalPageHeader
         compact
         title="SEO"
-        lead="Como o seu site aparece no Google e quando alguém compartilha o link. As mudanças vão ao ar quando a equipe MindCare publicar."
+        lead="Como o seu site aparece no Google e quando alguém compartilha o link."
         meta={
           <StatusChip
             live={live}

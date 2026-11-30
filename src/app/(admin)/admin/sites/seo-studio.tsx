@@ -6,6 +6,7 @@ import { PortalSection } from "@/components/portal";
 import { IconArrowRight, IconSearch } from "@/components/portal/icons";
 import { SeoChecklist } from "@/components/seo/seo-checklist";
 import { SeoCrawlLinks } from "@/components/seo/seo-crawl-links";
+import { SeoGoogleSummary } from "@/components/seo/seo-google-summary";
 import { professionalDisplayName, type SiteDocument } from "@/lib/sites/document";
 import { publicSiteUrl } from "@/lib/sites/host";
 import {
@@ -104,7 +105,9 @@ export function SeoStudio({ site, baseDocument, portal, resolve }: SeoStudioProp
         <div className="ai-next-top">
           <ScoreRing percent={summary.percent} />
           <div className="ai-next-text">
-            <span className="ai-next-eyebrow">Saúde do SEO</span>
+            <span className="ai-next-eyebrow">
+              {summary.next ? "Saúde do SEO · próximo ajuste" : "Saúde do SEO"}
+            </span>
             <h2 className="ai-next-title">
               {summary.next ? summary.next.label : "Tudo pronto para ser encontrado"}
             </h2>
@@ -145,10 +148,17 @@ export function SeoStudio({ site, baseDocument, portal, resolve }: SeoStudioProp
       />
 
       <PortalSection
-        title="Checklist de descoberta"
+        title="Como o Google entende você"
+        description="O que o site informa ao Google para mostrar você nos resultados."
+      >
+        <SeoGoogleSummary document={baseDocument} />
+      </PortalSection>
+
+      <PortalSection
+        title={`Checklist · ${summary.done} de ${summary.total} prontos`}
         description="O que já ajuda o site a ser encontrado e o que ainda falta."
       >
-        <SeoChecklist items={checklist} />
+        <SeoChecklist items={checklist} hideScore />
       </PortalSection>
     </div>
   );
