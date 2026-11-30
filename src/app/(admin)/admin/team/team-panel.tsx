@@ -216,8 +216,9 @@ function RoleButton({
       <button
         type="submit"
         disabled={pending || active || disabled}
+        aria-pressed={active}
         className={`portal-btn portal-btn-sm ${
-          active ? "portal-btn-primary" : "portal-btn-ghost"
+          active ? "portal-btn-primary mc-role-current" : "portal-btn-ghost"
         }`}
       >
         {adminRoleLabel(role)}

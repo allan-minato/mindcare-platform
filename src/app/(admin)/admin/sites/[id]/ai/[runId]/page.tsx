@@ -10,6 +10,7 @@ import {
 import { requireAdminProfile } from "@/lib/auth/admin";
 import { getRun, previewMappedDraft } from "@/lib/ai-content";
 import { getSite } from "@/lib/sites/queries";
+import { AiRunFailed } from "@/components/site-editor/ai-run-failed";
 
 export const instant = false;
 
@@ -36,15 +37,10 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
 
   if (run.status === "failed") {
     return (
-      <PortalPage>
-        <PortalPageHeader
-          compact
-          backHref={`/admin/sites/${id}/ai`}
-          backLabel="Voltar"
-          title="Geração falhou"
-          lead={run.error?.message ?? "Não foi possível gerar os conteúdos."}
-        />
-      </PortalPage>
+      <AiRunFailed
+        errorMessage={run.error?.message}
+        studioHref={`/admin/sites/${id}/ai`}
+      />
     );
   }
 

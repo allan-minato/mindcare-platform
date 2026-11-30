@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { StatusChip } from "@/components/portal";
@@ -45,6 +46,7 @@ export function ProfessionalsTable({
   canWrite,
 }: ProfessionalsTableProps) {
   const [query, setQuery] = useState("");
+  const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<"all" | ProfessionalStatus>(
     "all",
   );
@@ -190,7 +192,16 @@ export function ProfessionalsTable({
               {filtered.map((professional) => {
                 const active = professional.status === "active";
                 return (
-                  <tr key={professional.id}>
+                  <tr
+                    key={professional.id}
+                    className="mc-row-link"
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest("a, button")) {
+                        return;
+                      }
+                      router.push(`/admin/professionals/${professional.id}`);
+                    }}
+                  >
                     <td data-label="Profissional">
                       <div className="flex items-center gap-3">
                         <span className="mc-avatar" aria-hidden="true">
@@ -239,7 +250,7 @@ export function ProfessionalsTable({
                         ) : null}
                         <Link
                           href={`/admin/professionals/${professional.id}`}
-                          className="portal-btn portal-btn-primary portal-btn-sm"
+                          className="portal-btn portal-btn-ghost portal-btn-sm"
                         >
                           {canWrite ? "Abrir" : "Ver"}
                         </Link>

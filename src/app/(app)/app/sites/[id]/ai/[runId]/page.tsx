@@ -10,6 +10,7 @@ import {
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getRun, previewMappedDraft } from "@/lib/ai-content";
 import { getSite } from "@/lib/sites/queries";
+import { AiRunFailed } from "@/components/site-editor/ai-run-failed";
 
 export const instant = false;
 
@@ -37,15 +38,10 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
 
   if (run.status === "failed") {
     return (
-      <PortalPage>
-        <PortalPageHeader
-          compact
-          backHref={`/app/sites/${id}/ai`}
-          backLabel="Voltar"
-          title="Geração falhou"
-          lead={run.error?.message ?? "Não foi possível gerar os conteúdos."}
-        />
-      </PortalPage>
+      <AiRunFailed
+        errorMessage={run.error?.message}
+        studioHref={`/app/sites/${id}/ai`}
+      />
     );
   }
 
