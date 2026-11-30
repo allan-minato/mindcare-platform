@@ -114,7 +114,9 @@ function buildBreadcrumbs(
 
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length <= 1) {
-    return [{ label: rootLabel }, { label: "Visão geral" }];
+    return mode === "app"
+      ? [{ label: "Início" }]
+      : [{ label: rootLabel }, { label: "Visão geral" }];
   }
 
   const crumbs: Array<{ label: string; href?: string }> = [
@@ -136,7 +138,7 @@ function buildBreadcrumbs(
     if (mode === "admin") {
       crumbs.push({ label: "Sites", href: "/admin/sites" });
     } else {
-      crumbs.push({ label: "Meu site", href: rootHref });
+      crumbs.push({ label: "Início", href: rootHref });
     }
     if (segments[2] === "new") {
       crumbs.push({ label: "Novo site" });
@@ -527,13 +529,15 @@ export function PortalShell({
               <span className="mc-cmd-trigger-text">Ir para…</span>
               <kbd className="mc-kbd">Ctrl K</kbd>
             </button>
-            <Link
-              href="/apresentacao"
-              className="portal-btn portal-btn-ghost portal-btn-sm hidden sm:inline-flex"
-            >
-              <IconPresentation size={14} />
-              <span>Apresentação</span>
-            </Link>
+            {mode === "admin" ? (
+              <Link
+                href="/apresentacao"
+                className="portal-btn portal-btn-ghost portal-btn-sm hidden sm:inline-flex"
+              >
+                <IconPresentation size={14} />
+                <span>Apresentação</span>
+              </Link>
+            ) : null}
           </div>
         </header>
 
@@ -803,7 +807,7 @@ export function buildAppNavGroups(): ShellNavGroup[] {
       items: [
         {
           href: "/app",
-          label: "Visão geral",
+          label: "Início",
           icon: IconHome,
           match: (p) =>
             p === "/app" || p === "/app/" || p.startsWith("/app/sites"),
@@ -816,19 +820,10 @@ export function buildAppNavGroups(): ShellNavGroup[] {
         },
       ],
     },
+    // Sem o grupo "Comercial": a apresentação é material de venda da
+    // MindCare, não uma ferramenta do profissional.
     {
-      label: "Comercial",
-      items: [
-        {
-          href: "/apresentacao",
-          label: "Apresentação MindCare",
-          icon: IconPresentation,
-          match: (p) => p.startsWith("/apresentacao"),
-        },
-      ],
-    },
-    {
-      label: "Ecossistema futuro",
+      label: "Em breve no MindCare",
       badge: "BETA",
       collapsible: true,
       items: [

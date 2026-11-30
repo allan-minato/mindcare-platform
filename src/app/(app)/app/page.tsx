@@ -1,36 +1,62 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
-import {
-  PortalCard,
-  PortalPage,
-  PortalPageHeader,
-  PortalSection,
-  StatusChip,
-} from "@/components/portal";
+import { PortalPage, PortalPageHeader, StatusChip } from "@/components/portal";
 import {
   IconArrowRight,
   IconBookOpen,
   IconCheckCircle,
   IconExternalLink,
   IconGlobe,
+  IconImage,
   IconLayers,
   IconLayout,
-  IconSearch,
-  IconSparkles,
   IconUser,
+  type IconProps,
 } from "@/components/portal/icons";
+import { PortalEmptyState } from "@/components/portal/portal-empty-state";
+import { SiteThumb } from "@/components/site-editor/site-thumb";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getMyProfessional } from "@/lib/professionals/queries";
-import { councilLabel } from "@/lib/professionals/schema";
+import { publicSiteUrl } from "@/lib/sites/host";
+import { listSitePosts } from "@/lib/sites/post-queries";
 import { listMySites } from "@/lib/sites/queries";
+import type { SiteListItem } from "@/lib/sites/schema";
+import { parseSiteTheme } from "@/lib/sites/theme";
 import { templateLabel } from "@/lib/templates/registry";
+import type { ComponentType } from "react";
 
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Portal · MindCare",
+  title: "Início · MindCare",
 };
+
+type Step = {
+  key: string;
+  title: string;
+  description: string;
+  done: boolean;
+  optional?: boolean;
+  icon: ComponentType<IconProps>;
+  /** Sem href: etapa que depende da equipe MindCare. */
+  href?: string;
+  action?: string;
+};
+
+/** Considera o site "revisado" quando foi editado depois de criado. */
+function wasEdited(site: SiteListItem): boolean {
+  const created = Date.parse(site.created_at);
+  const updated = Date.parse(site.updated_at);
+  return Number.isFinite(created) && Number.isFinite(updated)
+    ? updated - created > 60_000
+    : false;
+}
+
+function hasCustomIdentity(site: SiteListItem): boolean {
+  const theme = parseSiteTheme(site.theme);
+  return Boolean(theme.palette || theme.logo_url || theme.font_pair);
+}
 
 export default async function PortalHomePage() {
   const profile = await requireProfessionalProfile();
@@ -40,312 +66,283 @@ export default async function PortalHomePage() {
   ]);
 
   const firstName = profile.fullName.split(/\s+/)[0] || profile.fullName;
-  const primarySite = sites[0] ?? null;
-  const liveCount = sites.filter((s) => Boolean(s.live_publication_id)).length;
+  // O site em destaque é o que está no ar; entre iguais, o editado por último
+  // (listMySites já vem ordenado por atualização).
+  const orderedSites = [...sites].sort(
+    (a, b) =>
+      Number(Boolean(b.live_publication_id)) -
+      Number(Boolean(a.live_publication_id)),
+  );
+  const site = orderedSites[0] ?? null;
+  const otherSites = orderedSites.slice(1);
+  const posts = site ? await listSitePosts(site.id) : [];
 
-  // Compute real profile completeness from actual professional fields
-  const checks = [
-    {
-      label: "Nome profissional",
-      ok: Boolean(
-        professional?.professional_name?.trim() || professional?.full_name,
-      ),
-    },
-    {
-      label: "Registro (CRP / CRM)",
-      ok: Boolean(
-        professional?.council && professional?.registration_number?.trim(),
-      ),
-    },
-    { label: "Foto de perfil", ok: Boolean(professional?.photo_url?.trim()) },
-    { label: "WhatsApp", ok: Boolean(professional?.whatsapp?.trim()) },
-    { label: "Bio pública", ok: Boolean(professional?.bio?.trim()) },
-    {
-      label: "Formação acadêmica",
-      ok: (professional?.education?.length ?? 0) > 0,
-    },
-    {
-      label: "Modalidade de atendimento",
-      ok: (professional?.attendance_modes?.length ?? 0) > 0,
-    },
+  // Perfil: dados que alimentam o site público.
+  const profileChecks = [
+    Boolean(professional?.professional_name?.trim() || professional?.full_name),
+    Boolean(professional?.council && professional?.registration_number?.trim()),
+    Boolean(professional?.photo_url?.trim()),
+    Boolean(professional?.whatsapp?.trim()),
+    Boolean(professional?.bio?.trim()),
+    (professional?.education?.length ?? 0) > 0,
+    (professional?.attendance_modes?.length ?? 0) > 0,
   ];
-  const completedChecks = checks.filter((c) => c.ok).length;
-  const profilePercent = Math.round((completedChecks / checks.length) * 100);
-  const missingChecks = checks.filter((c) => !c.ok);
+  const profileDone = profileChecks.filter(Boolean).length;
+  const profileMissing = profileChecks.length - profileDone;
+
+  const isLive = Boolean(site?.live_publication_id);
+  const siteRoot = site ? `/app/sites/${site.id}` : null;
+
+  const steps: Step[] = [
+    {
+      key: "profile",
+      title: "Complete seu perfil",
+      description:
+        profileMissing === 0
+          ? "Foto, registro, contato e bio prontos para o site."
+          : `Falta${profileMissing > 1 ? "m" : ""} ${profileMissing} ${
+              profileMissing > 1 ? "informações" : "informação"
+            } (foto, WhatsApp, bio…). Elas aparecem no seu site.`,
+      done: profileMissing === 0,
+      icon: IconUser,
+      href: "/app/profile",
+      action: profileMissing === 0 ? "Ver perfil" : "Completar perfil",
+    },
+    ...(site && siteRoot
+      ? ([
+          {
+            key: "content",
+            title: "Revise os textos do site",
+            description:
+              "Leia cada seção da página inicial e ajuste o que quiser. A prévia mostra o resultado na hora.",
+            done: wasEdited(site),
+            icon: IconLayout,
+            href: siteRoot,
+            action: "Abrir página inicial",
+          },
+          {
+            key: "identity",
+            title: "Deixe o site com a sua cara",
+            description: "Escolha a cor da sua marca, as fontes e envie seu logo.",
+            done: hasCustomIdentity(site),
+            icon: IconImage,
+            href: `${siteRoot}/visual`,
+            action: "Personalizar",
+          },
+          {
+            key: "blog",
+            title: "Escreva seu primeiro artigo",
+            description:
+              "Artigos ajudam pacientes a encontrarem você na busca e mostram como você pensa.",
+            done: posts.length > 0,
+            optional: true,
+            icon: IconBookOpen,
+            href: posts.length > 0 ? `${siteRoot}/blog` : `${siteRoot}/blog/new`,
+            action: posts.length > 0 ? "Ver artigos" : "Escrever artigo",
+          },
+          {
+            key: "publish",
+            title: isLive ? "Seu site está no ar" : "Publicação pela equipe MindCare",
+            description: isLive
+              ? "Novas edições ficam no rascunho até a equipe publicar de novo."
+              : "Quando os passos acima estiverem prontos, a equipe revisa e coloca o site no ar.",
+            done: isLive,
+            icon: IconGlobe,
+          },
+        ] satisfies Step[])
+      : []),
+  ];
+
+  const requiredSteps = steps.filter((step) => !step.optional);
+  const doneCount = requiredSteps.filter((step) => step.done).length;
+  const nextStep = steps.find((step) => !step.done && step.href);
 
   return (
-    <PortalPage wide>
+    <PortalPage wide className="pro-home">
       <PortalPageHeader
-        kicker="Portal do profissional"
-        title={
-          <>
-            Olá,{" "}
-            <em style={{ fontStyle: "italic", color: "var(--portal-gold)" }}>
-              {firstName}
-            </em>
-          </>
-        }
-        lead="Gerencie seu perfil profissional, edite o conteúdo do seu site com prévia ao vivo e escreva artigos para o blog. Publicação e domínio ficam com a equipe MindCare."
-        actions={
-          <>
-            <Link href="/app/profile" className="portal-btn portal-btn-ghost">
-              <IconUser size={15} />
-              <span>Meu perfil</span>
-            </Link>
-            {primarySite ? (
-              <Link
-                href={`/app/sites/${primarySite.id}`}
-                className="portal-btn portal-btn-primary"
-              >
-                <IconLayout size={15} />
-                <span>Abrir editor do site</span>
-              </Link>
-            ) : null}
-          </>
+        title={`Olá, ${firstName}`}
+        lead={
+          site
+            ? "Este é o seu espaço para cuidar do seu site profissional."
+            : "Seu site está sendo preparado pela equipe MindCare."
         }
       />
 
-      {/* KPI Summary Strip */}
-      <section className="mc-kpi-grid" aria-label="Resumo do seu espaço">
-        <div className="mc-kpi-card">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Completude do perfil</span>
-            <span className="mc-kpi-icon mc-kpi-icon-sage">
-              <IconUser size={16} />
-            </span>
+      {site && siteRoot ? (
+        <section className="pro-site" aria-label="Seu site">
+          <Link href={siteRoot} className="pro-site-thumb" aria-label="Editar meu site">
+            <SiteThumb
+              templateKey={site.template_key}
+              theme={site.theme}
+              name={site.professional_name}
+              photoUrl={site.professional_photo_url}
+            />
+          </Link>
+          <div className="pro-site-info">
+            <span className="pro-site-kicker">Seu site</span>
+            <h2 className="pro-site-name">{site.name}</h2>
+            <div className="pro-site-status">
+              <StatusChip
+                live={isLive}
+                label={isLive ? "No ar" : "Em preparação"}
+              />
+              <span>
+                {isLive
+                  ? "Visitantes já podem acessar."
+                  : "A equipe MindCare publica quando estiver pronto."}
+              </span>
+            </div>
+            <p className="pro-site-meta">
+              Template {templateLabel(site.template_key)}
+              {isLive ? (
+                <>
+                  {" · "}
+                  <a
+                    href={publicSiteUrl(site.slug)}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="pro-site-link"
+                  >
+                    Abrir site no ar
+                    <IconExternalLink size={12} />
+                  </a>
+                </>
+              ) : null}
+            </p>
+            <div className="pro-site-actions">
+              <Link href={siteRoot} className="portal-btn portal-btn-primary">
+                <IconLayout size={15} />
+                <span>Editar meu site</span>
+              </Link>
+              <Link
+                href={`/preview/${site.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="portal-btn portal-btn-ghost"
+              >
+                <IconExternalLink size={14} />
+                <span>Ver como está ficando</span>
+              </Link>
+            </div>
           </div>
-          <span className="mc-kpi-value">{profilePercent}%</span>
-          <div className="grid gap-1.5">
+        </section>
+      ) : (
+        <section className="pro-site pro-site-empty">
+          <PortalEmptyState
+            icon={IconGlobe}
+            title="Seu site ainda está sendo criado"
+            description="A equipe MindCare monta o site a partir dos seus documentos. Enquanto isso, complete seu perfil: essas informações já aparecem na página."
+            action={
+              <Link href="/app/profile" className="portal-btn portal-btn-primary">
+                Completar meu perfil
+              </Link>
+            }
+          />
+        </section>
+      )}
+
+      <section className="pro-steps" aria-labelledby="pro-steps-title">
+        <div className="pro-steps-head">
+          <div>
+            <h2 id="pro-steps-title" className="portal-section-title">
+              Próximos passos
+            </h2>
+            <p className="portal-section-desc">
+              {doneCount === requiredSteps.length
+                ? "Tudo pronto. Volte sempre que quiser atualizar seu site."
+                : nextStep
+                  ? `Sugestão agora: ${nextStep.title.toLowerCase()}.`
+                  : "Falta só a publicação pela equipe MindCare."}
+            </p>
+          </div>
+          <div className="pro-steps-progress" aria-label="Progresso">
+            <span>
+              {doneCount} de {requiredSteps.length}
+            </span>
             <div className="mc-progress-track">
               <div
                 className="mc-progress-fill"
-                style={{ width: `${profilePercent}%` }}
+                style={{
+                  width: `${Math.round((doneCount / Math.max(requiredSteps.length, 1)) * 100)}%`,
+                }}
               />
             </div>
-            <span className="mc-kpi-foot">
-              {completedChecks} de {checks.length} informações preenchidas
-            </span>
           </div>
         </div>
 
-        <div className="mc-kpi-card">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Sites vinculados</span>
-            <span className="mc-kpi-icon mc-kpi-icon-sage">
-              <IconGlobe size={16} />
-            </span>
-          </div>
-          <span className="mc-kpi-value">{sites.length}</span>
-          <span className="mc-kpi-foot">
-            {liveCount > 0
-              ? `${liveCount} publicado${liveCount > 1 ? "s" : ""} no ar`
-              : "Aguardando publicação pela equipe"}
-          </span>
-        </div>
-
-        <div className="mc-kpi-card">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Registro profissional</span>
-            <span className="mc-kpi-icon mc-kpi-icon-gold">
-              <IconCheckCircle size={16} />
-            </span>
-          </div>
-          <span
-            className="mc-kpi-value"
-            style={{ fontSize: "1.35rem", paddingTop: "0.3rem" }}
-          >
-            {professional?.council && professional?.registration_number
-              ? `${councilLabel(professional.council)} ${professional.registration_number}`
-              : "Não informado"}
-          </span>
-          <span className="mc-kpi-foot">
-            {professional?.specialty?.trim() || "Adicione sua especialidade no perfil"}
-          </span>
-        </div>
+        <ol className="pro-steps-list">
+          {steps.map((step) => {
+            const Icon = step.icon;
+            const isNext = nextStep?.key === step.key;
+            const content = (
+              <>
+                <span className="pro-step-mark" aria-hidden="true">
+                  {step.done ? <IconCheckCircle size={18} /> : <Icon size={17} />}
+                </span>
+                <span className="pro-step-text">
+                  <span className="pro-step-title">
+                    {step.title}
+                    {step.optional ? (
+                      <span className="pro-step-optional">opcional</span>
+                    ) : null}
+                  </span>
+                  <span className="pro-step-desc">{step.description}</span>
+                </span>
+                {step.href && step.action ? (
+                  <span className="pro-step-action">
+                    {step.action}
+                    <IconArrowRight size={14} />
+                  </span>
+                ) : null}
+              </>
+            );
+            return (
+              <li
+                key={step.key}
+                className="pro-step"
+                data-done={step.done ? "true" : "false"}
+                data-next={isNext ? "true" : undefined}
+              >
+                {step.href ? (
+                  <Link href={step.href} className="pro-step-link">
+                    {content}
+                  </Link>
+                ) : (
+                  <div className="pro-step-link pro-step-static">{content}</div>
+                )}
+              </li>
+            );
+          })}
+        </ol>
       </section>
 
-      {/* Main Content Grid */}
-      <div className="mc-dash-grid">
-        {/* Left: Linked Sites */}
-        <PortalSection
-          title="Meus sites"
-          description="Acesse diretamente o editor visual, geração com IA, SEO ou blog do seu site."
-        >
-          {sites.length === 0 ? (
-            <div className="portal-empty">
-              <span className="portal-empty-icon">
-                <IconGlobe size={20} />
-              </span>
-              <p className="portal-section-title" style={{ fontSize: "1.15rem" }}>
-                Ainda sem site vinculado
-              </p>
-              <p>
-                A equipe MindCare cria e vincula o site para você. Enquanto
-                isso, deixe seu perfil completo para que as informações já
-                apareçam na página.
-              </p>
-              <Link
-                href="/app/profile"
-                className="portal-btn portal-btn-primary mt-2"
-              >
-                Completar meu perfil
-              </Link>
-            </div>
-          ) : (
-            <div className="grid gap-4">
-              {sites.map((site) => {
-                const live = Boolean(site.live_publication_id);
-                return (
-                  <div
-                    key={site.id}
-                    className="rounded-xl border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] p-4 sm:p-5 grid gap-4"
-                  >
-                    <div className="portal-site-card-top">
-                      <div>
-                        <p
-                          className="portal-hub-eyebrow"
-                          style={{ marginBottom: "0.25rem" }}
-                        >
-                          Template {templateLabel(site.template_key)}
-                        </p>
-                        <h3 className="portal-site-name">{site.name}</h3>
-                        <p className="portal-site-meta">
-                          Endereço interno: <code>/{site.slug}</code>
-                          {live
-                            ? ` · versão v${site.published_version ?? "—"}`
-                            : " · ainda em rascunho"}
-                        </p>
-                      </div>
-                      <StatusChip
-                        live={live}
-                        label={
-                          live
-                            ? `No ar · v${site.published_version ?? "—"}`
-                            : "Rascunho"
-                        }
-                      />
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 pt-1 border-t border-[var(--portal-line)]">
-                      <Link
-                        href={`/app/sites/${site.id}`}
-                        className="portal-btn portal-btn-primary portal-btn-sm"
-                      >
-                        <IconLayout size={14} />
-                        <span>Editar página inicial</span>
-                      </Link>
-                      <Link
-                        href={`/app/sites/${site.id}/ai`}
-                        className="portal-btn portal-btn-ghost portal-btn-sm"
-                      >
-                        <IconSparkles size={14} />
-                        <span>Criar com IA</span>
-                      </Link>
-                      <Link
-                        href={`/app/sites/${site.id}/seo`}
-                        className="portal-btn portal-btn-ghost portal-btn-sm"
-                      >
-                        <IconSearch size={14} />
-                        <span>SEO</span>
-                      </Link>
-                      <Link
-                        href={`/app/sites/${site.id}/blog`}
-                        className="portal-btn portal-btn-ghost portal-btn-sm"
-                      >
-                        <IconBookOpen size={14} />
-                        <span>Blog</span>
-                      </Link>
-                      <Link
-                        href={`/preview/${site.id}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="portal-btn portal-btn-ghost portal-btn-sm"
-                      >
-                        <IconExternalLink size={14} />
-                        <span>Prévia</span>
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </PortalSection>
-
-        {/* Right: Profile Checklist & BETA Preview */}
-        <div className="grid gap-5">
-          <PortalSection
-            title="Seu perfil profissional"
-            description="Esses dados alimentam automaticamente seu site público."
-            action={
-              <Link
-                href="/app/profile"
-                className="portal-btn portal-btn-ghost portal-btn-sm"
-              >
-                Editar
-              </Link>
-            }
-          >
-            {missingChecks.length === 0 ? (
-              <div className="publish-pending-banner publish-pending-banner-ok">
-                <IconCheckCircle size={18} className="shrink-0 mt-0.5" />
-                <div>
-                  <strong>Perfil completo.</strong> Todas as informações
-                  principais já estão preenchidas.
-                </div>
-              </div>
-            ) : (
-              <div className="grid gap-2.5">
-                <p className="portal-hint">
-                  Itens recomendados para completar seu cartão público:
-                </p>
-                <ul className="pres-list">
-                  {missingChecks.map((item) => (
-                    <li key={item.label}>{item.label}</li>
-                  ))}
-                </ul>
-                <div className="pt-1">
-                  <Link
-                    href="/app/profile"
-                    className="portal-btn portal-btn-primary portal-btn-sm"
-                  >
-                    <span>Completar perfil</span>
-                    <IconArrowRight size={14} />
-                  </Link>
-                </div>
-              </div>
-            )}
-          </PortalSection>
-
-          <PortalCard quiet>
-            <div className="grid gap-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="portal-kicker">Próximas evoluções</span>
-                <span className="beta-badge">7 módulos BETA</span>
-              </div>
-              <h3
-                className="portal-section-title"
-                style={{ fontSize: "1.12rem" }}
-              >
-                Conheça o futuro do consultório MindCare
-              </h3>
-              <p className="portal-section-desc">
-                Explore as telas demonstrativas de Contatos, CRM, Agendamento,
-                WhatsApp, Financeiro, Clínicas e Prontuário.
-              </p>
-              <div className="pt-1">
-                <Link
-                  href="/app/beta"
-                  className="portal-btn portal-btn-ghost portal-btn-sm"
-                >
-                  <IconLayers size={14} />
-                  <span>Explorar Central BETA</span>
+      {otherSites.length > 0 ? (
+        <section className="pro-other-sites" aria-label="Outros sites">
+          <h2 className="portal-section-title">Outros sites</h2>
+          <ul>
+            {otherSites.map((other) => (
+              <li key={other.id}>
+                <Link href={`/app/sites/${other.id}`} className="pro-other-site">
+                  <span>{other.name}</span>
+                  <StatusChip
+                    live={Boolean(other.live_publication_id)}
+                    label={other.live_publication_id ? "No ar" : "Em preparação"}
+                  />
                 </Link>
-              </div>
-            </div>
-          </PortalCard>
-        </div>
-      </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      <Link href="/app/beta" className="pro-beta-link">
+        <IconLayers size={15} />
+        <span>
+          Conheça o que vem por aí no MindCare: agenda, contatos, financeiro e
+          mais (demonstrações).
+        </span>
+        <IconArrowRight size={14} />
+      </Link>
     </PortalPage>
   );
 }
