@@ -14,11 +14,13 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ secao?: string | string[] }>;
 };
 
-export default async function AdminSiteAiPage({ params }: PageProps) {
+export default async function AdminSiteAiPage({ params, searchParams }: PageProps) {
   await requireAdminProfile();
   const { id } = await params;
+  const { secao } = await searchParams;
   const site = await getSite(id);
   if (!site) {
     notFound();
@@ -35,6 +37,8 @@ export default async function AdminSiteAiPage({ params }: PageProps) {
         siteId={id}
         portal="admin"
         publishedUpToDate={Boolean(site.live_publication_id) && !site.has_pending_changes}
+        sections={site.home_page?.sections ?? []}
+        initialModule={typeof secao === "string" ? secao : undefined}
       />
     </PortalPage>
   );

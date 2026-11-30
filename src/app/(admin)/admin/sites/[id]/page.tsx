@@ -124,6 +124,7 @@ export default async function SiteDetailPage({ params }: PageProps) {
         sections={sections}
         baseDocument={baseDocument}
         fullPreviewHref={previewHref}
+        aiHref={`/admin/sites/${site.id}/ai`}
         header={header}
       />
     </main>

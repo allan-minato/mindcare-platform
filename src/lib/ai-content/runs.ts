@@ -174,7 +174,7 @@ export async function startGenerationRun(
     return {
       ok: false,
       error:
-        "Envie e valide os três PDFs (marca, identidade e paciente ideal) antes de gerar o site completo.",
+        "Envie e valide os três PDFs (marca, paciente ideal e identidade) antes de gerar o site completo.",
     };
   }
 

@@ -1,9 +1,10 @@
 export const SITE_AI_DOCUMENTS_BUCKET = "site-ai-documents";
 
+/** Ordem da mentoria: 1 Dossiê, 2 Ficha do Paciente Ideal, 3 Mapa de Identidade. */
 export const aiDocumentTypes = [
   "brand_dossier",
-  "professional_identity",
   "ideal_patient",
+  "professional_identity",
 ] as const;
 
 export type AiDocumentType = (typeof aiDocumentTypes)[number];

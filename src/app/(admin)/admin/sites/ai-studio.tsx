@@ -1,7 +1,10 @@
 import Link from "next/link";
 
 import { AiDocumentsPanel } from "@/app/(admin)/admin/sites/ai-documents-panel";
-import { AiImprovePanel } from "@/app/(admin)/admin/sites/ai-improve-panel";
+import {
+  AiImprovePanel,
+  type ImproveSectionOption,
+} from "@/app/(admin)/admin/sites/ai-improve-panel";
 import { PortalSection, StatusChip } from "@/components/portal";
 import {
   IconArrowRight,
@@ -16,17 +19,77 @@ import {
   listActiveAiDocuments,
   listRecentRuns,
   missingDocumentLabels,
+  mapCanonicalToSiteDraft,
   runDisplayStatus,
   type CanonicalContentPackage,
   type ContentGenerationRun,
 } from "@/lib/ai-content";
+import { friendlyAiError } from "@/lib/ai-content/errors";
+import {
+  conceptWarnings,
+  sensitiveCopyWarnings,
+} from "@/lib/ai-content/identity-check";
+import type { SiteSection } from "@/lib/sites/schema";
+import { moduleLabel, type ModuleKey } from "@/modules/registry";
 
 type AiStudioProps = {
   siteId: string;
   portal: "admin" | "app";
   /** Site no ar e sem mudanças esperando publicação. */
   publishedUpToDate: boolean;
+  /** Seções do rascunho, para o refinamento mostrar o texto atual. */
+  sections: SiteSection[];
+  /** Seção já escolhida no refinamento (?secao= vindo do editor). */
+  initialModule?: string;
 };
+
+/** Primeiros textos da seção, para a pessoa reconhecer o que vai refinar. */
+function sectionPreview(content: Record<string, unknown>): string {
+  const parts: string[] = [];
+  for (const key of ["headline", "title", "support", "body", "note"]) {
+    const value = content[key];
+    if (typeof value === "string" && value.trim()) parts.push(value.trim());
+  }
+  for (const key of ["items", "pillars", "steps", "badges"]) {
+    const value = content[key];
+    if (Array.isArray(value)) {
+      for (const item of value.slice(0, 4)) {
+        if (typeof item === "string") parts.push(item);
+        else if (item && typeof item === "object") {
+          const obj = item as Record<string, unknown>;
+          const label = obj.title ?? obj.question;
+          if (typeof label === "string") parts.push(label);
+        }
+      }
+    }
+  }
+  const text = parts.join(" · ");
+  return text.length > 260 ? `${text.slice(0, 259).trimEnd()}…` : text;
+}
+
+/** Uma linha que resume a geração no histórico. */
+function runSummary(run: ContentGenerationRun): string | null {
+  if (run.status === "failed") {
+    return friendlyAiError(run.error?.message).title;
+  }
+  if (run.action === "improve" && run.scope.level === "module") {
+    return moduleLabel(run.scope.module_key as ModuleKey);
+  }
+  const pkg = run.canonical_package;
+  if (!pkg) {
+    return null;
+  }
+  const sectionCount = mapCanonicalToSiteDraft(pkg).sections.length;
+  const warnings = conceptWarnings(pkg).length + sensitiveCopyWarnings(pkg).length;
+  const missing = run.missing_fields.length;
+  return [
+    `${sectionCount} ${sectionCount === 1 ? "seção" : "seções"}`,
+    warnings > 0 ? `${warnings} ${warnings === 1 ? "aviso" : "avisos"} para revisar` : "sem avisos",
+    missing > 0 ? `${missing} ${missing === 1 ? "informação" : "informações"} fora dos PDFs` : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 function actionLabel(action: string) {
   if (action === "generate") return "Geração completa do site";
@@ -129,7 +192,13 @@ function BrandUnderstanding({
   );
 }
 
-export async function AiStudio({ siteId, portal, publishedUpToDate }: AiStudioProps) {
+export async function AiStudio({
+  siteId,
+  portal,
+  publishedUpToDate,
+  sections,
+  initialModule,
+}: AiStudioProps) {
   const base = portal === "admin" ? "/admin/sites" : "/app/sites";
   const [documents, runs, usedToday] = await Promise.all([
     listActiveAiDocuments(siteId),
@@ -144,6 +213,11 @@ export async function AiStudio({ siteId, portal, publishedUpToDate }: AiStudioPr
     (run): run is ContentGenerationRun & { canonical_package: CanonicalContentPackage } =>
       run.action === "generate" && Boolean(run.canonical_package),
   );
+  const improveOptions: ImproveSectionOption[] = sections.map((section) => ({
+    moduleKey: section.module_key,
+    label: moduleLabel(section.module_key as ModuleKey),
+    preview: sectionPreview(section.content as Record<string, unknown>),
+  }));
   const hasReviewable = withStatus.some(({ status }) => status.reviewable);
   const hasApplied = withStatus.some(({ status }) => status.applied);
 
@@ -188,12 +262,19 @@ export async function AiStudio({ siteId, portal, publishedUpToDate }: AiStudioPr
         </PortalSection>
       ) : null}
 
-      <PortalSection
-        title="Refinar uma seção"
-        description="Ajuste o tom, a clareza ou o destaque de uma seção já preenchida, com ou sem os PDFs. A sugestão abre para revisão."
-      >
-        <AiImprovePanel siteId={siteId} portal={portal} />
-      </PortalSection>
+      <div id="refinar" className="scroll-mt-24">
+        <PortalSection
+          title="Refinar uma seção"
+          description="Ajuste o tom, a clareza ou o destaque de uma seção já preenchida, com ou sem os PDFs. A sugestão abre para revisão. Também dá para chegar aqui pelo botão de IA de cada seção no editor."
+        >
+          <AiImprovePanel
+            siteId={siteId}
+            portal={portal}
+            sections={improveOptions}
+            initialModule={initialModule}
+          />
+        </PortalSection>
+      </div>
 
       {withStatus.length > 0 ? (
         <PortalSection
@@ -203,11 +284,16 @@ export async function AiStudio({ siteId, portal, publishedUpToDate }: AiStudioPr
           <div className="portal-list">
             {withStatus.map(({ run, status }) => (
               <div key={run.id} className="portal-list-item">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="font-semibold text-[var(--portal-ink)]">
-                    {actionLabel(run.action)}
-                  </span>
-                  <StatusChip live={status.live} pending={status.pending} label={status.label} />
+                <div className="grid gap-1 min-w-0">
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    <span className="font-semibold text-[var(--portal-ink)]">
+                      {actionLabel(run.action)}
+                    </span>
+                    <StatusChip live={status.live} pending={status.pending} label={status.label} />
+                  </div>
+                  {runSummary(run) ? (
+                    <span className="ai-run-summary">{runSummary(run)}</span>
+                  ) : null}
                 </div>
                 <div className="flex items-center gap-3">
                   <span className="inline-flex items-center gap-1 text-xs text-[var(--portal-muted)]">

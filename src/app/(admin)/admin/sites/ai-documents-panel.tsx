@@ -44,11 +44,11 @@ const DOC_HINTS: Record<AiDocumentType, { step: string; desc: string }> = {
     desc: "Define tom de voz, posicionamento, paleta verbal e diferenciais da marca.",
   },
   professional_identity: {
-    step: "02",
+    step: "03",
     desc: "Traz trajetória clínica, abordagem terapêutica, valores e forma de atuar.",
   },
   ideal_patient: {
-    step: "03",
+    step: "02",
     desc: "Orienta dores, dúvidas frequentes e linguagem empática para o paciente.",
   },
 };

@@ -7,6 +7,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import Link from "next/link";
 
 import {
   updateSiteSections,
@@ -18,6 +19,7 @@ import {
   IconChevronUp,
   IconEye,
   IconEyeOff,
+  IconSparkles,
 } from "@/components/portal/icons";
 import { SiteEditorWorkspace } from "@/components/site-editor/site-editor-workspace";
 import type { LiveEditorSection } from "@/components/site-editor/build-live-document";
@@ -34,6 +36,8 @@ type SiteSectionsEditorProps = {
   fullPreviewHref?: string;
   header?: ReactNode;
   aside?: ReactNode;
+  /** Estúdio de IA do site: mostra "Melhorar com IA" em cada seção. */
+  aiHref?: string;
 };
 
 const initialState: SectionsActionState = {};
@@ -56,6 +60,7 @@ export function SiteSectionsEditor({
   fullPreviewHref,
   header,
   aside,
+  aiHref,
 }: SiteSectionsEditorProps) {
   const action = updateSiteSections.bind(null, siteId);
   const [state, formAction, pending] = useActionState(action, initialState);
@@ -279,6 +284,16 @@ export function SiteSectionsEditor({
                       )}
                     </span>
 
+                    {aiHref ? (
+                      <Link
+                        href={`${aiHref}?secao=${section.module_key}#refinar`}
+                        className="mc-icon-btn mc-section-ai"
+                        title="Melhorar esta seção com IA"
+                        aria-label={`Melhorar ${moduleLabel(section.module_key)} com IA`}
+                      >
+                        <IconSparkles size={14} />
+                      </Link>
+                    ) : null}
                     <button
                       type="button"
                       className="mc-icon-btn"

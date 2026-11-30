@@ -90,6 +90,7 @@ export default async function PortalSitePage({ params }: PageProps) {
         sections={sections}
         baseDocument={baseDocument}
         fullPreviewHref={previewHref}
+        aiHref={`/app/sites/${site.id}/ai`}
         header={header}
       />
     </main>

@@ -6984,3 +6984,37 @@ a.bento-check-row:hover {
   flex-shrink: 0;
   margin-top: 0.2rem;
 }
+
+/* Criar com IA: texto atual no refinamento, resumo do histórico e
+   atalho de IA nas seções do editor. */
+.ai-improve-current {
+  display: grid;
+  gap: 0.3rem;
+  padding: 0.65rem 0.75rem;
+  border: 1px dashed var(--portal-line-strong);
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-surface-tint);
+}
+.ai-improve-current-label {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--portal-muted);
+}
+.ai-improve-current-text {
+  margin: 0;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--portal-ink-soft);
+}
+.ai-run-summary {
+  font-size: 0.78rem;
+  color: var(--portal-muted);
+}
+.mc-section-ai {
+  color: var(--portal-sage);
+}
+.mc-section-ai:hover {
+  background: var(--portal-sage-soft);
+}
