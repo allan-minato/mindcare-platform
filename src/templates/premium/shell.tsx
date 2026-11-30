@@ -17,6 +17,8 @@ import {
   siteMobileNavCss,
 } from "@/templates/site-mobile-nav";
 import { SmoothAnchors } from "@/templates/smooth-anchors";
+import { siteLogoCss, siteThemeCss } from "@/templates/theme-css";
+import { resolveDocumentTheme } from "@/lib/sites/theme";
 
 const display = Cormorant_Garamond({
   subsets: ["latin"],
@@ -43,19 +45,32 @@ export function PremiumShell({
   const navItems = siteNavItems(document, basePath);
   const { blog: blogItem, menuItems } = splitPrimaryNavItems(navItems);
   const footerNav = footerNavItems(document, basePath);
+  const theme = resolveDocumentTheme(document);
+  const logoOnly = Boolean(theme.logoUrl) && theme.logoDisplay === "logo";
 
   return (
     <div
       className={`${display.variable} ${body.variable} premium-root min-h-full`}
     >
-      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${premiumCss}`}</style>
+      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${premiumCss}${siteLogoCss}${siteThemeCss(document)}`}</style>
       <SmoothAnchors />
       {banner}
       <div className="premium-top">
         <header className="premium-header">
           <div className="premium-wrap premium-header-inner">
-            <a href={siteHref("/", basePath)} className="premium-brand">
-              {name}
+            <a
+              href={siteHref("/", basePath)}
+              className={`premium-brand${theme.logoUrl ? " has-logo" : ""}`}
+            >
+              {theme.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={theme.logoUrl}
+                  alt={logoOnly ? name : ""}
+                  className="site-logo"
+                />
+              ) : null}
+              {logoOnly ? null : <span>{name}</span>}
             </a>
             {navItems.length > 0 ? (
               <nav className="premium-nav" aria-label="Seções">
@@ -145,15 +160,17 @@ const premiumCss = `
   --pr-surface: #121212;
   --pr-ink: #f3ebe0;
   --pr-muted: #b8a990;
-  --pr-line: rgba(196, 165, 116, 0.28);
+  --pr-line: rgb(var(--pr-accent-rgb) / 0.28);
   --pr-accent: #c9a86c;
-  --pr-accent-soft: rgba(201, 168, 108, 0.14);
+  --pr-accent-rgb: 201 168 108;
+  --pr-on-accent: #0a0a0a;
+  --pr-accent-soft: rgb(var(--pr-accent-rgb) / 0.14);
   --site-nav-bg: #121212;
   --site-nav-ink: var(--pr-ink);
   --site-nav-muted: var(--pr-muted);
-  --site-nav-line: rgba(201, 168, 108, 0.45);
-  --site-nav-accent: #c9a86c;
-  --site-nav-soft: rgba(201, 168, 108, 0.1);
+  --site-nav-line: rgb(var(--pr-accent-rgb) / 0.45);
+  --site-nav-accent: var(--pr-accent);
+  --site-nav-soft: rgb(var(--pr-accent-rgb) / 0.1);
   background: var(--pr-bg);
   color: var(--pr-ink);
   font-family: var(--font-premium-body), "Segoe UI", sans-serif;
@@ -171,7 +188,7 @@ const premiumCss = `
 .premium-header {
   padding-top: var(--site-safe-top, env(safe-area-inset-top, 0px));
   background: rgba(10, 10, 10, 0.94);
-  border-bottom: 1px solid rgba(201, 168, 108, 0.18);
+  border-bottom: 1px solid rgb(var(--pr-accent-rgb) / 0.18);
 }
 .premium-header-inner {
   display: grid;
@@ -189,6 +206,12 @@ const premiumCss = `
   letter-spacing: 0.14em;
   text-transform: uppercase;
   white-space: nowrap;
+}
+.premium-brand.has-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
 }
 .premium-nav {
   display: none;
@@ -214,9 +237,9 @@ const premiumCss = `
   gap: 0.55rem;
 }
 .premium-root .site-mobile-nav-toggle {
-  color: #c9a86c;
-  border-color: #c9a86c;
-  background: rgba(201, 168, 108, 0.08);
+  color: var(--pr-accent);
+  border-color: var(--pr-accent);
+  background: rgb(var(--pr-accent-rgb) / 0.08);
 }
 .premium-cta {
   display: none;
@@ -236,10 +259,10 @@ const premiumCss = `
 }
 .premium-cta:hover {
   background: var(--pr-accent);
-  color: var(--pr-bg);
+  color: var(--pr-on-accent);
 }
 .premium-mobile-bar {
-  border-bottom: 1px solid rgba(201, 168, 108, 0.18);
+  border-bottom: 1px solid rgb(var(--pr-accent-rgb) / 0.18);
   background: rgba(10, 10, 10, 0.96);
 }
 .premium-mobile-bar-inner {
@@ -264,7 +287,7 @@ const premiumCss = `
   border-radius: 999px;
   border: 1px solid var(--pr-accent);
   background: var(--pr-accent);
-  color: var(--pr-bg);
+  color: var(--pr-on-accent);
   text-decoration: none;
   font-size: 0.76rem;
   font-weight: 600;
@@ -274,7 +297,7 @@ const premiumCss = `
 }
 .premium-section {
   padding: 4.75rem 0;
-  border-bottom: 1px solid rgba(201, 168, 108, 0.14);
+  border-bottom: 1px solid rgb(var(--pr-accent-rgb) / 0.14);
 }
 .premium-kicker {
   margin: 0 0 1rem;
@@ -316,7 +339,7 @@ const premiumCss = `
   padding: 3.5rem 0 0;
   overflow: hidden;
   background:
-    radial-gradient(ellipse 55% 70% at 85% 40%, rgba(201, 168, 108, 0.08), transparent 55%),
+    radial-gradient(ellipse 55% 70% at 85% 40%, rgb(var(--pr-accent-rgb) / 0.08), transparent 55%),
     linear-gradient(180deg, #0d0d0d 0%, var(--pr-bg) 100%);
   border-bottom: none;
 }
@@ -355,8 +378,8 @@ const premiumCss = `
   margin: 1.75rem 0 0;
   padding: 0;
   list-style: none;
-  border-top: 1px solid rgba(201, 168, 108, 0.22);
-  border-bottom: 1px solid rgba(201, 168, 108, 0.22);
+  border-top: 1px solid rgb(var(--pr-accent-rgb) / 0.22);
+  border-bottom: 1px solid rgb(var(--pr-accent-rgb) / 0.22);
 }
 .premium-hero-feature {
   display: flex;
@@ -369,7 +392,7 @@ const premiumCss = `
   letter-spacing: 0.02em;
 }
 .premium-hero-feature + .premium-hero-feature {
-  border-left: 1px solid rgba(201, 168, 108, 0.22);
+  border-left: 1px solid rgb(var(--pr-accent-rgb) / 0.22);
   padding-left: 1rem;
 }
 .premium-hero-feature-icon {
@@ -478,8 +501,8 @@ const premiumCss = `
 }
 .premium-identify-card {
   padding: 1.25rem 1.3rem;
-  border: 1px solid rgba(201, 168, 108, 0.22);
-  background: rgba(201, 168, 108, 0.04);
+  border: 1px solid rgb(var(--pr-accent-rgb) / 0.22);
+  background: rgb(var(--pr-accent-rgb) / 0.04);
 }
 .premium-identify-card-title {
   margin: 0;
@@ -510,7 +533,7 @@ const premiumCss = `
 }
 .premium-item {
   background: transparent;
-  border: 1px solid rgba(201, 168, 108, 0.2);
+  border: 1px solid rgb(var(--pr-accent-rgb) / 0.2);
   border-radius: 0;
   padding: 1.35rem 1.4rem;
 }
@@ -534,7 +557,7 @@ const premiumCss = `
   margin-top: 1.75rem;
 }
 .premium-tag {
-  border: 1px solid rgba(201, 168, 108, 0.35);
+  border: 1px solid rgb(var(--pr-accent-rgb) / 0.35);
   color: var(--pr-accent);
   padding: 0.4rem 0.85rem;
   font-size: 0.84rem;
@@ -560,12 +583,12 @@ const premiumCss = `
 }
 .premium-button:hover {
   background: var(--pr-accent);
-  color: var(--pr-bg);
+  color: var(--pr-on-accent);
 }
 .premium-footer {
   padding: 3rem 0;
   background: #050505;
-  border-top: 1px solid rgba(201, 168, 108, 0.16);
+  border-top: 1px solid rgb(var(--pr-accent-rgb) / 0.16);
 }
 .premium-footer-inner {
   display: grid;

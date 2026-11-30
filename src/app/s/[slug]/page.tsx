@@ -9,6 +9,7 @@ import {
   publishedCanonicalUrl,
   seoFromDocument,
 } from "@/lib/sites/seo";
+import { siteIconHref } from "@/lib/sites/theme";
 import { getPublishedBySlug } from "@/lib/tenant";
 import { TemplateRenderer } from "@/templates/render";
 
@@ -34,6 +35,7 @@ export async function generateMetadata({
     canonical: publishedCanonicalUrl(published, "/"),
     ogImage: seo.ogImage,
     googleSiteVerification: seo.googleSiteVerification,
+    icon: siteIconHref(published.document),
   });
 }
 

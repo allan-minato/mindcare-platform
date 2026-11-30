@@ -17,6 +17,8 @@ import {
   siteMobileNavCss,
 } from "@/templates/site-mobile-nav";
 import { SmoothAnchors } from "@/templates/smooth-anchors";
+import { siteLogoCss, siteThemeCss } from "@/templates/theme-css";
+import { resolveDocumentTheme } from "@/lib/sites/theme";
 
 const display = Instrument_Serif({
   subsets: ["latin"],
@@ -41,19 +43,32 @@ export function MinimalistaShell({
   const navItems = siteNavItems(document, basePath);
   const { blog: blogItem, menuItems } = splitPrimaryNavItems(navItems);
   const footerNav = footerNavItems(document, basePath);
+  const theme = resolveDocumentTheme(document);
+  const logoOnly = Boolean(theme.logoUrl) && theme.logoDisplay === "logo";
 
   return (
     <div
       className={`${display.variable} ${body.variable} minimalista-root min-h-full`}
     >
-      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${minimalistaCss}`}</style>
+      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${minimalistaCss}${siteLogoCss}${siteThemeCss(document)}`}</style>
       <SmoothAnchors />
       {banner}
       <div className="minimalista-top">
         <header className="minimalista-header">
           <div className="minimalista-wrap minimalista-header-inner">
-            <a href={siteHref("/", basePath)} className="minimalista-brand">
-              {name}
+            <a
+              href={siteHref("/", basePath)}
+              className={`minimalista-brand${theme.logoUrl ? " has-logo" : ""}`}
+            >
+              {theme.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={theme.logoUrl}
+                  alt={logoOnly ? name : ""}
+                  className="site-logo"
+                />
+              ) : null}
+              {logoOnly ? null : <span>{name}</span>}
             </a>
             {navItems.length > 0 ? (
               <nav className="minimalista-nav" aria-label="Seções">
@@ -131,12 +146,14 @@ const minimalistaCss = `
   --mn-ink: #171717;
   --mn-muted: #737373;
   --mn-line: #e5e5e5;
-  --mn-accent: #262626;
+  --mn-accent: #171717;
+  --mn-on-accent: #ffffff;
+  --mn-kicker: var(--mn-muted);
   --site-nav-bg: #ffffff;
   --site-nav-ink: var(--mn-ink);
   --site-nav-muted: var(--mn-muted);
   --site-nav-line: var(--mn-line);
-  --site-nav-accent: var(--mn-ink);
+  --site-nav-accent: var(--mn-accent);
   --site-nav-soft: rgba(0, 0, 0, 0.05);
   background: var(--mn-bg);
   color: var(--mn-ink);
@@ -170,6 +187,11 @@ const minimalistaCss = `
   text-decoration: none;
   letter-spacing: -0.02em;
 }
+.minimalista-brand.has-logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.75rem;
+}
 .minimalista-nav {
   display: none;
   gap: 1.5rem;
@@ -189,7 +211,7 @@ const minimalistaCss = `
   color: var(--mn-ink);
   text-decoration: none;
   font-size: 0.9rem;
-  border-bottom: 1px solid var(--mn-ink);
+  border-bottom: 1px solid var(--mn-accent);
   padding-bottom: 0.1rem;
 }
 .minimalista-mobile-bar {
@@ -212,8 +234,8 @@ const minimalistaCss = `
 .minimalista-mobile-bar-cta {
   display: inline-flex;
   align-items: center;
-  color: #fff;
-  background: var(--mn-ink);
+  color: var(--mn-on-accent);
+  background: var(--mn-accent);
   text-decoration: none;
   font-size: 0.82rem;
   font-weight: 600;
@@ -229,7 +251,7 @@ const minimalistaCss = `
   font-size: 0.75rem;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--mn-muted);
+  color: var(--mn-kicker);
 }
 .minimalista-title {
   margin: 0;
@@ -299,10 +321,10 @@ const minimalistaCss = `
 .minimalista-link {
   display: inline-block;
   margin-top: 1.5rem;
-  color: var(--mn-ink);
+  color: var(--mn-accent);
   font-weight: 600;
   text-decoration: none;
-  border-bottom: 1px solid var(--mn-ink);
+  border-bottom: 1px solid var(--mn-accent);
 }
 .minimalista-footer {
   padding: 3rem 0;

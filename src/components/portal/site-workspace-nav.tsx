@@ -7,6 +7,7 @@ import type { ComponentType } from "react";
 import {
   IconBookOpen,
   IconGlobe,
+  IconImage,
   IconLayout,
   IconSearch,
   IconSparkles,
@@ -15,6 +16,7 @@ import {
 
 export type SiteWorkspaceArea =
   | "editor"
+  | "visual"
   | "ai"
   | "seo"
   | "blog"
@@ -32,6 +34,7 @@ const AREA_META: Record<
   { label: string; icon: ComponentType<IconProps> }
 > = {
   editor: { label: "Página inicial", icon: IconLayout },
+  visual: { label: "Identidade visual", icon: IconImage },
   ai: { label: "Criar com IA", icon: IconSparkles },
   seo: { label: "SEO", icon: IconSearch },
   blog: { label: "Blog", icon: IconBookOpen },
@@ -39,6 +42,9 @@ const AREA_META: Record<
 };
 
 function resolveActive(pathname: string, root: string): SiteWorkspaceArea {
+  if (pathname.startsWith(`${root}/visual`)) {
+    return "visual";
+  }
   if (pathname.startsWith(`${root}/ai`)) {
     return "ai";
   }
@@ -65,6 +71,7 @@ export function SiteWorkspaceNav({
 
   const items: Array<{ area: SiteWorkspaceArea; href: string }> = [
     { area: "editor", href: root },
+    { area: "visual", href: `${root}/visual` },
     { area: "ai", href: `${root}/ai` },
     { area: "seo", href: `${root}/seo` },
     { area: "blog", href: `${root}/blog` },

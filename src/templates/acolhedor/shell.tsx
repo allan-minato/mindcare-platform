@@ -23,6 +23,8 @@ import {
   siteMobileNavCss,
 } from "@/templates/site-mobile-nav";
 import { SmoothAnchors } from "@/templates/smooth-anchors";
+import { siteLogoCss, siteThemeCss } from "@/templates/theme-css";
+import { resolveDocumentTheme } from "@/lib/sites/theme";
 
 const display = Cormorant_Garamond({
   subsets: ["latin"],
@@ -62,25 +64,49 @@ export function AcolhedorShell({
   const copyrightBits = [name, specialty || "Psicólogo", council]
     .filter(Boolean)
     .join(" · ");
+  const theme = resolveDocumentTheme(document);
+  const logoOnly = Boolean(theme.logoUrl) && theme.logoDisplay === "logo";
+  const brandText = (
+    <>
+      <span className="acolhedor-brand-name">{name}</span>
+      <span className="acolhedor-brand-role acolhedor-brand-role-full">
+        {brandRole}
+      </span>
+      <span className="acolhedor-brand-role acolhedor-brand-role-short">
+        {specialty || "Psicólogo"}
+      </span>
+    </>
+  );
 
   return (
     <div
       className={`${display.variable} ${body.variable} acolhedor-root min-h-full`}
     >
-      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${acolhedorCss}`}</style>
+      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${acolhedorCss}${siteLogoCss}${siteThemeCss(document)}`}</style>
       <SmoothAnchors />
       {banner}
       <div className="acolhedor-top">
         <header className="acolhedor-header">
           <div className="acolhedor-wrap acolhedor-header-inner">
-            <a href={siteHref("/", basePath)} className="acolhedor-brand">
-              <span className="acolhedor-brand-name">{name}</span>
-              <span className="acolhedor-brand-role acolhedor-brand-role-full">
-                {brandRole}
-              </span>
-              <span className="acolhedor-brand-role acolhedor-brand-role-short">
-                {specialty || "Psicólogo"}
-              </span>
+            <a
+              href={siteHref("/", basePath)}
+              className={`acolhedor-brand${theme.logoUrl ? " has-logo" : ""}`}
+            >
+              {theme.logoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={theme.logoUrl}
+                  alt={logoOnly ? name : ""}
+                  className="site-logo"
+                />
+              ) : null}
+              {theme.logoUrl ? (
+                logoOnly ? null : (
+                  <span className="acolhedor-brand-text">{brandText}</span>
+                )
+              ) : (
+                brandText
+              )}
             </a>
             {navItems.length > 0 ? (
               <nav className="acolhedor-nav" aria-label="Seções">
@@ -254,8 +280,11 @@ const acolhedorCss = `
   --ac-paper: #fafafa;
   --ac-paper-warm: #f3efe7;
   --ac-gold: #b89a6a;
+  --ac-gold-rgb: 184 154 106;
   --ac-gold-deep: #7a6440;
-  --ac-gold-soft: rgba(184, 154, 106, 0.12);
+  --ac-gold-on-dark: #b89a6a;
+  --ac-on-gold: #121212;
+  --ac-gold-soft: rgb(var(--ac-gold-rgb) / 0.12);
   --ac-line: rgba(18, 18, 18, 0.12);
   --ac-line-light: rgba(250, 250, 250, 0.14);
   --ac-muted: #5c5751;
@@ -339,6 +368,16 @@ const acolhedorCss = `
   line-height: 1;
   text-decoration: none;
   color: var(--ac-ink);
+}
+.acolhedor-brand.has-logo {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.85rem;
+}
+.acolhedor-brand-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
 }
 .acolhedor-brand-name {
   font-family: var(--font-acolhedor-display), Georgia, serif;
@@ -429,7 +468,7 @@ const acolhedorCss = `
   transition: transform 0.3s var(--ac-ease-out);
 }
 .acolhedor-btn:hover {
-  color: var(--ac-ink);
+  color: var(--ac-on-gold);
   border-color: var(--ac-gold);
 }
 .acolhedor-btn:hover::after {
@@ -457,7 +496,7 @@ const acolhedorCss = `
   border-color: var(--ac-line-light);
 }
 .acolhedor-btn-on-dark:hover {
-  color: var(--ac-ink);
+  color: var(--ac-on-gold);
   border-color: var(--ac-gold);
 }
 .acolhedor-section {
@@ -480,10 +519,10 @@ const acolhedorCss = `
   color: var(--ac-muted-dark);
 }
 .acolhedor-section-dark .acolhedor-kicker {
-  color: var(--ac-gold);
+  color: var(--ac-gold-on-dark);
 }
 .acolhedor-section-dark .acolhedor-kicker::before {
-  background: var(--ac-gold);
+  background: var(--ac-gold-on-dark);
 }
 .acolhedor-kicker {
   display: inline-flex;
@@ -701,7 +740,7 @@ const acolhedorCss = `
 }
 .acolhedor-list-cards > li:hover {
   transform: translateY(-6px);
-  border-color: rgba(184, 154, 106, 0.5);
+  border-color: rgb(var(--ac-gold-rgb) / 0.5);
 }
 .acolhedor-item-title {
   margin: 0;
@@ -837,10 +876,10 @@ const acolhedorCss = `
   color: var(--ac-muted-dark);
 }
 .acolhedor-cta-inner .acolhedor-kicker {
-  color: var(--ac-gold);
+  color: var(--ac-gold-on-dark);
 }
 .acolhedor-cta-inner .acolhedor-kicker::before {
-  background: var(--ac-gold);
+  background: var(--ac-gold-on-dark);
 }
 .acolhedor-cta-actions {
   display: flex;
@@ -879,7 +918,7 @@ const acolhedorCss = `
 }
 .acolhedor-footer-col h3 {
   margin: 0 0 1rem;
-  color: var(--ac-gold);
+  color: var(--ac-gold-on-dark);
   font-size: 0.72rem;
   font-weight: 500;
   letter-spacing: 0.14em;
@@ -943,8 +982,8 @@ const acolhedorCss = `
   transition: color 0.25s var(--ac-ease), border-color 0.25s var(--ac-ease);
 }
 .acolhedor-footer-social a:hover {
-  color: var(--ac-gold);
-  border-color: var(--ac-gold);
+  color: var(--ac-gold-on-dark);
+  border-color: var(--ac-gold-on-dark);
 }
 @container site (max-width: 767px) {
   .acolhedor-btn.acolhedor-header-cta { display: none; }

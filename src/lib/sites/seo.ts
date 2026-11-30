@@ -356,6 +356,8 @@ export function buildPageMetadata(input: {
   ogImage?: string | null;
   googleSiteVerification?: string | null;
   type?: "website" | "article";
+  /** Ícone da aba (logo ou monograma da identidade visual). */
+  icon?: string | null;
 }): Metadata {
   const images = input.ogImage
     ? [{ url: input.ogImage, alt: input.title }]
@@ -365,6 +367,7 @@ export function buildPageMetadata(input: {
     title: input.title,
     description: input.description,
     alternates: { canonical: input.canonical },
+    icons: input.icon ? { icon: input.icon, apple: input.icon } : undefined,
     openGraph: {
       title: input.title,
       description: input.description,

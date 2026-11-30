@@ -363,7 +363,7 @@ const acolhedorBlogCss = `
 }
 .acolhedor-post-card-media span {
   padding: 1.5rem;
-  color: var(--ac-gold);
+  color: var(--ac-gold-on-dark);
   font-family: var(--font-acolhedor-display), Georgia, serif;
   font-size: clamp(1rem, 2cqi, 1.25rem);
   font-weight: 500;
@@ -463,7 +463,7 @@ const acolhedorBlogCss = `
 .acolhedor-blog-article-banner span {
   max-width: 22ch;
   padding: 1.5rem;
-  color: var(--ac-gold);
+  color: var(--ac-gold-on-dark);
   font-family: var(--font-acolhedor-display), Georgia, serif;
   font-size: clamp(1.2rem, 3cqi, 1.8rem);
   font-style: italic;
@@ -514,7 +514,7 @@ const acolhedorBlogCss = `
 }
 .acolhedor-cta-inner em {
   font-style: italic;
-  color: var(--ac-gold);
+  color: var(--ac-gold-on-dark);
 }
 @container site (max-width: 767px) {
   .acolhedor-blog-hero { padding-top: 3.5rem; }
