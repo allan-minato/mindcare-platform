@@ -3,7 +3,14 @@
 import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
-import { type ThemeActionState } from "@/app/(admin)/admin/sites/theme-actions";
+import {
+  type ThemeActionState,
+  type ThemeSuggestionResult,
+} from "@/app/(admin)/admin/sites/theme-actions";
+import {
+  ThemeShortcuts,
+  type ThemeChoice,
+} from "@/app/(admin)/admin/sites/theme-shortcuts";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
 import type { SiteDocument } from "@/lib/sites/document";
 import { extractLogoColors } from "@/lib/sites/logo-colors";
@@ -39,6 +46,10 @@ type SiteThemeFormProps = {
   baseDocument: SiteDocument;
   siteId: string;
   previewHref: string;
+  /** Sugestão por IA; ausente quando não há Dossiê de Marca processado. */
+  suggestAction?: () => Promise<ThemeSuggestionResult>;
+  /** Onde enviar os documentos da IA (mostrado quando não há dossiê). */
+  aiHref?: string;
 };
 
 const initialState: ThemeActionState = {};
@@ -52,6 +63,8 @@ export function SiteThemeForm({
   baseDocument,
   siteId,
   previewHref,
+  suggestAction,
+  aiHref,
 }: SiteThemeFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
   useActionToast(pending, state, "Identidade visual salva no rascunho");
@@ -99,6 +112,16 @@ export function SiteThemeForm({
     setLogoDisplay(saved.logoDisplay);
     setShape(saved.shape);
     setBackground(saved.background);
+  }
+
+  function applyChoice(choice: ThemeChoice) {
+    setPalette(choice.palette);
+    if (choice.palette === CUSTOM_PALETTE && choice.accent) {
+      setCustomAccent(choice.accent);
+    }
+    setFontPair(choice.fontPair);
+    setShape(choice.shape);
+    setBackground(choice.background);
   }
 
   const formRef = useRef<HTMLFormElement>(null);
@@ -190,6 +213,20 @@ export function SiteThemeForm({
         <input type="hidden" name="logo_display" value={logoDisplay} />
         <input type="hidden" name="shape" value={shape} />
         <input type="hidden" name="background" value={background} />
+
+        <ThemeShortcuts
+          templateKey={templateKey}
+          current={{
+            palette,
+            accent: palette === CUSTOM_PALETTE ? customAccent : null,
+            fontPair,
+            shape,
+            background,
+          }}
+          onApply={applyChoice}
+          suggestAction={suggestAction}
+          aiHref={aiHref}
+        />
 
         <fieldset className="seo-fieldset">
           <legend className="seo-legend">

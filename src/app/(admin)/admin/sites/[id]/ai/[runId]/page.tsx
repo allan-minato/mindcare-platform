@@ -14,6 +14,17 @@ import { AiRunFailed } from "@/components/site-editor/ai-run-failed";
 
 export const instant = false;
 
+/** Não há status "aplicada" no banco: a data vem das decisões gravadas. */
+function lastAppliedAt(
+  decisions: Record<string, { status: string; decided_at?: string }>,
+): string | null {
+  const dates = Object.values(decisions)
+    .filter((decision) => decision.status === "applied" && decision.decided_at)
+    .map((decision) => decision.decided_at as string)
+    .sort();
+  return dates.at(-1) ?? null;
+}
+
 export const metadata: Metadata = {
   title: "Revisar geração · MindCare",
 };
@@ -83,6 +94,8 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
           status={run.status}
           missingFields={run.missing_fields}
           mapped={preview.mapped}
+          review={preview.review}
+          appliedAt={lastAppliedAt(run.field_decisions)}
           editorHref={`/admin/sites/${id}`}
         />
       </PortalSection>

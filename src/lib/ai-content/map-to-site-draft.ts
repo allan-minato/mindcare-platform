@@ -30,6 +30,8 @@ export type MappedDraft = {
   professional: ProfessionalSuggestion | null;
 };
 
+const SPECIALTY_MAX = 60;
+
 function nonEmpty(value: string | null | undefined): value is string {
   return typeof value === "string" && value.trim().length > 0;
 }
@@ -55,6 +57,9 @@ export function mapCanonicalToSiteDraft(
 
   const sections: SectionDraftUpdate[] = [];
   const copy = pkg.site_copy;
+  const titles = copy.section_titles;
+  const titleFor = (key: keyof NonNullable<typeof titles>, fallback: string) =>
+    titles?.[key]?.trim() || fallback;
 
   const push = (
     module_key: ModuleKey,
@@ -68,7 +73,9 @@ export function mapCanonicalToSiteDraft(
     if (!normalized.success) {
       return;
     }
-    const hasContent = Object.values(normalized.data.content).some((value) => {
+    // Só o título não é conteúdo: sem texto ou itens, a seção não entra.
+    const hasContent = Object.entries(normalized.data.content).some(([key, value]) => {
+      if (key === "title") return false;
       if (typeof value === "string") return value.trim().length > 0;
       if (Array.isArray(value)) return value.length > 0;
       return value != null;
@@ -108,7 +115,7 @@ export function mapCanonicalToSiteDraft(
   push(
     "approach",
     {
-      title: "Abordagem",
+      title: titleFor("approach", "Abordagem"),
       pillars: copy.approach_pillars,
     },
     ["site_copy.approach_pillars"],
@@ -117,7 +124,7 @@ export function mapCanonicalToSiteDraft(
   push(
     "services",
     {
-      title: "Serviços",
+      title: titleFor("services", "Serviços"),
       items: copy.services,
     },
     ["site_copy.services"],
@@ -126,7 +133,7 @@ export function mapCanonicalToSiteDraft(
   push(
     "specialties",
     {
-      title: "Especialidades",
+      title: titleFor("specialties", "Áreas de atuação"),
       items: copy.specialties_items.length
         ? copy.specialties_items
         : pkg.professional_facts.specialties,
@@ -137,7 +144,7 @@ export function mapCanonicalToSiteDraft(
   push(
     "how_it_works",
     {
-      title: "Como funciona",
+      title: titleFor("how_it_works", "Como funciona"),
       steps: copy.how_it_works_steps,
     },
     ["site_copy.how_it_works_steps"],
@@ -155,7 +162,7 @@ export function mapCanonicalToSiteDraft(
   push(
     "recognition",
     {
-      title: "Diferenciais",
+      title: titleFor("recognition", "Diferenciais"),
       items: copy.recognition_items.length
         ? copy.recognition_items
         : pkg.professional_facts.differentials.map((title) => ({
@@ -169,7 +176,7 @@ export function mapCanonicalToSiteDraft(
   push(
     "location",
     {
-      title: "Atendimento",
+      title: titleFor("location", "Atendimento"),
       body: copy.location_body ?? "",
       modes: [],
     },
@@ -219,7 +226,14 @@ export function mapCanonicalToSiteDraft(
 
   let professional: ProfessionalSuggestion | null = null;
   if (includeProfessional) {
-    const suggestions = copy.professional_suggestions;
+    const raw = copy.professional_suggestions;
+    // O campo "especialidade" do perfil é um rótulo curto (ex.: "Psicologia
+    // Clínica"); frases longas vão melhor na bio e são descartadas aqui.
+    const specialty =
+      raw.specialty && raw.specialty.trim().length <= SPECIALTY_MAX
+        ? raw.specialty.trim()
+        : null;
+    const suggestions = { ...raw, specialty };
     const hasSuggestion =
       nonEmpty(suggestions.bio) ||
       nonEmpty(suggestions.specialty) ||

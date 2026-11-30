@@ -149,6 +149,8 @@ export function seoFromDocument(document: SiteDocument): {
   title: string;
   description: string;
   ogImage: string | null;
+  /** Imagem escolhida no SEO; null = usar a arte automática. */
+  customOgImage: string | null;
   googleSiteVerification: string | null;
   serviceScope: SeoServiceScope;
   locality: string | null;
@@ -183,6 +185,7 @@ export function seoFromDocument(document: SiteDocument): {
       fields.og_image_url ??
       document.professional.photo_url?.trim() ??
       null,
+    customOgImage: fields.og_image_url,
     googleSiteVerification: fields.google_site_verification,
     serviceScope,
     locality,
@@ -334,6 +337,19 @@ export function publishedCanonicalUrl(
   return normalizedPath === "/" ? `${platform}/` : `${platform}${normalizedPath}`;
 }
 
+/**
+ * Imagem do link compartilhado (og:image): a escolhida no SEO ou, sem ela,
+ * a arte automática gerada com a identidade visual do site.
+ */
+export function shareImageFor(
+  published: PublishedCanonicalInput & { document: SiteDocument },
+): string {
+  return (
+    seoFromDocument(published.document).customOgImage ??
+    publishedCanonicalUrl(published, "/share-image")
+  );
+}
+
 export function hostCanonicalUrl(host: string, path = "/"): string {
   const normalized = host.trim().toLowerCase();
   const origin =
@@ -391,7 +407,12 @@ export function buildPageMetadata(input: {
 export function postSeoMetadata(
   document: SiteDocument,
   post: SiteDocumentBlogPost,
-): { title: string; description: string; ogImage: string | null } {
+): {
+  title: string;
+  description: string;
+  ogImage: string | null;
+  coverImage: string | null;
+} {
   const siteSeo = seoFromDocument(document);
   const seoTitle =
     typeof post.seo.title === "string" && post.seo.title.trim()
@@ -406,6 +427,7 @@ export function postSeoMetadata(
     title: seoTitle,
     description: seoDescription,
     ogImage: post.cover_image_url?.trim() || siteSeo.ogImage,
+    coverImage: post.cover_image_url?.trim() || null,
   };
 }
 
@@ -485,8 +507,11 @@ export function buildSeoChecklist(input: {
     {
       id: "og",
       label: "Imagem de compartilhamento",
-      ok: Boolean(fields.og_image_url || input.document?.professional.photo_url),
-      hint: "Usada no WhatsApp e redes. Sem ela, cai na foto do perfil.",
+      // Sem imagem própria, o site usa a arte automática com a sua marca.
+      ok: true,
+      hint: fields.og_image_url
+        ? "Usando a sua imagem no WhatsApp e redes."
+        : "Usando a arte automática com nome, foto e cores do site.",
       group: "basico",
       resolveHref: paths ? "#seo-og" : undefined,
     },

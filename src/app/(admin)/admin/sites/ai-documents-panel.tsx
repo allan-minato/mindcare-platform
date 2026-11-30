@@ -11,6 +11,7 @@ import {
 import { AiProgressPanel } from "@/app/(admin)/admin/sites/ai-progress-panel";
 import { StatusChip } from "@/components/portal";
 import {
+  IconAlertCircle,
   IconCheckCircle,
   IconFileText,
   IconLock,
@@ -62,6 +63,36 @@ function statusMeta(status: string | undefined) {
     default:
       return { label: "Pendente", live: false, pending: false };
   }
+}
+
+/** Palavras que costumam aparecer no nome de cada PDF da mentoria. */
+const FILENAME_HINTS: Record<AiDocumentType, readonly string[]> = {
+  brand_dossier: ["dossie", "marca", "posicionamento"],
+  professional_identity: ["mapa", "identidade"],
+  ideal_patient: ["paciente", "ficha"],
+};
+
+/**
+ * Pelo nome do arquivo, diz se o PDF parece ser de outro campo (ex.: a ficha
+ * do paciente enviada no campo do Mapa de Identidade).
+ */
+function misplacedAs(
+  type: AiDocumentType,
+  filename: string | null | undefined,
+): AiDocumentType | null {
+  const name = (filename ?? "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase();
+  if (!name) {
+    return null;
+  }
+  const matches = (candidate: AiDocumentType) =>
+    FILENAME_HINTS[candidate].some((word) => name.includes(word));
+  if (matches(type)) {
+    return null;
+  }
+  return aiDocumentTypes.find((other) => other !== type && matches(other)) ?? null;
 }
 
 export function AiDocumentsPanel({
@@ -132,7 +163,8 @@ export function AiDocumentsPanel({
             type={type}
             document={documents[type]}
             uploadFormAction={uploadFormAction}
-            uploadPending={uploadPending || generatePending}
+            uploadPending={uploadPending}
+            locked={generatePending}
           />
         ))}
       </div>
@@ -189,6 +221,7 @@ function DocumentSlot({
   document,
   uploadFormAction,
   uploadPending,
+  locked,
 }: {
   siteId: string;
   portal: "admin" | "app";
@@ -196,8 +229,11 @@ function DocumentSlot({
   document: ActiveDocumentsByType[AiDocumentType];
   uploadFormAction: (payload: FormData) => void;
   uploadPending: boolean;
+  /** Geração em andamento: não deixa trocar PDFs no meio. */
+  locked: boolean;
 }) {
   const hint = DOC_HINTS[type];
+  const looksLike = document ? misplacedAs(type, document.original_filename) : null;
   const st = statusMeta(document?.status);
   const extracted = document?.status === "extracted";
 
@@ -265,6 +301,17 @@ function DocumentSlot({
         </div>
       ) : null}
 
+      {looksLike ? (
+        <p className="mc-ai-doc-warning" role="alert">
+          <IconAlertCircle size={14} />
+          <span>
+            Pelo nome, este arquivo parece ser a{" "}
+            <strong>{AI_DOCUMENT_TYPE_LABELS[looksLike]}</strong>. Confira se
+            está no campo certo antes de gerar.
+          </span>
+        </p>
+      ) : null}
+
       {document?.extraction_error ? (
         <p className="portal-error text-xs">{document.extraction_error}</p>
       ) : null}
@@ -274,6 +321,7 @@ function DocumentSlot({
         hasDocument={Boolean(document)}
         uploadFormAction={uploadFormAction}
         uploadPending={uploadPending}
+        locked={locked}
       />
     </div>
   );
@@ -290,11 +338,13 @@ function PdfDropzone({
   hasDocument,
   uploadFormAction,
   uploadPending,
+  locked,
 }: {
   type: AiDocumentType;
   hasDocument: boolean;
   uploadFormAction: (payload: FormData) => void;
   uploadPending: boolean;
+  locked: boolean;
 }) {
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -302,6 +352,16 @@ function PdfDropzone({
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState<string | null>(null);
   const inputId = `pdf-${type}`;
+
+  // Quando o envio termina, esquece o nome do arquivo deste campo; assim o
+  // "Enviando…" não reaparece em outro envio ou durante a geração.
+  const [wasPending, setWasPending] = useState(uploadPending);
+  if (wasPending !== uploadPending) {
+    setWasPending(uploadPending);
+    if (!uploadPending) {
+      setSending(null);
+    }
+  }
 
   function submitFile(file: File | undefined) {
     if (!file || !inputRef.current) {
@@ -341,7 +401,7 @@ function PdfDropzone({
         name="file"
         accept="application/pdf,.pdf"
         className="sr-only"
-        disabled={uploadPending}
+        disabled={uploadPending || locked}
         onChange={(event) => submitFile(event.target.files?.[0])}
       />
       <label
@@ -349,6 +409,7 @@ function PdfDropzone({
         className={`mc-dropzone${hasDocument ? " mc-dropzone-compact" : ""}`}
         data-dragging={dragging ? "true" : undefined}
         data-busy={busy ? "true" : undefined}
+        data-locked={locked ? "true" : undefined}
         onDragOver={(event) => {
           event.preventDefault();
           setDragging(true);
@@ -357,12 +418,16 @@ function PdfDropzone({
         onDrop={(event) => {
           event.preventDefault();
           setDragging(false);
-          submitFile(event.dataTransfer.files?.[0]);
+          if (!locked && !uploadPending) {
+            submitFile(event.dataTransfer.files?.[0]);
+          }
         }}
       >
         <IconUpload size={hasDocument ? 14 : 18} />
         {busy ? (
           <span className="mc-dropzone-title">Enviando {sending}…</span>
+        ) : locked ? (
+          <span className="mc-dropzone-title">Aguarde a geração terminar</span>
         ) : hasDocument ? (
           <span className="mc-dropzone-title">
             Substituir: arraste outro PDF ou clique

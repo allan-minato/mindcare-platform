@@ -156,6 +156,120 @@ export const BACKGROUND_TONES: Record<TemplateKey, readonly BackgroundTone[]> = 
   ],
 };
 
+// ---------------------------------------------------------------------------
+// Estilos prontos (cor + fonte + formato + fundo de uma vez)
+// ---------------------------------------------------------------------------
+
+export type StylePreset = {
+  key: string;
+  label: string;
+  description: string;
+  palette: string;
+  font_pair: FontPairKey;
+  shape: ShapeKey;
+  background: string;
+};
+
+/** O primeiro estilo de cada template é o visual original. */
+export const STYLE_PRESETS: Record<TemplateKey, readonly StylePreset[]> = {
+  acolhedor: [
+    {
+      key: "acolhedor",
+      label: "Acolhedor",
+      description: "Dourado e serifa clássica",
+      palette: "dourado",
+      font_pair: "classica",
+      shape: "suave",
+      background: "claro",
+    },
+    {
+      key: "natural",
+      label: "Natural",
+      description: "Sálvia, fundo creme e curvas",
+      palette: "salvia",
+      font_pair: "humanista",
+      shape: "arredondado",
+      background: "creme",
+    },
+    {
+      key: "sereno",
+      label: "Sereno",
+      description: "Azul calmo e leitura leve",
+      palette: "azul-sereno",
+      font_pair: "editorial",
+      shape: "suave",
+      background: "claro",
+    },
+    {
+      key: "terroso",
+      label: "Terroso",
+      description: "Terracota, areia e linhas retas",
+      palette: "terracota",
+      font_pair: "contemporanea",
+      shape: "reto",
+      background: "areia",
+    },
+  ],
+  minimalista: [
+    {
+      key: "clinico",
+      label: "Clínico",
+      description: "Grafite, limpo e direto",
+      palette: "grafite",
+      font_pair: "editorial",
+      shape: "reto",
+      background: "claro",
+    },
+    {
+      key: "editorial",
+      label: "Editorial",
+      description: "Azul tinta e serifa refinada",
+      palette: "azul-tinta",
+      font_pair: "elegante",
+      shape: "reto",
+      background: "branco",
+    },
+    {
+      key: "leve",
+      label: "Leve",
+      description: "Musgo, creme e curvas",
+      palette: "musgo",
+      font_pair: "humanista",
+      shape: "arredondado",
+      background: "creme",
+    },
+  ],
+  premium: [
+    {
+      key: "classico",
+      label: "Clássico",
+      description: "Dourado sobre preto",
+      palette: "dourado",
+      font_pair: "elegante",
+      shape: "arredondado",
+      background: "preto",
+    },
+    {
+      key: "contemporaneo",
+      label: "Contemporâneo",
+      description: "Azul gelo, grafite e linhas retas",
+      palette: "azul-gelo",
+      font_pair: "contemporanea",
+      shape: "reto",
+      background: "grafite",
+    },
+    {
+      key: "caloroso",
+      label: "Caloroso",
+      description: "Cobre sobre tom café",
+      palette: "cobre",
+      font_pair: "classica",
+      shape: "suave",
+      background: "cafe",
+    },
+  ],
+};
+
 export const logoDisplays = ["logo", "logo_and_name"] as const;
 export type LogoDisplay = (typeof logoDisplays)[number];
 

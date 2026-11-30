@@ -93,6 +93,52 @@ async function assertRateLimit(siteId: string) {
   return { ok: true as const };
 }
 
+/**
+ * Dados oficiais do profissional do site (fonte da verdade para nome,
+ * registro, cidade e modalidades). Só fatos; nenhum contato pessoal.
+ */
+async function loadProfileFacts(
+  siteId: string,
+): Promise<Record<string, unknown> | undefined> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("sites")
+    .select(
+      "professionals(full_name, professional_name, council, registration_number, specialty, office_address, attendance_modes)",
+    )
+    .eq("id", siteId)
+    .maybeSingle();
+  const raw = data?.professionals as unknown;
+  const professional = (Array.isArray(raw) ? raw[0] : raw) as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  if (!professional) {
+    return undefined;
+  }
+  const office =
+    professional.office_address && typeof professional.office_address === "object"
+      ? (professional.office_address as Record<string, unknown>)
+      : {};
+  const facts: Record<string, unknown> = {
+    name: professional.professional_name || professional.full_name || null,
+    council: professional.council ?? null,
+    registration_number: professional.registration_number ?? null,
+    specialty: professional.specialty ?? null,
+    city: office.city ?? null,
+    state: office.state ?? null,
+    attendance_modes: professional.attendance_modes ?? [],
+  };
+  return Object.fromEntries(
+    Object.entries(facts).filter(
+      ([, value]) =>
+        value !== null &&
+        value !== "" &&
+        !(Array.isArray(value) && value.length === 0),
+    ),
+  );
+}
+
 export type StartGenerationParams = {
   siteId: string;
   userId: string;
@@ -191,6 +237,7 @@ export async function startGenerationRun(
     documents: promptDocs,
     currentContent: params.currentContent,
     userInstruction: params.userInstruction,
+    profile: await loadProfileFacts(params.siteId),
   });
 
   if (!generated.ok) {

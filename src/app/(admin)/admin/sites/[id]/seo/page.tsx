@@ -163,9 +163,8 @@ export default async function AdminSiteSeoPage({ params }: PageProps) {
           initial={seoFields}
           fallbackTitle={professionalDisplayName(baseDocument.professional)}
           fallbackDescription={derived.description}
-          fallbackImageUrl={
-            baseDocument.professional.photo_url?.trim() || null
-          }
+          fallbackImageUrl={`/preview/${site.id}/share-image`}
+          siteId={site.id}
           siteHostLabel={hostLabel}
           attendanceModes={baseDocument.professional.attendance_modes}
         />

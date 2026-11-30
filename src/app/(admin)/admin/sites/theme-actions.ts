@@ -2,8 +2,13 @@
 
 import { revalidatePath } from "next/cache";
 
+import { listActiveAiDocuments } from "@/lib/ai-content/documents";
 import { requireSiteEditor } from "@/lib/auth/site-access";
 import { mergeSiteTheme, parseSiteThemeForm } from "@/lib/sites/theme";
+import {
+  suggestThemeFromDocuments,
+  type ThemeSuggestion,
+} from "@/lib/sites/theme-suggestion";
 import { isTemplateKey } from "@/lib/templates/registry";
 import { createClient } from "@/lib/supabase/server";
 
@@ -61,4 +66,31 @@ export async function updateSiteTheme(
   revalidatePath(`${base}/${siteId}/visual`);
   revalidatePath(`/preview/${siteId}`);
   return { saved: true };
+}
+
+export type ThemeSuggestionResult =
+  | { ok: true; suggestion: ThemeSuggestion }
+  | { ok: false; error: string };
+
+/**
+ * Sugere cores, fonte, formato e fundo lendo o Dossiê de Marca do site.
+ * Não grava nada: a sugestão volta para o formulário e o profissional decide.
+ */
+export async function suggestSiteTheme(
+  siteId: string,
+): Promise<ThemeSuggestionResult> {
+  await requireSiteEditor(siteId);
+  const supabase = await createClient();
+  const { data: site } = await supabase
+    .from("sites")
+    .select("template_key")
+    .eq("id", siteId)
+    .maybeSingle();
+
+  if (!site || !isTemplateKey(site.template_key)) {
+    return { ok: false, error: "Site não encontrado." };
+  }
+
+  const documents = await listActiveAiDocuments(siteId);
+  return suggestThemeFromDocuments(site.template_key, documents);
 }

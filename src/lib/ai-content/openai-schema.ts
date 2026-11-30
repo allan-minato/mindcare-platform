@@ -77,9 +77,23 @@ export const canonicalContentJsonSchema = {
     positioning: {
       type: "object",
       additionalProperties: false,
-      required: ["brand_promise", "perception_goals", "messaging_pillars"],
+      required: [
+        "brand_promise",
+        "perception_goals",
+        "messaging_pillars",
+        "signature_concept",
+      ],
       properties: {
         brand_promise: { type: ["string", "null"], maxLength: 2000 },
+        signature_concept: {
+          type: "object",
+          additionalProperties: false,
+          required: ["name", "explanation"],
+          properties: {
+            name: { type: ["string", "null"], maxLength: 120 },
+            explanation: { type: ["string", "null"], maxLength: 600 },
+          },
+        },
         perception_goals: {
           type: "array",
           maxItems: 12,
@@ -146,8 +160,22 @@ export const canonicalContentJsonSchema = {
         "faq",
         "seo",
         "professional_suggestions",
+        "section_titles",
       ],
       properties: {
+        section_titles: {
+          type: "object",
+          additionalProperties: false,
+          required: ["approach", "services", "specialties", "how_it_works", "recognition", "location"],
+          properties: {
+            approach: { type: ["string", "null"], maxLength: 120 },
+            services: { type: ["string", "null"], maxLength: 120 },
+            specialties: { type: ["string", "null"], maxLength: 120 },
+            how_it_works: { type: ["string", "null"], maxLength: 120 },
+            recognition: { type: ["string", "null"], maxLength: 120 },
+            location: { type: ["string", "null"], maxLength: 120 },
+          },
+        },
         hero: {
           type: "object",
           additionalProperties: false,

@@ -6399,3 +6399,363 @@ a.bento-check-row:hover {
 .theme-shapes + .theme-group-label {
   margin-top: 0.7rem;
 }
+
+/* Identidade visual: estilos prontos e sugestão da IA. */
+.theme-shortcuts {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1rem;
+  border: 1px solid var(--portal-line);
+  border-radius: var(--portal-radius);
+  background: linear-gradient(180deg, var(--portal-sage-soft), transparent 70%),
+    var(--portal-paper-elevated);
+}
+.theme-shortcuts-head {
+  display: grid;
+  gap: 0.2rem;
+}
+.theme-shortcuts-title {
+  font-size: 0.95rem;
+  font-weight: 650;
+  color: var(--portal-ink);
+}
+.theme-shortcuts-desc {
+  font-size: 0.82rem;
+  color: var(--portal-muted);
+  line-height: 1.45;
+}
+.theme-presets {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.55rem;
+}
+.theme-preset {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.5rem;
+  border: 1px solid var(--portal-line-strong);
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-paper-elevated);
+  color: var(--portal-ink);
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.16s ease;
+}
+.theme-preset:hover {
+  border-color: var(--portal-sage);
+  transform: translateY(-1px);
+}
+.theme-preset.is-active {
+  border-color: var(--portal-sage);
+  box-shadow: 0 0 0 3px var(--portal-sage-soft);
+}
+.theme-preset:focus-visible {
+  outline: 2px solid var(--portal-sage);
+  outline-offset: 2px;
+}
+.theme-preset-sample {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  height: 3.4rem;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  border: 1px solid rgba(20, 18, 16, 0.08);
+}
+.theme-preset-aa {
+  font-size: 1.55rem;
+  line-height: 1;
+}
+.theme-preset-bits {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.3rem;
+}
+.theme-preset-card {
+  width: 1.5rem;
+  height: 1.3rem;
+  border: 1px solid rgba(127, 127, 127, 0.22);
+}
+.theme-preset-button {
+  width: 2rem;
+  height: 0.7rem;
+}
+.theme-preset-text {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0 0.15rem 0.1rem;
+}
+.theme-preset-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.theme-preset-desc {
+  font-size: 0.74rem;
+  color: var(--portal-muted);
+  line-height: 1.35;
+}
+.theme-ai {
+  display: grid;
+  gap: 0.6rem;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--portal-line-strong);
+}
+.theme-ai-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid var(--portal-sage);
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-paper-elevated);
+  color: var(--portal-ink);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.16s ease;
+}
+.theme-ai-button:hover:not(:disabled) {
+  background: var(--portal-sage-soft);
+}
+.theme-ai-button:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+.theme-ai-empty {
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-start;
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--portal-muted);
+}
+.theme-ai-empty svg {
+  flex-shrink: 0;
+  margin-top: 0.15rem;
+}
+.theme-ai-empty a {
+  color: var(--portal-ink);
+  font-weight: 600;
+}
+.theme-ai-result {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.75rem;
+  border: 1px solid var(--portal-sage);
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-paper-elevated);
+}
+.theme-ai-result .theme-preset-sample {
+  height: 4.2rem;
+  flex-direction: column;
+  justify-content: center;
+}
+.theme-ai-result-text {
+  display: grid;
+  gap: 0.3rem;
+}
+.theme-ai-result-title {
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.theme-ai-result-specs {
+  font-size: 0.76rem;
+  color: var(--portal-muted);
+}
+.theme-ai-result-summary {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--portal-ink);
+}
+.theme-ai-result-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.2rem;
+}
+.theme-ai-applied {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--portal-success);
+}
+@media (max-width: 420px) {
+  .theme-presets,
+  .theme-ai-result {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Revisão da geração com IA: atual × sugerido, texto completo sob demanda. */
+.ai-review-identity {
+  display: flex;
+  gap: 0.65rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(180, 83, 9, 0.35);
+  border-radius: var(--portal-radius);
+  background: rgba(251, 191, 36, 0.12);
+  color: #7c2d12;
+}
+.ai-review-card {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.95rem 1rem 0.75rem;
+  border: 1px solid var(--portal-line);
+  border-radius: var(--portal-radius);
+  background: var(--portal-paper-elevated);
+  transition: opacity 0.16s ease;
+}
+.ai-review-card.is-skipped .ai-review-card-body {
+  opacity: 0.55;
+}
+.ai-review-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.ai-review-card-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+}
+.ai-review-card-title {
+  font-size: 0.92rem;
+  font-weight: 650;
+  color: var(--portal-ink);
+}
+.ai-review-card-desc {
+  margin: -0.25rem 0 0 1.55rem;
+  font-size: 0.78rem;
+  color: var(--portal-muted);
+}
+.ai-review-card-body {
+  position: relative;
+  display: grid;
+  gap: 0.7rem;
+  max-height: 15rem;
+  overflow: hidden;
+}
+.ai-review-card-body:not(.is-expanded)::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 3.5rem;
+  background: linear-gradient(180deg, transparent, var(--portal-paper-elevated));
+  pointer-events: none;
+}
+.ai-review-card-body.is-expanded {
+  max-height: none;
+}
+.ai-review-toggle {
+  justify-self: start;
+  border: 0;
+  background: transparent;
+  padding: 0.2rem 0;
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--portal-sage-deep, var(--portal-ink));
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ai-review-field {
+  display: grid;
+  gap: 0.35rem;
+}
+.ai-review-field-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--portal-muted);
+}
+.ai-review-same {
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.ai-review-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.5rem;
+}
+.ai-review-cell {
+  display: grid;
+  gap: 0.25rem;
+  align-content: start;
+  padding: 0.55rem 0.7rem;
+  border-radius: var(--portal-radius-sm);
+  border: 1px solid var(--portal-line);
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--portal-ink-soft, var(--portal-ink));
+}
+.ai-review-cell-current {
+  background: transparent;
+  color: var(--portal-muted);
+}
+.ai-review-cell-suggested {
+  background: var(--portal-sage-soft);
+  border-color: color-mix(in srgb, var(--portal-sage) 35%, var(--portal-line));
+}
+.ai-review-cell-tag {
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--portal-muted);
+}
+.ai-review-text {
+  white-space: pre-wrap;
+}
+.ai-review-list {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.3rem;
+}
+.ai-review-empty {
+  font-style: italic;
+  color: var(--portal-muted);
+}
+@media (max-width: 760px) {
+  .ai-review-compare {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Estúdio de IA: campo travado durante a geração e aviso de PDF trocado. */
+.mc-dropzone[data-locked="true"] {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.mc-ai-doc-warning {
+  display: flex;
+  gap: 0.45rem;
+  align-items: flex-start;
+  margin: 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: var(--portal-radius-sm);
+  background: rgba(251, 191, 36, 0.14);
+  border: 1px solid rgba(180, 83, 9, 0.3);
+  color: #7c2d12;
+  font-size: 0.76rem;
+  line-height: 1.4;
+}
+.mc-ai-doc-warning svg {
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}

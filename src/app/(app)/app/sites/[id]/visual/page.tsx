@@ -3,16 +3,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SiteThemeForm } from "@/app/(admin)/admin/sites/site-theme-form";
-import { updateSiteTheme } from "@/app/(admin)/admin/sites/theme-actions";
+import {
+  suggestSiteTheme,
+  updateSiteTheme,
+} from "@/app/(admin)/admin/sites/theme-actions";
 import {
   PortalPage,
   PortalPageHeader,
   StatusChip,
 } from "@/components/portal";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
+import { listActiveAiDocuments } from "@/lib/ai-content/documents";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
 import { parseSiteTheme } from "@/lib/sites/theme";
+import { hasThemeSourceDocuments } from "@/lib/sites/theme-suggestion";
 
 export const instant = false;
 
@@ -27,9 +32,10 @@ type PageProps = {
 export default async function AppSiteVisualPage({ params }: PageProps) {
   const profile = await requireProfessionalProfile();
   const { id } = await params;
-  const [site, baseDocument] = await Promise.all([
+  const [site, baseDocument, aiDocuments] = await Promise.all([
     getSite(id),
     getPreviewDocument(id),
+    listActiveAiDocuments(id),
   ]);
 
   if (!site || site.professional_id !== profile.professionalId || !baseDocument) {
@@ -39,6 +45,9 @@ export default async function AppSiteVisualPage({ params }: PageProps) {
   const live = Boolean(site.live_publication_id);
   const hasPendingChanges = site.has_pending_changes;
   const saveTheme = updateSiteTheme.bind(null, site.id, "app");
+  const suggestTheme = hasThemeSourceDocuments(aiDocuments)
+    ? suggestSiteTheme.bind(null, site.id)
+    : undefined;
 
   return (
     <PortalPage wide className="theme-page">
@@ -78,6 +87,8 @@ export default async function AppSiteVisualPage({ params }: PageProps) {
         baseDocument={baseDocument}
         siteId={site.id}
         previewHref={`/preview/${id}`}
+        suggestAction={suggestTheme}
+        aiHref={`/app/sites/${id}/ai`}
       />
     </PortalPage>
   );

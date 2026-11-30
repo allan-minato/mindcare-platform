@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from "react";
 
+import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
 import { type SeoActionState } from "@/app/(admin)/admin/sites/seo-actions";
 import {
   resolveServiceScope,
@@ -18,7 +19,9 @@ type SiteSeoFormProps = {
   initial: SiteSeoFields;
   fallbackTitle: string;
   fallbackDescription: string;
+  /** Arte automática (prévia do rascunho) usada quando não há imagem própria. */
   fallbackImageUrl?: string | null;
+  siteId: string;
   siteHostLabel?: string;
   attendanceModes?: string[] | null;
 };
@@ -33,6 +36,7 @@ export function SiteSeoForm({
   fallbackTitle,
   fallbackDescription,
   fallbackImageUrl,
+  siteId,
   siteHostLabel = "seusite.com.br",
   attendanceModes,
 }: SiteSeoFormProps) {
@@ -41,6 +45,9 @@ export function SiteSeoForm({
   const [title, setTitle] = useState(initial.title ?? "");
   const [description, setDescription] = useState(initial.description ?? "");
   const [ogImage, setOgImage] = useState(initial.og_image_url ?? "");
+  const [shareMode, setShareMode] = useState<"auto" | "custom">(
+    initial.og_image_url ? "custom" : "auto",
+  );
   const [locality, setLocality] = useState(initial.locality ?? "");
   const [region, setRegion] = useState(initial.region ?? "");
   const [serviceScope, setServiceScope] = useState<SeoServiceScope>(() =>
@@ -49,7 +56,8 @@ export function SiteSeoForm({
 
   const previewTitle = title.trim() || fallbackTitle;
   const previewDescription = description.trim() || fallbackDescription;
-  const previewImage = ogImage.trim() || fallbackImageUrl?.trim() || "";
+  const customImage = shareMode === "custom" ? ogImage.trim() : "";
+  const previewImage = customImage || fallbackImageUrl?.trim() || "";
   const locationLabel = [locality.trim(), region.trim()].filter(Boolean).join(" · ");
   const isOnlineScope = serviceScope === "online";
   const isHybridScope = serviceScope === "hybrid";
@@ -263,35 +271,74 @@ export function SiteSeoForm({
 
             <div className="seo-fields">
               <div className="seo-field">
-                <label htmlFor="seo-og" className="text-sm font-medium">
+                <span id="seo-og" className="text-sm font-medium">
                   Imagem ao compartilhar o link
-                </label>
+                </span>
                 <p className="seo-field-desc">
-                  Foto ou arte que aparece no WhatsApp, Instagram, LinkedIn etc.
-                  quando alguém manda o link do site. Cole o endereço completo
-                  da imagem (começa com https://).
+                  É o que aparece no WhatsApp, Instagram, LinkedIn etc. quando
+                  alguém manda o link do site. A prévia à direita mostra o
+                  resultado.
                 </p>
                 <input
-                  id="seo-og"
+                  type="hidden"
                   name="og_image_url"
-                  type="url"
-                  inputMode="url"
-                  value={ogImage}
-                  onChange={(event) => setOgImage(event.target.value)}
-                  placeholder="https://exemplo.com/minha-imagem.jpg"
-                  className={inputClass}
+                  value={shareMode === "custom" ? ogImage : ""}
                 />
+                <div
+                  className="seo-scope-options"
+                  role="radiogroup"
+                  aria-labelledby="seo-og"
+                >
+                  {(
+                    [
+                      {
+                        value: "auto" as const,
+                        label: "Arte automática",
+                        hint: "Nome, foto e cores do site. Atualiza sozinha.",
+                      },
+                      {
+                        value: "custom" as const,
+                        label: "Minha imagem",
+                        hint: "Uma foto ou arte sua, na horizontal.",
+                      },
+                    ] as const
+                  ).map((option) => (
+                    <label
+                      key={option.value}
+                      className={`seo-scope-option${
+                        shareMode === option.value ? " is-active" : ""
+                      }`}
+                    >
+                      <input
+                        type="radio"
+                        name="share_mode"
+                        value={option.value}
+                        checked={shareMode === option.value}
+                        onChange={() => setShareMode(option.value)}
+                      />
+                      <span className="seo-scope-option-label">{option.label}</span>
+                      <span className="seo-scope-option-hint">{option.hint}</span>
+                    </label>
+                  ))}
+                </div>
+                {shareMode === "custom" ? (
+                  <ImageUploadField
+                    label="Imagem de compartilhamento"
+                    value={ogImage}
+                    onChange={setOgImage}
+                    target={{ kind: "site", siteId }}
+                  />
+                ) : null}
                 {state.fieldErrors?.og_image_url?.[0] ? (
                   <p className="portal-error">
                     {state.fieldErrors.og_image_url[0]}
                   </p>
-                ) : (
+                ) : shareMode === "custom" ? (
                   <p className="portal-hint">
-                    Melhor em formato paisagem (~1200×630). Se deixar vazio,
-                    usamos a foto do perfil — a prévia à direita mostra o
-                    resultado.
+                    Melhor em formato paisagem (~1200×630). Sem imagem enviada,
+                    usamos a arte automática.
                   </p>
-                )}
+                ) : null}
               </div>
 
               <div className="seo-field">
@@ -453,7 +500,7 @@ export function SiteSeoForm({
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={previewImage} alt="" />
               ) : (
-                <span>Sem imagem · usa foto do perfil ou fica vazio</span>
+                <span>Sem imagem</span>
               )}
             </div>
             <div className="seo-share-body">

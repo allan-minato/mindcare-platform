@@ -8,6 +8,7 @@ import {
   buildPageMetadata,
   publishedCanonicalUrl,
   seoFromDocument,
+  shareImageFor,
 } from "@/lib/sites/seo";
 import { siteIconHref } from "@/lib/sites/theme";
 import { getPublishedBySlug } from "@/lib/tenant";
@@ -33,7 +34,7 @@ export async function generateMetadata({
     title: seo.title,
     description: seo.description,
     canonical: publishedCanonicalUrl(published, "/"),
-    ogImage: seo.ogImage,
+    ogImage: shareImageFor(published),
     googleSiteVerification: seo.googleSiteVerification,
     icon: siteIconHref(published.document),
   });

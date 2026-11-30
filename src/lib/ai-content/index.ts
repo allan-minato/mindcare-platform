@@ -13,5 +13,6 @@ export {
   previewMappedDraft,
   applyGenerationRun,
   type ApplySelection,
+  type ReviewContext,
 } from "@/lib/ai-content/apply";
 export { mapCanonicalToSiteDraft } from "@/lib/ai-content/map-to-site-draft";

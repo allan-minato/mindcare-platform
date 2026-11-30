@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useState, type ReactNode } from "react";
 import Link from "next/link";
 
 import {
@@ -8,6 +8,7 @@ import {
   type AiContentActionState,
 } from "@/app/(admin)/admin/sites/ai-content-actions";
 import { StatusChip } from "@/components/portal";
+import { useActionToast } from "@/components/portal/toast";
 import {
   IconAlertCircle,
   IconArrowRight,
@@ -15,8 +16,9 @@ import {
   IconCheckCircle,
   IconLock,
 } from "@/components/portal/icons";
+import type { ReviewContext } from "@/lib/ai-content/apply";
 import type { MappedDraft } from "@/lib/ai-content/map-to-site-draft";
-import { moduleLabel, type ModuleKey } from "@/modules/registry";
+import { moduleDescription, moduleLabel, type ModuleKey } from "@/modules/registry";
 
 const initialState: AiContentActionState = {};
 
@@ -27,62 +29,196 @@ type AiReviewPanelProps = {
   status: string;
   missingFields: string[];
   mapped: MappedDraft;
+  review: ReviewContext;
+  /** Quando a proposta já foi aplicada ao rascunho (null = ainda não). */
+  appliedAt: string | null;
   editorHref: string;
 };
 
-function previewBlocks(
-  content: Record<string, unknown>,
-): Array<{ label: string; text: string }> {
-  const blocks: Array<{ label: string; text: string }> = [];
-  const labelMap: Record<string, string> = {
-    headline: "Headline",
-    support: "Apoio",
-    title: "Título",
-    body: "Texto",
-    credential: "Credencial",
-    city: "Cidade",
-    note: "Nota",
-    badges: "Selos",
-    items: "Itens",
-    pillars: "Pilares",
-    steps: "Etapas",
-  };
+/** Mesmos nomes de campo do editor de seções. */
+const FIELD_LABELS: Record<string, string> = {
+  headline: "Título principal",
+  support: "Texto de apoio",
+  badges: "Destaques curtos",
+  title: "Título",
+  body: "Texto",
+  credential: "Registro profissional",
+  city: "Cidade",
+  note: "Observação",
+  items: "Itens",
+  pillars: "Pilares",
+  steps: "Etapas",
+};
 
-  for (const [key, value] of Object.entries(content)) {
-    if (key === "image_url" || key === "modes") continue;
-    const label = labelMap[key] ?? key;
+/** Nomes legíveis para os campos que a IA não encontrou nos PDFs. */
+const MISSING_LABELS: Record<string, string> = {
+  "professional_facts.display_name": "Nome profissional",
+  "professional_facts.credentials_summary": "Registro e títulos",
+  "professional_facts.education": "Formação",
+  "professional_facts.trajectory_summary": "Trajetória",
+  "professional_facts.philosophy": "Filosofia de trabalho",
+  "site_copy.about.credential": "Registro no Sobre",
+  "site_copy.education_items": "Itens de formação",
+  "site_copy.location_body": "Texto de atendimento",
+  "site_copy.contact_note": "Observação do contato",
+  "site_copy.professional_suggestions.education": "Formação no perfil",
+  "site_copy.professional_suggestions.bio": "Bio do perfil",
+};
 
-    if (typeof value === "string" && value.trim()) {
-      const clean = value.trim();
-      blocks.push({
-        label,
-        text: clean.length > 360 ? `${clean.slice(0, 360)}…` : clean,
-      });
-    } else if (Array.isArray(value) && value.length > 0) {
-      const formatted = value
-        .map((item) => {
-          if (typeof item === "string") return item;
-          if (item && typeof item === "object") {
-            const obj = item as Record<string, unknown>;
-            return [obj.title, obj.body ?? obj.detail, obj.question, obj.answer]
-              .filter((v) => typeof v === "string" && v.trim())
-              .join(" — ");
-          }
-          return "";
-        })
-        .filter(Boolean)
-        .join(" · ");
+function missingLabel(path: string): string {
+  return MISSING_LABELS[path] ?? path.split(".").pop()?.replace(/_/g, " ") ?? path;
+}
 
-      if (formatted) {
-        blocks.push({
-          label,
-          text:
-            formatted.length > 380 ? `${formatted.slice(0, 380)}…` : formatted,
-        });
-      }
-    }
+type FieldValue = { text: string } | { list: string[] };
+
+function formatValue(value: unknown): FieldValue | null {
+  if (typeof value === "string") {
+    return value.trim() ? { text: value.trim() } : null;
   }
-  return blocks;
+  if (Array.isArray(value)) {
+    const list = value
+      .map((item) => {
+        if (typeof item === "string") return item.trim();
+        if (item && typeof item === "object") {
+          const obj = item as Record<string, unknown>;
+          return [obj.title ?? obj.question, obj.body ?? obj.detail ?? obj.answer]
+            .filter((part) => typeof part === "string" && part.trim())
+            .join(" — ");
+        }
+        return "";
+      })
+      .filter(Boolean);
+    return list.length > 0 ? { list } : null;
+  }
+  return null;
+}
+
+function sameValue(a: FieldValue | null, b: FieldValue | null) {
+  return JSON.stringify(a) === JSON.stringify(b);
+}
+
+/** Campos vazios na sugestão não mudam nada: o texto atual é mantido. */
+function fieldKeys(suggested: Record<string, unknown>) {
+  return Object.keys(suggested).filter(
+    (key) =>
+      key !== "image_url" && key !== "modes" && formatValue(suggested[key]) !== null,
+  );
+}
+
+function ValueView({ value }: { value: FieldValue | null }) {
+  if (!value) {
+    return <span className="ai-review-empty">Vazio</span>;
+  }
+  if ("text" in value) {
+    return <span className="ai-review-text">{value.text}</span>;
+  }
+  return (
+    <ul className="ai-review-list">
+      {value.list.map((item, index) => (
+        <li key={`${index}-${item.slice(0, 20)}`}>{item}</li>
+      ))}
+    </ul>
+  );
+}
+
+function CompareField({
+  label,
+  current,
+  suggested,
+}: {
+  label: string;
+  /** undefined = valor atual não disponível; mostra só a sugestão. */
+  current: FieldValue | null | undefined;
+  suggested: FieldValue | null;
+}) {
+  if (current === undefined) {
+    return (
+      <div className="ai-review-field">
+        <span className="ai-review-field-label">{label}</span>
+        <div className="ai-review-cell ai-review-cell-suggested">
+          <ValueView value={suggested} />
+        </div>
+      </div>
+    );
+  }
+  const unchanged = sameValue(current, suggested);
+  return (
+    <div className="ai-review-field">
+      <span className="ai-review-field-label">
+        {label}
+        {unchanged ? <span className="ai-review-same">sem mudança</span> : null}
+      </span>
+      {unchanged ? (
+        <div className="ai-review-cell ai-review-cell-suggested">
+          <ValueView value={suggested} />
+        </div>
+      ) : (
+        <div className="ai-review-compare">
+          <div className="ai-review-cell ai-review-cell-current">
+            <span className="ai-review-cell-tag">Atual</span>
+            <ValueView value={current} />
+          </div>
+          <div className="ai-review-cell ai-review-cell-suggested">
+            <span className="ai-review-cell-tag">Sugerido</span>
+            <ValueView value={suggested} />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ReviewCard({
+  title,
+  description,
+  checked,
+  onToggle,
+  checkboxName,
+  checkboxValue,
+  optional,
+  children,
+}: {
+  title: string;
+  description?: string;
+  checked: boolean;
+  onToggle: (checked: boolean) => void;
+  checkboxName: string;
+  checkboxValue?: string;
+  optional?: ReactNode;
+  children: ReactNode;
+}) {
+  const [expanded, setExpanded] = useState(false);
+  return (
+    <section className={`ai-review-card${checked ? "" : " is-skipped"}`}>
+      <div className="ai-review-card-head">
+        <label className="ai-review-card-check">
+          <input
+            type="checkbox"
+            name={checkboxName}
+            value={checkboxValue}
+            checked={checked}
+            onChange={(event) => onToggle(event.target.checked)}
+            className="h-4 w-4 accent-[var(--portal-sage)]"
+          />
+          <span className="ai-review-card-title">{title}</span>
+          {optional}
+        </label>
+        <span className="beta-pill">{checked ? "Será aplicado" : "Ignorado"}</span>
+      </div>
+      {description ? <p className="ai-review-card-desc">{description}</p> : null}
+      <div className={`ai-review-card-body${expanded ? " is-expanded" : ""}`}>
+        {children}
+      </div>
+      <button
+        type="button"
+        className="ai-review-toggle"
+        onClick={() => setExpanded((value) => !value)}
+        aria-expanded={expanded}
+      >
+        {expanded ? "Mostrar menos" : "Ver texto completo"}
+      </button>
+    </section>
+  );
 }
 
 function runStatusLabel(status: string) {
@@ -90,6 +226,7 @@ function runStatusLabel(status: string) {
     case "applied":
       return "Aplicada ao rascunho";
     case "completed":
+    case "completed_with_gaps":
       return "Pronta para revisão";
     default:
       return status;
@@ -103,10 +240,23 @@ export function AiReviewPanel({
   status,
   missingFields,
   mapped,
+  review,
+  appliedAt,
   editorHref,
 }: AiReviewPanelProps) {
   const action = applySiteGeneration.bind(null, siteId, portal, runId);
   const [state, formAction, pending] = useActionState(action, initialState);
+  // O botão fica no fim da página: o aviso flutuante confirma onde o usuário está.
+  useActionToast(pending, state, "Proposta aplicada ao rascunho");
+  const applied = Boolean(appliedAt) || Boolean(state.success);
+  const appliedLabel = appliedAt
+    ? `Aplicada em ${new Date(appliedAt).toLocaleString("pt-BR", {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })}`
+    : "Aplicada ao rascunho";
 
   const [selectedModules, setSelectedModules] = useState<
     Record<string, boolean>
@@ -160,18 +310,69 @@ export function AiReviewPanel({
         </div>
       ) : null}
 
-      {/* Review Control Header */}
+      {review.identityWarnings.length > 0 ? (
+        <div className="ai-review-identity" role="alert">
+          <IconAlertCircle size={18} className="shrink-0 mt-0.5" />
+          <div className="grid gap-1">
+            <strong>Confira se os PDFs são deste profissional</strong>
+            {review.identityWarnings.map((warning) => (
+              <p key={warning} className="m-0 text-sm">
+                {warning}
+              </p>
+            ))}
+            <p className="m-0 text-xs">
+              Se os documentos forem de outra pessoa, não aplique: volte ao
+              estúdio e substitua os PDFs.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {review.sensitiveWarnings.length > 0 ? (
+        <div className="ai-review-identity" role="alert">
+          <IconAlertCircle size={18} className="shrink-0 mt-0.5" />
+          <div className="grid gap-1">
+            <strong>Trechos para revisar (ética profissional)</strong>
+            <ul className="m-0 grid gap-1 pl-4 text-sm">
+              {review.sensitiveWarnings.map((warning) => (
+                <li key={warning}>{warning}</li>
+              ))}
+            </ul>
+            <p className="m-0 text-xs">
+              Ajuste no editor depois de aplicar, ou desmarque a seção.
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {review.conceptWarnings.length > 0 ? (
+        <div className="publish-pending-banner">
+          <IconAlertCircle
+            size={18}
+            className="shrink-0 mt-0.5 text-[var(--portal-gold-deep)]"
+          />
+          <div className="grid gap-1">
+            <strong>Conceito característico fora de destaque</strong>
+            {review.conceptWarnings.map((warning) => (
+              <p key={warning} className="m-0 text-sm">
+                {warning}
+              </p>
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] p-4">
         <div className="flex flex-wrap items-center gap-2.5">
           <StatusChip
-            live={status === "applied"}
-            pending={status !== "applied"}
-            label={runStatusLabel(status)}
+            live={applied}
+            pending={!applied}
+            label={applied ? appliedLabel : runStatusLabel(status)}
           />
           <span className="text-sm text-[var(--portal-muted)]">
             {totalSelected}{" "}
             {totalSelected === 1 ? "item selecionado" : "itens selecionados"}{" "}
-            para aplicar ao rascunho.
+            para aplicar. Cada item marcado substitui o texto atual da seção.
           </span>
         </div>
 
@@ -208,11 +409,13 @@ export function AiReviewPanel({
               editor se desejar:
             </p>
             <div className="flex flex-wrap gap-1.5 pt-1">
-              {missingFields.slice(0, 12).map((field) => (
-                <span key={field} className="beta-pill">
-                  {field}
-                </span>
-              ))}
+              {[...new Set(missingFields.map(missingLabel))]
+                .slice(0, 12)
+                .map((label) => (
+                  <span key={label} className="beta-pill">
+                    {label}
+                  </span>
+                ))}
             </div>
           </div>
         </div>
@@ -220,124 +423,112 @@ export function AiReviewPanel({
 
       <form action={formAction} className="flex flex-col gap-3.5">
         {mapped.sections.map((section) => {
-          const checked = Boolean(selectedModules[section.module_key]);
-          const blocks = previewBlocks(section.content);
+          const current = review.currentSections[section.module_key];
           return (
-            <label key={section.module_key} className="mc-ai-review-card">
-              <input
-                type="checkbox"
-                name="modules"
-                value={section.module_key}
-                checked={checked}
-                onChange={(e) =>
-                  setSelectedModules((prev) => ({
-                    ...prev,
-                    [section.module_key]: e.target.checked,
-                  }))
-                }
-                className="mt-1 h-4 w-4 accent-[var(--portal-sage)]"
-              />
-              <span className="flex min-w-0 flex-1 flex-col gap-2">
-                <span className="flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-sm font-semibold text-[var(--portal-ink)]">
-                    {moduleLabel(section.module_key as ModuleKey)}
-                  </span>
-                  <span className="beta-pill">
-                    {checked ? "Será aplicado" : "Ignorado"}
-                  </span>
-                </span>
-                <span className="grid gap-2">
-                  {blocks.map((block, i) => (
-                    <span
-                      key={`${block.label}-${i}`}
-                      className="block rounded-lg border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] px-3 py-2"
-                    >
-                      <span className="block text-[0.68rem] font-bold uppercase tracking-wider text-[var(--portal-muted)]">
-                        {block.label}
-                      </span>
-                      <span className="mt-0.5 block whitespace-pre-wrap text-sm leading-relaxed text-[var(--portal-ink-soft)]">
-                        {block.text}
-                      </span>
-                    </span>
-                  ))}
-                </span>
-              </span>
-            </label>
+            <ReviewCard
+              key={section.module_key}
+              title={moduleLabel(section.module_key as ModuleKey)}
+              description={moduleDescription(section.module_key)}
+              checked={Boolean(selectedModules[section.module_key])}
+              onToggle={(checked) =>
+                setSelectedModules((prev) => ({
+                  ...prev,
+                  [section.module_key]: checked,
+                }))
+              }
+              checkboxName="modules"
+              checkboxValue={section.module_key}
+            >
+              {fieldKeys(section.content).map((key) => (
+                <CompareField
+                  key={key}
+                  label={FIELD_LABELS[key] ?? key}
+                  current={formatValue(current?.[key])}
+                  suggested={formatValue(section.content[key])}
+                />
+              ))}
+            </ReviewCard>
           );
         })}
 
         {mapped.seo ? (
-          <label className="mc-ai-review-card">
-            <input
-              type="checkbox"
-              name="apply_seo"
-              checked={applySeo}
-              onChange={(e) => setApplySeo(e.target.checked)}
-              className="mt-1 h-4 w-4 accent-[var(--portal-sage)]"
+          <ReviewCard
+            title="Como aparece no Google (SEO)"
+            description="Título e descrição do resultado de busca."
+            checked={applySeo}
+            onToggle={setApplySeo}
+            checkboxName="apply_seo"
+          >
+            <CompareField
+              label="Título"
+              current={formatValue(review.currentSeo.title)}
+              suggested={formatValue(mapped.seo.title)}
             />
-            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <span className="text-sm font-semibold text-[var(--portal-ink)]">
-                Metadados de SEO (título e descrição)
-              </span>
-              <span className="block rounded-lg border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] px-3 py-2 text-sm text-[var(--portal-ink-soft)]">
-                <strong className="block text-[var(--portal-ink)]">
-                  {mapped.seo.title ?? "—"}
-                </strong>
-                <span className="block mt-0.5 text-[var(--portal-muted)]">
-                  {mapped.seo.description ?? ""}
-                </span>
-              </span>
-            </span>
-          </label>
+            <CompareField
+              label="Descrição"
+              current={formatValue(review.currentSeo.description)}
+              suggested={formatValue(mapped.seo.description)}
+            />
+          </ReviewCard>
         ) : null}
 
         {mapped.professional ? (
-          <label className="mc-ai-review-card">
-            <input
-              type="checkbox"
-              name="apply_professional"
-              checked={applyProfile}
-              onChange={(e) => setApplyProfile(e.target.checked)}
-              className="mt-1 h-4 w-4 accent-[var(--portal-sage)]"
-            />
-            <span className="flex min-w-0 flex-1 flex-col gap-1.5">
-              <span className="flex flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold text-[var(--portal-ink)]">
-                  Sugestões de perfil (bio / especialidade / formação)
-                </span>
-                <span className="beta-pill">Opcional</span>
+          <ReviewCard
+            title="Sugestões de perfil"
+            description="Bio, especialidade e formação. Desmarcado por padrão: CRP, WhatsApp e dados factuais nunca são alterados pela IA."
+            checked={applyProfile}
+            onToggle={setApplyProfile}
+            checkboxName="apply_professional"
+            optional={
+              <span className="beta-pill inline-flex items-center gap-1">
+                <IconLock size={11} />
+                Opcional
               </span>
-              <span className="flex items-center gap-1.5 text-xs text-[var(--portal-muted)]">
-                <IconLock size={13} className="text-[var(--portal-sage)]" />
-                <span>
-                  Desmarcado por padrão. CRP, WhatsApp e dados factuais nunca
-                  são alterados pela IA.
-                </span>
-              </span>
-              {mapped.professional.bio ? (
-                <span className="block rounded-lg border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] px-3 py-2 whitespace-pre-wrap text-sm text-[var(--portal-ink-soft)]">
-                  {mapped.professional.bio.slice(0, 380)}
-                  {mapped.professional.bio.length > 380 ? "…" : ""}
-                </span>
-              ) : null}
-            </span>
-          </label>
+            }
+          >
+            {mapped.professional.bio ? (
+              <CompareField
+                label="Bio"
+                current={formatValue(review.currentBio)}
+                suggested={formatValue(mapped.professional.bio)}
+              />
+            ) : null}
+            {mapped.professional.specialty ? (
+              <CompareField
+                label="Especialidade"
+                current={undefined}
+                suggested={formatValue(mapped.professional.specialty)}
+              />
+            ) : null}
+            {mapped.professional.education?.length ? (
+              <CompareField
+                label="Formação"
+                current={undefined}
+                suggested={formatValue(mapped.professional.education)}
+              />
+            ) : null}
+          </ReviewCard>
         ) : null}
 
         <div className="portal-form-actions mt-2">
-          <Link href={editorHref} className="portal-btn portal-btn-ghost">
-            Voltar ao editor
+          <Link
+            href={editorHref}
+            className={`portal-btn ${applied ? "portal-btn-primary" : "portal-btn-ghost"}`}
+          >
+            {applied ? "Ver no editor" : "Voltar ao editor"}
           </Link>
           <button
             type="submit"
-            className="portal-btn portal-btn-primary"
+            className={`portal-btn ${applied ? "portal-btn-ghost" : "portal-btn-primary"}`}
             disabled={pending || totalSelected === 0}
           >
             <IconCheck size={15} />
             <span>
               {pending
                 ? "Aplicando ao rascunho…"
-                : `Aplicar selecionados (${totalSelected})`}
+                : applied
+                  ? `Aplicar de novo (${totalSelected})`
+                  : `Aplicar selecionados (${totalSelected})`}
             </span>
           </button>
         </div>

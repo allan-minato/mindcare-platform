@@ -82,7 +82,7 @@ export const moduleRegistry: Record<ModuleKey, ModuleDefinition> = {
   ),
   specialties: defineModule(
     "specialties",
-    "Especialidades",
+    "Áreas de atuação",
     specialtiesContentSchema,
     specialtiesSettingsSchema,
   ),
