@@ -5,8 +5,7 @@ import { useActionState, useRef, useState, type ReactNode } from "react";
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
 import { type SeoActionState } from "@/app/(admin)/admin/sites/seo-actions";
 import { IconAlertCircle, IconCheck } from "@/components/portal/icons";
-import { SegmentedTab } from "@/components/portal/segmented-tab";
-import { SegmentedTabs } from "@/components/portal/segmented-tabs";
+import { SegmentedControl, SegmentedTabs } from "@/components/portal/segmented-tabs";
 import { useActionToast } from "@/components/portal/toast";
 import { useUnsavedChanges } from "@/components/portal/use-unsaved-changes";
 import {
@@ -551,14 +550,16 @@ export function SiteSeoForm({
         <div className="seo-preview-block">
           <div className="seo-preview-head">
             <p className="seo-preview-kicker">Prévia no Google</p>
-            <div className="seo-device-toggle">
-              <SegmentedTab active={device === "mobile"} onClick={() => setDevice("mobile")} size="sm">
-                Celular
-              </SegmentedTab>
-              <SegmentedTab active={device === "desktop"} onClick={() => setDevice("desktop")} size="sm">
-                Computador
-              </SegmentedTab>
-            </div>
+            <SegmentedControl
+              label="Aparelho da prévia"
+              size="sm"
+              value={device}
+              onChange={setDevice}
+              options={[
+                { value: "mobile", label: "Celular" },
+                { value: "desktop", label: "Computador" },
+              ]}
+            />
           </div>
           <div className="seo-serp" data-device={device}>
             <p className="seo-serp-url">

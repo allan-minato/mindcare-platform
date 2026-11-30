@@ -87,3 +87,58 @@ export function SegmentedTabs({ tabs, initial, label }: SegmentedTabsProps) {
     </div>
   );
 }
+
+export type SegmentedOption<T extends string> = {
+  value: T;
+  label: string;
+  /** Número ao lado do rótulo (ex.: quantos itens no filtro). */
+  count?: number;
+};
+
+/**
+ * O mesmo controle segmentado das abas, para escolhas simples (filtros,
+ * Celular / Computador). Não troca painéis: só devolve o valor escolhido.
+ */
+export function SegmentedControl<T extends string>({
+  options,
+  value,
+  onChange,
+  label,
+  size = "md",
+}: {
+  options: SegmentedOption<T>[];
+  value: T;
+  onChange: (value: T) => void;
+  label: string;
+  size?: "md" | "sm";
+}) {
+  const index = Math.max(
+    0,
+    options.findIndex((option) => option.value === value),
+  );
+  return (
+    <div
+      className={`mc-segmented mc-segmented-fit${size === "sm" ? " mc-segmented-sm" : ""}`}
+      role="radiogroup"
+      aria-label={label}
+      style={{ "--seg-count": options.length, "--seg-index": index } as CSSProperties}
+    >
+      <span className="mc-segmented-thumb" aria-hidden="true" />
+      {options.map((option) => (
+        <button
+          key={option.value}
+          type="button"
+          role="radio"
+          aria-checked={option.value === value}
+          className="mc-segmented-item"
+          onClick={() => onChange(option.value)}
+        >
+          {option.label}
+          {option.count !== undefined ? (
+            <span className="mc-segmented-count">{option.count}</span>
+          ) : null}
+        </button>
+      ))}
+    </div>
+  );
+}

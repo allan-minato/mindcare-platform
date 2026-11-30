@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { StatusChip } from "@/components/portal";
 import { IconBookOpen, IconChevronRight } from "@/components/portal/icons";
-import { SegmentedTab } from "@/components/portal/segmented-tab";
+import { SegmentedControl } from "@/components/portal/segmented-tabs";
 
 export type BlogListItem = {
   id: string;
@@ -30,17 +30,16 @@ export function BlogPostList({ items }: { items: BlogListItem[] }) {
 
   return (
     <div className="blog-list">
-      <div className="blog-list-filter">
-        <SegmentedTab active={filter === "all"} onClick={() => setFilter("all")} size="sm">
-          Todos ({items.length})
-        </SegmentedTab>
-        <SegmentedTab active={filter === "draft"} onClick={() => setFilter("draft")} size="sm">
-          Rascunhos ({drafts})
-        </SegmentedTab>
-        <SegmentedTab active={filter === "ready"} onClick={() => setFilter("ready")} size="sm">
-          Prontos ({ready})
-        </SegmentedTab>
-      </div>
+      <SegmentedControl
+        label="Filtrar artigos"
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: "all", label: "Todos", count: items.length },
+          { value: "draft", label: "Rascunhos", count: drafts },
+          { value: "ready", label: "Prontos", count: ready },
+        ]}
+      />
 
       {visible.length === 0 ? (
         <p className="mc-empty-note">

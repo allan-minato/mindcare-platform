@@ -8654,3 +8654,27 @@ a.bento-card:hover,
   background: var(--portal-ink);
   color: var(--portal-on-ink);
 }
+
+/* Controle segmentado para filtros e escolhas simples (mesmo visual das abas). */
+.mc-segmented-fit {
+  width: max-content;
+  max-width: 100%;
+}
+.mc-segmented-item[aria-checked="true"] {
+  color: var(--portal-ink);
+}
+.mc-segmented-sm {
+  padding: 2px;
+  border-radius: 10px;
+}
+.mc-segmented-sm .mc-segmented-thumb {
+  top: 2px;
+  bottom: 2px;
+  left: 2px;
+  width: calc((100% - 4px) / var(--seg-count));
+  border-radius: 8px;
+}
+.mc-segmented-sm .mc-segmented-item {
+  padding: 0.3rem 0.65rem;
+  font-size: 0.78rem;
+}
