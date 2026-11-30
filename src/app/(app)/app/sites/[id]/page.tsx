@@ -39,8 +39,6 @@ export default async function PortalSitePage({ params }: PageProps) {
 
   const header = (
     <SiteEditorHeader
-      backHref="/app"
-      backLabel="Início"
       title={site.name}
       meta={
         <>

@@ -50,7 +50,6 @@ export default async function AppNewBlogPostPage({ params }: PageProps) {
             compact
             backHref={`/app/sites/${id}/blog`}
             backLabel="Voltar ao blog"
-            kicker="Blog"
             title="Novo post"
             lead={site.name}
           />

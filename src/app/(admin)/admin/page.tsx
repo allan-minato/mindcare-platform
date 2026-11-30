@@ -98,14 +98,7 @@ export default async function AdminPage() {
     <PortalPage wide>
       <PortalPageHeader
         kicker="Operação MindCare"
-        title={
-          <>
-            Visão geral{" "}
-            <em style={{ fontStyle: "italic", color: "var(--portal-gold)" }}>
-              executiva
-            </em>
-          </>
-        }
+        title="Visão geral"
         lead="Acompanhe profissionais cadastrados, sites em publicação e acesse rapidamente o fluxo editorial."
         actions={
           canWrite ? (

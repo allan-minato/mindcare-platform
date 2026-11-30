@@ -59,8 +59,6 @@ export default async function SiteDetailPage({ params }: PageProps) {
 
   const header = (
     <SiteEditorHeader
-      backHref="/admin/sites"
-      backLabel="Sites"
       title={site.name}
       meta={
         <>

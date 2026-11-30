@@ -13,11 +13,13 @@ import {
 
 import { signOut } from "@/app/login/actions";
 import {
+  IconArrowLeft,
   IconBuilding,
   IconCalendar,
   IconChevronDown,
   IconChevronRight,
   IconClipboard,
+  IconExternalLink,
   IconGlobe,
   IconHome,
   IconKanban,
@@ -35,6 +37,15 @@ import {
   IconX,
   type IconProps,
 } from "@/components/portal/icons";
+import {
+  SiteNavProvider,
+  type SiteNavSummary,
+} from "@/components/portal/site-nav-context";
+import {
+  SITE_AREA_META,
+  resolveSiteArea,
+  siteWorkspaceItems,
+} from "@/components/portal/site-workspace-nav";
 import { Toaster } from "@/components/portal/toast";
 import { BETA_MODULES, type BetaModuleSlug } from "@/lib/roadmap/beta-modules";
 
@@ -195,16 +206,34 @@ export function PortalShell({
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<string[]>([]);
+  const [siteNav, setSiteNav] = useState<SiteNavSummary | null>(null);
+  const siteNavValue = useMemo(
+    () => ({ site: siteNav, setSite: setSiteNav }),
+    [siteNav],
+  );
+  const activeSite =
+    siteNav && pathname.startsWith(`${siteNav.basePath}/sites/${siteNav.id}`)
+      ? siteNav
+      : null;
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
   const cmdInputRef = useRef<HTMLInputElement>(null);
 
   const rootHref = mode === "admin" ? "/admin" : "/app";
-  const breadcrumbs = useMemo(
-    () => buildBreadcrumbs(pathname, mode),
-    [pathname, mode],
-  );
+  const breadcrumbs = useMemo(() => {
+    const crumbs = buildBreadcrumbs(pathname, mode);
+    if (!activeSite) {
+      return crumbs;
+    }
+    // Dentro de um site: "Sites / Nome do site / Área" — sem "Admin" e
+    // com o nome real no lugar de "Editor".
+    return crumbs
+      .filter((_, index) => index > 0)
+      .map((crumb) =>
+        crumb.label === "Editor" ? { ...crumb, label: activeSite.name } : crumb,
+      );
+  }, [pathname, mode, activeSite]);
 
   // Build full command palette list
   const allCommands = useMemo<ShellCommandItem[]>(() => {
@@ -302,6 +331,7 @@ export function PortalShell({
   }
 
   return (
+    <SiteNavProvider value={siteNavValue}>
     <div className="mc-shell">
       <Toaster />
       {drawerOpen ? (
@@ -344,7 +374,14 @@ export function PortalShell({
         </div>
 
         <nav className="mc-sidebar-scroll">
-          {navGroups.map((group) => {
+          {activeSite ? (
+            <SiteSidebarNav
+              site={activeSite}
+              pathname={pathname}
+              onNavigate={() => setDrawerOpen(false)}
+            />
+          ) : null}
+          {activeSite ? null : navGroups.map((group) => {
             const hiddenItems = group.collapsible ? group.items.slice(1) : [];
             const groupOpen =
               !group.collapsible ||
@@ -590,6 +627,79 @@ export function PortalShell({
           </div>
         </div>
       ) : null}
+    </div>
+    </SiteNavProvider>
+  );
+}
+
+/** Menu lateral no contexto de um site: voltar, nome, status e áreas. */
+function SiteSidebarNav({
+  site,
+  pathname,
+  onNavigate,
+}: {
+  site: SiteNavSummary;
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const root = `${site.basePath}/sites/${site.id}`;
+  const activeArea = resolveSiteArea(pathname, root);
+  const items = siteWorkspaceItems(site.id, site.basePath, site.showDomains);
+
+  return (
+    <div className="mc-site-nav">
+      <Link href={site.backHref} className="mc-site-back" onClick={onNavigate}>
+        <IconArrowLeft size={14} />
+        <span>{site.backLabel}</span>
+      </Link>
+
+      <div className="mc-site-card">
+        <span className="mc-site-card-name" title={site.name}>
+          {site.name}
+        </span>
+        <span className="mc-site-card-status" data-live={site.isLive ? "true" : "false"}>
+          <span className="mc-site-card-dot" aria-hidden="true" />
+          {site.isLive ? "No ar" : "Rascunho"}
+        </span>
+      </div>
+
+      <div className="mc-nav-group">
+        <div className="mc-nav-group-label">
+          <span>Site</span>
+        </div>
+        <div className="mc-nav-group-items">
+          {items.map((item) => {
+            const meta = SITE_AREA_META[item.area];
+            const Icon = meta.icon;
+            const active = item.area === activeArea;
+            return (
+              <Link
+                key={item.area}
+                href={item.href}
+                className="mc-nav-item"
+                data-active={active ? "true" : "false"}
+                aria-current={active ? "page" : undefined}
+                onClick={onNavigate}
+              >
+                <Icon size={17} />
+                <span className="mc-nav-item-label">{meta.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mc-nav-group">
+        <a
+          href={`/preview/${site.id}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mc-nav-item"
+        >
+          <IconExternalLink size={17} />
+          <span className="mc-nav-item-label">Ver prévia do site</span>
+        </a>
+      </div>
     </div>
   );
 }

@@ -6,10 +6,14 @@
 .portal-root,
 .admin-root {
   /* Palette — Warm Alabaster + Deep Botanical Sage + Antique Gold */
+  /* Tipografia: Fraunces só na marca; interface inteira em Manrope */
+  --font-portal-heading: var(--font-portal-sans), system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+
   --portal-ink: #161412;
   --portal-ink-soft: #332f2a;
-  --portal-paper: #f6f4ef;
-  --portal-paper-subtle: #efece5;
+  --portal-paper: #f7f6f3;
+  --portal-paper-subtle: #f0eee9;
   --portal-paper-elevated: #ffffff;
   --portal-surface-tint: #fbfaf7;
   --portal-muted: #6e675e;
@@ -51,8 +55,8 @@
   --portal-info-soft: rgba(34, 84, 184, 0.1);
 
   /* Elevation & Geometry */
-  --portal-radius: 14px;
-  --portal-radius-sm: 10px;
+  --portal-radius: 12px;
+  --portal-radius-sm: 9px;
   --portal-radius-xs: 7px;
   --portal-shadow-xs: 0 1px 2px rgba(22, 20, 18, 0.04);
   --portal-shadow: 0 1px 2px rgba(22, 20, 18, 0.04), 0 10px 28px -20px rgba(22, 20, 18, 0.22);
@@ -815,7 +819,7 @@ a.portal-btn-danger:hover {
 
 .portal-title {
   margin: 0.3rem 0 0;
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: clamp(1.75rem, 1.45rem + 1.15vw, 2.35rem);
   font-weight: 500;
   letter-spacing: -0.025em;
@@ -997,7 +1001,7 @@ a.portal-btn-danger:hover {
 
 .portal-section-title {
   margin: 0;
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.24rem;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -1069,7 +1073,7 @@ a.portal-btn-danger:hover {
 }
 
 .mc-kpi-value {
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.95rem;
   font-weight: 500;
   line-height: 1.05;
@@ -1338,7 +1342,7 @@ a.portal-btn-danger:hover {
 
 .portal-hub-title {
   margin: 0;
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.55rem;
   font-weight: 500;
   letter-spacing: -0.025em;
@@ -1401,7 +1405,7 @@ a.portal-btn-danger:hover {
 }
 
 .portal-hub-count strong {
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.02rem;
   font-weight: 600;
 }
@@ -1432,7 +1436,7 @@ a.portal-btn-danger:hover {
 
 .portal-site-name {
   margin: 0;
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.32rem;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -2107,7 +2111,7 @@ a.portal-btn-danger:hover {
 
 .seo-intro-title {
   margin: 0;
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.18rem;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -2335,7 +2339,7 @@ a.portal-btn-danger:hover {
   align-items: center;
   gap: 0.65rem;
   padding: 0 0.25rem;
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.12rem;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -3199,7 +3203,7 @@ a.portal-btn-danger:hover {
 }
 
 .pres-card-title {
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.24rem;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -3316,7 +3320,7 @@ a.portal-btn-danger:hover {
 
 .beta-mock-title {
   margin: 0 0 0.2rem;
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.32rem;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -3345,7 +3349,7 @@ a.portal-btn-danger:hover {
 }
 
 .beta-kpi strong {
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.6rem;
   font-weight: 500;
   line-height: 1.1;
@@ -3954,7 +3958,7 @@ a.portal-btn-danger:hover {
 }
 
 .beta-note-theme {
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.08rem;
   font-weight: 500;
 }
@@ -4373,7 +4377,7 @@ a.portal-btn-danger:hover {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.55rem;
   font-weight: 500;
   letter-spacing: -0.02em;
@@ -4779,7 +4783,7 @@ input.sr-only:focus-visible + .mc-dropzone {
 }
 .pipeline-count {
   color: var(--portal-ink);
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.25rem;
   line-height: 1;
 }
@@ -4887,7 +4891,7 @@ input.sr-only:focus-visible + .mc-dropzone {
 }
 .portal-empty-title {
   color: var(--portal-ink) !important;
-  font-family: var(--font-portal-display), Georgia, serif;
+  font-family: var(--font-portal-heading);
   font-size: 1.08rem !important;
   font-weight: 500;
   letter-spacing: -0.01em;
@@ -5166,5 +5170,185 @@ input.sr-only:focus-visible + .mc-dropzone {
   .theme-preview [class*="-root "],
   .theme-preview [class*="-root "] * {
     transition: none;
+  }
+}
+
+/* ==========================================================================
+   Direção visual "A": moderna e prática, mantendo o tom acolhedor.
+   Títulos em sans (Manrope 600), menos ornamento, botões firmes,
+   navegação de um só nível dentro do site.
+   ========================================================================== */
+
+/* Títulos */
+.portal-title {
+  font-size: clamp(1.55rem, 1.35rem + 0.8vw, 1.95rem);
+  font-weight: 650;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+}
+.portal-title em {
+  font-style: normal;
+  color: inherit;
+}
+.portal-section-title,
+.seo-legend,
+.portal-hub-title,
+.portal-site-name,
+.seo-intro-title,
+.portal-empty-title {
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.portal-section-title {
+  font-size: 1.05rem;
+}
+.site-editor-title {
+  font-size: 1.4rem;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+.mc-kpi-value,
+.pipeline-count {
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.portal-page-header-compact .portal-title {
+  font-size: 1.4rem;
+}
+
+/* Título pequeno acima do título: discreto, sem dourado */
+.portal-kicker {
+  color: var(--portal-subtle);
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+}
+
+/* Botões: firmes, compactos e consistentes */
+.portal-btn,
+.portal-button,
+.portal-btn-ghost,
+a.portal-btn-ghost {
+  min-height: 2.15rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: 8px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  letter-spacing: -0.005em;
+}
+.portal-btn-sm {
+  min-height: 1.85rem;
+  padding: 0.3rem 0.65rem;
+  border-radius: 7px;
+  font-size: 0.78rem;
+}
+.portal-btn-primary,
+a.portal-btn-primary {
+  box-shadow: none;
+}
+.portal-btn-primary:hover:not(:disabled),
+a.portal-btn-primary:hover {
+  box-shadow: none;
+}
+.portal-btn-ghost,
+a.portal-btn-ghost {
+  box-shadow: none;
+}
+.portal-btn-attention,
+a.portal-btn-attention {
+  animation: none;
+  box-shadow: 0 0 0 3px var(--portal-sage-soft);
+}
+
+/* Cards: borda fina, sombra quase imperceptível */
+.portal-card,
+.portal-section-card {
+  box-shadow: var(--portal-shadow-xs);
+}
+
+/* Barra de abas do site: só quando o menu lateral está recolhido */
+@media (min-width: 1024px) {
+  .portal-workspace-bar {
+    display: none;
+  }
+}
+
+/* Menu lateral no contexto do site */
+.mc-site-nav {
+  display: grid;
+  gap: 1rem;
+}
+.mc-site-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  justify-self: start;
+  padding: 0.3rem 0.55rem 0.3rem 0.45rem;
+  border-radius: 7px;
+  color: var(--portal-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background var(--portal-duration-fast) var(--portal-ease),
+    color var(--portal-duration-fast) var(--portal-ease);
+}
+.mc-site-back:hover {
+  background: rgba(22, 20, 18, 0.045);
+  color: var(--portal-ink);
+}
+.mc-site-card {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.75rem 0.8rem;
+  border: 1px solid var(--portal-line);
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-paper-elevated);
+}
+.mc-site-card-name {
+  overflow: hidden;
+  color: var(--portal-ink);
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  line-height: 1.3;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mc-site-card-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  color: var(--portal-muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+}
+.mc-site-card-dot {
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--portal-subtle);
+}
+.mc-site-card-status[data-live="true"] {
+  color: var(--portal-success);
+}
+.mc-site-card-status[data-live="true"] .mc-site-card-dot {
+  background: var(--portal-success);
+  box-shadow: 0 0 0 3px var(--portal-success-soft);
+}
+/* Trilha no topo: no celular mostra só onde você está */
+.mc-breadcrumbs {
+  min-width: 0;
+  overflow: hidden;
+}
+.mc-breadcrumbs-current {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@media (max-width: 640px) {
+  .mc-breadcrumbs > span:not(:last-child) {
+    display: none;
+  }
+  .mc-breadcrumbs > span:last-child svg {
+    display: none;
   }
 }

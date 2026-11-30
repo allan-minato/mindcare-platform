@@ -1,5 +1,8 @@
 import "server-only";
 
+import { connection } from "next/server";
+import { cache } from "react";
+
 import { requireAdmin } from "@/lib/auth/admin";
 import {
   isDomainConfigurationStatus,
@@ -161,6 +164,37 @@ async function loadSiteList(
     ];
   });
 }
+
+export type SiteSummary = {
+  id: string;
+  name: string;
+  slug: string;
+  isLive: boolean;
+};
+
+/** Consulta leve (nome e status) para o menu lateral do site. */
+export const getSiteSummary = cache(
+  async (id: string): Promise<SiteSummary | null> => {
+    // Dado por requisição (sessão do usuário): marca a rota como dinâmica
+    // antes de consultar, como exige o Cache Components.
+    await connection();
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("sites")
+      .select("id, name, slug, live_publication_id")
+      .eq("id", id)
+      .maybeSingle();
+    if (error || !data) {
+      return null;
+    }
+    return {
+      id: data.id as string,
+      name: data.name as string,
+      slug: data.slug as string,
+      isLive: Boolean(data.live_publication_id),
+    };
+  },
+);
 
 export async function getSite(id: string): Promise<SiteDetail | null> {
   const supabase = await createClient();

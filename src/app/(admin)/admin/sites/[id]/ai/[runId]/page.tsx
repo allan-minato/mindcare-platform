@@ -41,7 +41,6 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
           compact
           backHref={`/admin/sites/${id}/ai`}
           backLabel="Voltar"
-          kicker="Inteligência artificial"
           title="Geração falhou"
           lead={run.error?.message ?? "Não foi possível gerar os conteúdos."}
         />
@@ -56,7 +55,6 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
           compact
           backHref={`/admin/sites/${id}/ai`}
           backLabel="Voltar"
-          kicker="Inteligência artificial"
           title="Gerando…"
           lead="Aguarde a conclusão desta execução e atualize a página."
         />
@@ -75,7 +73,6 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
         compact
         backHref={`/admin/sites/${id}/ai`}
         backLabel="Estúdio de IA"
-        kicker="Inteligência artificial · Revisão"
         title="Revisar sugestões geradas"
         lead="Compare cada módulo sugerido pela IA e escolha exatamente o que deseja aplicar ao rascunho. Nada é publicado automaticamente."
       />

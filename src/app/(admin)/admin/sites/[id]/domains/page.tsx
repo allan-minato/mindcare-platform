@@ -46,9 +46,6 @@ export default async function AdminSiteDomainsPage({ params }: PageProps) {
     <PortalPage wide className="seo-page">
       <PortalPageHeader
         compact
-        backHref={`/admin/sites/${id}`}
-        backLabel="Voltar ao editor"
-        kicker="Domínios"
         title="Domínios e URL pública"
         lead={`${site.name} · host da plataforma e domínio do cliente`}
         meta={

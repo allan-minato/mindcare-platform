@@ -45,9 +45,6 @@ export default async function AppSiteBlogPage({ params }: PageProps) {
     <PortalPage>
       <PortalPageHeader
         compact
-        backHref={`/app/sites/${id}`}
-        backLabel="Voltar ao editor"
-        kicker="Blog"
         title="Blog"
         lead={site.name}
         actions={

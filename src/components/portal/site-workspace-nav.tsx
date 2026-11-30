@@ -29,19 +29,34 @@ type SiteWorkspaceNavProps = {
   showDomains?: boolean;
 };
 
-const AREA_META: Record<
+export const SITE_AREA_META: Record<
   SiteWorkspaceArea,
-  { label: string; icon: ComponentType<IconProps> }
+  { label: string; hint: string; icon: ComponentType<IconProps> }
 > = {
-  editor: { label: "Página inicial", icon: IconLayout },
-  visual: { label: "Identidade visual", icon: IconImage },
-  ai: { label: "Criar com IA", icon: IconSparkles },
-  seo: { label: "SEO", icon: IconSearch },
-  blog: { label: "Blog", icon: IconBookOpen },
-  domains: { label: "Domínios", icon: IconGlobe },
+  editor: {
+    label: "Página inicial",
+    hint: "Textos e seções do site",
+    icon: IconLayout,
+  },
+  visual: {
+    label: "Identidade visual",
+    hint: "Cores, fontes e logo",
+    icon: IconImage,
+  },
+  ai: {
+    label: "Criar com IA",
+    hint: "PDFs e propostas de conteúdo",
+    icon: IconSparkles,
+  },
+  seo: { label: "SEO", hint: "Busca e compartilhamento", icon: IconSearch },
+  blog: { label: "Blog", hint: "Artigos do site", icon: IconBookOpen },
+  domains: { label: "Domínios", hint: "Endereço próprio", icon: IconGlobe },
 };
 
-function resolveActive(pathname: string, root: string): SiteWorkspaceArea {
+export function resolveSiteArea(
+  pathname: string,
+  root: string,
+): SiteWorkspaceArea {
   if (pathname.startsWith(`${root}/visual`)) {
     return "visual";
   }
@@ -60,15 +75,12 @@ function resolveActive(pathname: string, root: string): SiteWorkspaceArea {
   return "editor";
 }
 
-export function SiteWorkspaceNav({
-  siteId,
-  basePath,
-  showDomains = basePath === "/admin",
-}: SiteWorkspaceNavProps) {
-  const pathname = usePathname();
+export function siteWorkspaceItems(
+  siteId: string,
+  basePath: "/admin" | "/app",
+  showDomains: boolean,
+): Array<{ area: SiteWorkspaceArea; href: string }> {
   const root = `${basePath}/sites/${siteId}`;
-  const active = resolveActive(pathname, root);
-
   const items: Array<{ area: SiteWorkspaceArea; href: string }> = [
     { area: "editor", href: root },
     { area: "visual", href: `${root}/visual` },
@@ -79,11 +91,27 @@ export function SiteWorkspaceNav({
   if (showDomains) {
     items.push({ area: "domains", href: `${root}/domains` });
   }
+  return items;
+}
+
+/**
+ * Abas horizontais das áreas do site. No desktop o menu lateral já mostra
+ * essas áreas, então esta barra só aparece em telas menores (ver portal.css).
+ */
+export function SiteWorkspaceNav({
+  siteId,
+  basePath,
+  showDomains = basePath === "/admin",
+}: SiteWorkspaceNavProps) {
+  const pathname = usePathname();
+  const root = `${basePath}/sites/${siteId}`;
+  const active = resolveSiteArea(pathname, root);
+  const items = siteWorkspaceItems(siteId, basePath, showDomains);
 
   return (
     <nav className="portal-subnav" aria-label="Áreas do site">
       {items.map((item) => {
-        const meta = AREA_META[item.area];
+        const meta = SITE_AREA_META[item.area];
         const Icon = meta.icon;
         const isActive = item.area === active;
         return (

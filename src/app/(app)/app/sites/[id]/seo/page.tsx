@@ -92,9 +92,6 @@ export default async function AppSiteSeoPage({ params }: PageProps) {
     <PortalPage wide className="seo-page">
       <PortalPageHeader
         compact
-        backHref={`/app/sites/${id}`}
-        backLabel="Voltar ao editor"
-        kicker="SEO"
         title="SEO e descoberta"
         lead={`${site.name} · como o site aparece na busca e ao compartilhar`}
         meta={

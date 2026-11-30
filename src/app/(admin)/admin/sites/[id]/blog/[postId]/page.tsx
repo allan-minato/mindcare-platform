@@ -54,7 +54,6 @@ export default async function AdminEditBlogPostPage({ params }: PageProps) {
             compact
             backHref={`/admin/sites/${id}/blog`}
             backLabel="Voltar ao blog"
-            kicker="Blog"
             title={post.title}
             lead={`${site.name} · /blog/${post.slug}`}
           />

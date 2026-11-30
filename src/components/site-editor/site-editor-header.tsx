@@ -4,8 +4,9 @@ import type { ReactNode } from "react";
 import { IconArrowLeft } from "@/components/portal/icons";
 
 type SiteEditorHeaderProps = {
-  backHref: string;
-  backLabel: string;
+  /** Opcional: dentro do site o menu lateral já tem o voltar. */
+  backHref?: string;
+  backLabel?: string;
   title: string;
   /** Linha de contexto: slug, template, profissional. */
   meta?: ReactNode;
@@ -31,10 +32,12 @@ export function SiteEditorHeader({
 }: SiteEditorHeaderProps) {
   return (
     <header className="site-editor-header">
-      <Link href={backHref} className="site-editor-back">
-        <IconArrowLeft size={14} />
-        <span>{backLabel}</span>
-      </Link>
+      {backHref ? (
+        <Link href={backHref} className="site-editor-back">
+          <IconArrowLeft size={14} />
+          <span>{backLabel ?? "Voltar"}</span>
+        </Link>
+      ) : null}
       <div className="site-editor-heading">
         <h1 className="site-editor-title" title={title}>
           {title}

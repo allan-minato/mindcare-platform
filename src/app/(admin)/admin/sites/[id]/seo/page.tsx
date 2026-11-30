@@ -93,9 +93,6 @@ export default async function AdminSiteSeoPage({ params }: PageProps) {
     <PortalPage wide className="seo-page">
       <PortalPageHeader
         compact
-        backHref={`/admin/sites/${id}`}
-        backLabel="Voltar ao editor"
-        kicker="SEO"
         title="SEO e descoberta"
         lead={`${site.name} · busca, compartilhamento e sinais locais`}
         meta={
@@ -140,9 +137,9 @@ export default async function AdminSiteSeoPage({ params }: PageProps) {
           <strong>Há mudanças ainda não publicadas.</strong>
           <span>
             {" "}
-            Volte ao editor e clique em{" "}
+            Clique em{" "}
             <Link href={`/admin/sites/${id}`} className="underline-offset-4 hover:underline">
-              Republicar agora
+              Republicar
             </Link>{" "}
             para o SEO ir ao ar.
           </span>

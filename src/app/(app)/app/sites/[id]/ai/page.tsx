@@ -69,9 +69,6 @@ export default async function AppSiteAiPage({ params }: PageProps) {
     <PortalPage wide>
       <PortalPageHeader
         compact
-        backHref={`/app/sites/${id}`}
-        backLabel="Voltar ao editor"
-        kicker="Assistente editorial · IA"
         title="Estúdio de conteúdo com IA"
         lead={`${site.name} · Envie os 3 PDFs estratégicos ou melhore um módulo existente. Você revisa tudo antes de aplicar ao rascunho.`}
       />

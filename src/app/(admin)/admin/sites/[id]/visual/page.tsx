@@ -45,9 +45,6 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
     <PortalPage wide className="theme-page">
       <PortalPageHeader
         compact
-        backHref={`/admin/sites/${id}`}
-        backLabel="Voltar ao editor"
-        kicker="Identidade visual"
         title="Cores, fontes e logo"
         lead={`${site.name} · deixe o site com a cara do profissional`}
         meta={
@@ -90,12 +87,12 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
           <strong>Há mudanças ainda não publicadas.</strong>
           <span>
             {" "}
-            Volte ao editor e clique em{" "}
+            Clique em{" "}
             <Link
               href={`/admin/sites/${id}`}
               className="underline-offset-4 hover:underline"
             >
-              Republicar agora
+              Republicar
             </Link>{" "}
             para a identidade visual ir ao ar.
           </span>
