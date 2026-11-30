@@ -56,6 +56,7 @@ export default async function AppEditBlogPostPage({ params }: PageProps) {
         fullPreviewHref={`${previewBasePath}/blog/${post.slug}`}
         header={
           <PortalPageHeader
+            compact
             backHref={`/app/sites/${id}/blog`}
             backLabel="Voltar ao blog"
             kicker="Blog"

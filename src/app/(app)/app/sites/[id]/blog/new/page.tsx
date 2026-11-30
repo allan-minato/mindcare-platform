@@ -47,6 +47,7 @@ export default async function AppNewBlogPostPage({ params }: PageProps) {
         fullPreviewHref={`${previewBasePath}/blog`}
         header={
           <PortalPageHeader
+            compact
             backHref={`/app/sites/${id}/blog`}
             backLabel="Voltar ao blog"
             kicker="Blog"

@@ -8,6 +8,7 @@ import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
 import { Markdown } from "@/lib/markdown";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { suggestPostSlug, type SitePost } from "@/lib/sites/posts";
+import { useActionToast } from "@/components/portal/toast";
 
 type MobileTab = "edit" | "preview";
 
@@ -38,6 +39,7 @@ export function BlogPostForm({
   header,
 }: BlogPostFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
+  useActionToast(pending, state, "Artigo salvo");
   const [mobileTab, setMobileTab] = useState<MobileTab>("edit");
   const [title, setTitle] = useState(post?.title ?? "");
   const [slug, setSlug] = useState(post?.slug ?? "");

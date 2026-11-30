@@ -18,6 +18,7 @@ import type { LiveEditorSection } from "@/components/site-editor/build-live-docu
 import type { SiteDocument } from "@/lib/sites/document";
 import type { SiteSection } from "@/lib/sites/schema";
 import { moduleLabel } from "@/modules/registry";
+import { useActionToast } from "@/components/portal/toast";
 
 type SiteSectionsEditorProps = {
   siteId: string;
@@ -51,6 +52,7 @@ export function SiteSectionsEditor({
 }: SiteSectionsEditorProps) {
   const action = updateSiteSections.bind(null, siteId);
   const [state, formAction, pending] = useActionState(action, initialState);
+  useActionToast(pending, state, "Rascunho salvo");
 
   const mappedInitial = useMemo<LiveEditorSection[]>(
     () =>

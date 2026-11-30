@@ -44,6 +44,7 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
   return (
     <PortalPage wide className="theme-page">
       <PortalPageHeader
+        compact
         backHref={`/admin/sites/${id}`}
         backLabel="Voltar ao editor"
         kicker="Identidade visual"

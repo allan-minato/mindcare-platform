@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 
+import { SitePipelineBoard } from "@/components/portal/site-pipeline-board";
 import {
   PortalCard,
   PortalPage,
@@ -25,8 +26,10 @@ import {
   councilLabel,
   professionalStatusLabel,
 } from "@/lib/professionals/schema";
+import { buildSitePipeline } from "@/lib/sites/pipeline";
 import { listSites } from "@/lib/sites/queries";
 import { templateLabel, type TemplateKey } from "@/lib/templates/registry";
+import { PortalEmptyState } from "@/components/portal/portal-empty-state";
 
 export const instant = false;
 
@@ -70,7 +73,12 @@ export default async function AdminPage() {
   const publishRate =
     sites.length > 0 ? Math.round((liveSites.length / sites.length) * 100) : 0;
 
-  const recentSites = sites.slice(0, 6);
+  const recentSites = sites.slice(0, 4);
+  const pipeline = await buildSitePipeline(sites);
+  const readyToPublish = pipeline.filter(
+    (site) => site.stage === "publish",
+  ).length;
+  const inReview = pipeline.filter((site) => site.stage === "review").length;
   const recentProfessionals = [...professionals]
     .sort((a, b) => Date.parse(b.updated_at) - Date.parse(a.updated_at))
     .slice(0, 5);
@@ -178,22 +186,26 @@ export default async function AdminPage() {
 
         <div className="mc-kpi-card">
           <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Ecossistema BETA</span>
-            <span className="mc-kpi-icon">
-              <IconLayers size={16} />
+            <span className="mc-kpi-label">Prontos para publicar</span>
+            <span className="mc-kpi-icon mc-kpi-icon-sage">
+              <IconSparkles size={16} />
             </span>
           </div>
-          <span className="mc-kpi-value">7</span>
+          <span className="mc-kpi-value">{readyToPublish}</span>
           <span className="mc-kpi-foot">
-            <Link
-              href="/admin/beta"
-              className="font-semibold text-[var(--portal-sage)] underline-offset-4 hover:underline"
-            >
-              Demonstrações navegáveis →
-            </Link>
+            {inReview > 0
+              ? ` com proposta da IA em revisão`
+              : "Conteúdo aplicado, aguardando publicação"}
           </span>
         </div>
       </section>
+
+      <PortalSection
+        title="Acompanhamento dos sites"
+        description="Em que etapa está cada profissional, do envio dos PDFs até o site no ar. Clique para ir direto ao próximo passo."
+      >
+        <SitePipelineBoard sites={pipeline} />
+      </PortalSection>
 
       {/* Main Two-Column Operational Workspace */}
       <div className="mc-dash-grid">
@@ -311,9 +323,22 @@ export default async function AdminPage() {
             }
           >
             {recentProfessionals.length === 0 ? (
-              <p className="portal-hint">
-                Nenhum profissional cadastrado ainda.
-              </p>
+              <PortalEmptyState
+                compact
+                icon={IconUsers}
+                title="Nenhum profissional ainda"
+                description="Cadastre o primeiro profissional para criar o site dele."
+                action={
+                  canWrite ? (
+                    <Link
+                      href="/admin/professionals/new"
+                      className="portal-btn portal-btn-primary portal-btn-sm"
+                    >
+                      Cadastrar profissional
+                    </Link>
+                  ) : null
+                }
+              />
             ) : (
               <div className="portal-list">
                 {recentProfessionals.map((pro) => (

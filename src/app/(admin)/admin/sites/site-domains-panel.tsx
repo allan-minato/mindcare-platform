@@ -19,6 +19,8 @@ import {
   verificationLabel,
   type SiteDomain,
 } from "@/lib/sites/domains";
+import { PortalEmptyState } from "@/components/portal/portal-empty-state";
+import { useActionToast } from "@/components/portal/toast";
 
 type SiteDomainsPanelProps = {
   siteId: string;
@@ -40,6 +42,7 @@ export function SiteDomainsPanel({
 }: SiteDomainsPanelProps) {
   const add = addSiteDomain.bind(null, siteId);
   const [addState, addAction, addPending] = useActionState(add, initialState);
+  useActionToast(addPending, addState, "Domínio adicionado");
 
   const primaryVerified = domains.find(
     (domain) =>
@@ -89,7 +92,12 @@ export function SiteDomainsPanel({
       </div>
 
       {domains.length === 0 ? (
-        <p className="portal-hint">Nenhum domínio personalizado cadastrado.</p>
+        <PortalEmptyState
+          compact
+          icon={IconGlobe}
+          title="Nenhum domínio próprio ainda"
+          description="Enquanto isso, o site funciona no endereço da plataforma. Adicione o domínio do profissional acima."
+        />
       ) : (
         <ul className="grid gap-3">
           {domains.map((domain) => (
@@ -175,6 +183,8 @@ function DomainRow({
     remove,
     initialState,
   );
+  useActionToast(primaryPending, primaryState, "Domínio principal definido");
+  useActionToast(removePending, removeState, "Domínio removido");
 
   const verifiedUrl =
     domain.verification_status === "verified"

@@ -67,6 +67,7 @@ export default async function AdminSiteAiPage({ params }: PageProps) {
   return (
     <PortalPage wide>
       <PortalPageHeader
+        compact
         backHref={`/admin/sites/${id}`}
         backLabel="Voltar ao editor"
         kicker="Assistente editorial · IA"

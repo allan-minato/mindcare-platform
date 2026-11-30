@@ -45,6 +45,7 @@ export default async function AdminSiteDomainsPage({ params }: PageProps) {
   return (
     <PortalPage wide className="seo-page">
       <PortalPageHeader
+        compact
         backHref={`/admin/sites/${id}`}
         backLabel="Voltar ao editor"
         kicker="Domínios"

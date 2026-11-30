@@ -35,6 +35,11 @@ type PortalPageHeaderProps = {
   backLabel?: string;
   /** Ações primárias (ex.: Ver prévia, Novo post). */
   actions?: ReactNode;
+  /**
+   * Telas de trabalho (IA, SEO, blog…): título menor para liberar espaço
+   * vertical. Telas de visão geral mantêm o título editorial grande.
+   */
+  compact?: boolean;
 };
 
 export function PortalPageHeader({
@@ -45,9 +50,12 @@ export function PortalPageHeader({
   backHref,
   backLabel = "Voltar",
   actions,
+  compact = false,
 }: PortalPageHeaderProps) {
   return (
-    <header className="portal-page-header">
+    <header
+      className={`portal-page-header${compact ? " portal-page-header-compact" : ""}`}
+    >
       <div className="portal-page-header-top">
         <div className="portal-page-header-copy">
           {backHref ? (

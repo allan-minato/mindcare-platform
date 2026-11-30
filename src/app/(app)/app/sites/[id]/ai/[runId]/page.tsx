@@ -39,6 +39,7 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
     return (
       <PortalPage>
         <PortalPageHeader
+          compact
           backHref={`/app/sites/${id}/ai`}
           backLabel="Voltar"
           kicker="Inteligência artificial"
@@ -53,6 +54,7 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
     return (
       <PortalPage>
         <PortalPageHeader
+          compact
           backHref={`/app/sites/${id}/ai`}
           backLabel="Voltar"
           kicker="Inteligência artificial"
@@ -71,6 +73,7 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
   return (
     <PortalPage wide>
       <PortalPageHeader
+        compact
         backHref={`/app/sites/${id}/ai`}
         backLabel="Estúdio de IA"
         kicker="Inteligência artificial · Revisão"

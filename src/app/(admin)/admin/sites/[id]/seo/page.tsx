@@ -92,6 +92,7 @@ export default async function AdminSiteSeoPage({ params }: PageProps) {
   return (
     <PortalPage wide className="seo-page">
       <PortalPageHeader
+        compact
         backHref={`/admin/sites/${id}`}
         backLabel="Voltar ao editor"
         kicker="SEO"

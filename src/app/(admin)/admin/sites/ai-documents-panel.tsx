@@ -24,6 +24,7 @@ import {
   type AiDocumentType,
 } from "@/lib/ai-content/constants";
 import type { ActiveDocumentsByType } from "@/lib/ai-content/types";
+import { useActionToast } from "@/components/portal/toast";
 
 const initialState: AiContentActionState = {};
 
@@ -80,6 +81,8 @@ export function AiDocumentsPanel({
     generateAction,
     initialState,
   );
+  useActionToast(uploadPending, uploadState, (s) => (s as { success?: string }).success ?? "PDF enviado");
+  useActionToast(generatePending, generateState, (s) => (s as { success?: string }).success ?? "Proposta gerada");
 
   const readyCount = aiDocumentTypes.filter(
     (type) => documents[type]?.status === "extracted",
@@ -91,11 +94,6 @@ export function AiDocumentsPanel({
       {(uploadState.error || generateState.error) && (
         <p className="portal-error" role="alert">
           {uploadState.error ?? generateState.error}
-        </p>
-      )}
-      {(uploadState.success || generateState.success) && (
-        <p className="portal-success-banner" role="status">
-          {uploadState.success ?? generateState.success}
         </p>
       )}
 

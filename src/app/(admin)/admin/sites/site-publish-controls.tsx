@@ -14,6 +14,7 @@ import {
   IconGlobe,
   IconRefresh,
 } from "@/components/portal/icons";
+import { useActionToast } from "@/components/portal/toast";
 
 type SitePublishControlsProps = {
   siteId: string;
@@ -48,6 +49,8 @@ export function SitePublishControls({
     unpublish,
     initialState,
   );
+  useActionToast(publishPending, publishState, isLive ? "Site republicado" : "Site publicado");
+  useActionToast(unpublishPending, unpublishState, "Site retirado do ar");
 
   const error = publishState.error ?? unpublishState.error;
   const pending = publishPending || unpublishPending;

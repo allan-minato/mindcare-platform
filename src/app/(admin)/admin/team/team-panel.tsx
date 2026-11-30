@@ -11,6 +11,8 @@ import {
 import { StatusChip } from "@/components/portal";
 import { adminRoleLabel, type AdminRole } from "@/lib/auth/roles";
 import { teamRoles, type TeamMember } from "@/lib/team/schema";
+import { IconUsers } from "@/components/portal/icons";
+import { PortalEmptyState } from "@/components/portal/portal-empty-state";
 
 type TeamPanelProps = {
   members: TeamMember[];
@@ -47,7 +49,12 @@ export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
           </div>
         </div>
         {members.length === 0 ? (
-          <p className="portal-hint">Nenhum membro cadastrado.</p>
+          <PortalEmptyState
+            compact
+            icon={IconUsers}
+            title="Nenhum membro na equipe"
+            description="Convide quem ajuda a cadastrar profissionais e publicar sites."
+          />
         ) : (
           <div className="portal-list">
             {members.map((member) => (

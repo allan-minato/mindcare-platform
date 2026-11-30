@@ -19,6 +19,7 @@ import {
 } from "@/lib/sites/theme";
 import type { TemplateKey } from "@/lib/templates/registry";
 import { FONT_PAIR_FAMILIES } from "@/templates/fonts";
+import { useActionToast } from "@/components/portal/toast";
 
 type SiteThemeFormProps = {
   action: (
@@ -45,6 +46,7 @@ export function SiteThemeForm({
   previewHref,
 }: SiteThemeFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
+  useActionToast(pending, state, "Identidade visual salva no rascunho");
   const palettes = THEME_PALETTES[templateKey];
   const initialResolved = resolveSiteTheme(templateKey, initial);
 
@@ -90,12 +92,6 @@ export function SiteThemeForm({
           <p role="alert" className="portal-error">
             {state.error}
           </p>
-        ) : null}
-        {state.saved ? (
-          <div className="seo-banner seo-banner-success" role="status">
-            <strong>Identidade visual salva no rascunho.</strong>
-            <span> Publique o site de novo para ela ir ao ar.</span>
-          </div>
         ) : null}
 
         <input type="hidden" name="palette" value={palette} />
@@ -326,11 +322,6 @@ export function SiteThemeForm({
           >
             {pending ? "Salvando…" : "Salvar identidade visual"}
           </button>
-          {state.saved && !pending ? (
-            <span className="theme-saved-inline" role="status">
-              Salvo no rascunho
-            </span>
-          ) : null}
           {state.error && !pending ? (
             <span className="portal-error">{state.error}</span>
           ) : null}

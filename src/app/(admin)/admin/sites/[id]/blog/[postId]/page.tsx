@@ -51,6 +51,7 @@ export default async function AdminEditBlogPostPage({ params }: PageProps) {
         fullPreviewHref={`${previewBasePath}/blog/${post.slug}`}
         header={
           <PortalPageHeader
+            compact
             backHref={`/admin/sites/${id}/blog`}
             backLabel="Voltar ao blog"
             kicker="Blog"

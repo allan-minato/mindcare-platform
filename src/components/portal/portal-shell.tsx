@@ -35,6 +35,7 @@ import {
   IconX,
   type IconProps,
 } from "@/components/portal/icons";
+import { Toaster } from "@/components/portal/toast";
 import { BETA_MODULES, type BetaModuleSlug } from "@/lib/roadmap/beta-modules";
 
 export type ShellNavItem = {
@@ -302,6 +303,7 @@ export function PortalShell({
 
   return (
     <div className="mc-shell">
+      <Toaster />
       {drawerOpen ? (
         <div
           className="mc-drawer-backdrop"

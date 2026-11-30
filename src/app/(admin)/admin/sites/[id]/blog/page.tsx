@@ -16,6 +16,8 @@ import {
   listSitePosts,
 } from "@/lib/sites/post-queries";
 import { getSite } from "@/lib/sites/queries";
+import { PortalEmptyState } from "@/components/portal/portal-empty-state";
+import { IconBookOpen } from "@/components/portal/icons";
 
 export const instant = false;
 
@@ -42,6 +44,7 @@ export default async function AdminSiteBlogPage({ params }: PageProps) {
   return (
     <PortalPage>
       <PortalPageHeader
+        compact
         backHref={`/admin/sites/${id}`}
         backLabel="Voltar ao editor"
         kicker="Blog"
@@ -83,9 +86,19 @@ export default async function AdminSiteBlogPage({ params }: PageProps) {
         description="Rascunhos e artigos prontos para o snapshot."
       >
         {posts.length === 0 ? (
-          <p className="portal-hint">
-            Nenhum post ainda. Crie o primeiro artigo.
-          </p>
+          <PortalEmptyState
+            icon={IconBookOpen}
+            title="Nenhum artigo ainda"
+            description="Artigos ajudam o site a ser encontrado na busca e mostram como o profissional pensa."
+            action={
+              <Link
+                href={`/admin/sites/${id}/blog/new`}
+                className="portal-btn portal-btn-primary portal-btn-sm"
+              >
+                Escrever o primeiro artigo
+              </Link>
+            }
+          />
         ) : (
           <div className="portal-list">
             {posts.map((post) => (

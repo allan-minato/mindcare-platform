@@ -8,6 +8,7 @@ import {
   type SeoServiceScope,
   type SiteSeoFields,
 } from "@/lib/sites/seo";
+import { useActionToast } from "@/components/portal/toast";
 
 type SiteSeoFormProps = {
   action: (
@@ -37,6 +38,7 @@ export function SiteSeoForm({
   attendanceModes,
 }: SiteSeoFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
+  useActionToast(pending, state, "SEO salvo no rascunho");
   const [title, setTitle] = useState(initial.title ?? "");
   const [description, setDescription] = useState(initial.description ?? "");
   const [ogImage, setOgImage] = useState(initial.og_image_url ?? "");
@@ -61,12 +63,6 @@ export function SiteSeoForm({
             <p role="alert" className="portal-error">
               {state.error}
             </p>
-          ) : null}
-          {state.saved ? (
-            <div className="seo-banner seo-banner-success">
-              <strong>SEO salvo no rascunho.</strong>
-              <span> Publique o site de novo para essas mudanças irem ao ar.</span>
-            </div>
           ) : null}
 
           <fieldset className="seo-fieldset">
