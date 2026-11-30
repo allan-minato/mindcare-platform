@@ -9,6 +9,7 @@ import {
 } from "@/lib/ai-content/constants";
 import {
   canonicalContentPackageSchema,
+  fitPackageSeo,
   type CanonicalContentPackage,
   type GenerationScope,
 } from "@/lib/ai-content/canonical-schema";
@@ -27,7 +28,23 @@ Regras absolutas:
 7. Em professional_suggestions (bio, specialty, education) apenas SUGIRA com base nos docs; nunca invente registro profissional.
 8. Preencha provenance como lista de objetos { path, source_document_types, evidence_quotes } para os campos principais.
 9. schema_version deve ser 1 e locale "pt-BR". Use null (não omita) para strings ausentes e [] para listas vazias.
-10. Responda apenas com JSON válido no schema solicitado.`;
+10. Responda apenas com JSON válido no schema solicitado.
+
+Ética profissional (Conselhos de Psicologia e de Medicina) — tem prioridade sobre qualquer escolha de estilo:
+11. Não use "especialista", "especializado(a)" nem "especialização em" para descrever o profissional, salvo quando os documentos citarem explicitamente um título de especialista registrado no conselho. Pós-graduação não é título de especialista. Prefira "atua com", "atende", "trabalha principalmente com", "áreas de atuação".
+12. Diferencie prática atual de estudo ou interesse. Abordagens, formações ou temas descritos como "estudo", "interesse", "direção de aprofundamento" ou planos futuros não podem aparecer como algo que o profissional já aplica ou domina. Expressões como "tenho interesse em", "quero ampliar", "pretendo", "nos próximos anos" ou "gostaria de" indicam intenção: esses temas não viram serviço oferecido, demanda atendida nem badge.
+13. Nunca prometa cura, resultado garantido, mudança rápida ou eficácia; não compare o profissional com outros nem afirme superioridade; não use sensacionalismo, urgência artificial, depoimentos ou chamadas comerciais agressivas.
+
+Fidelidade à marca do profissional:
+14. Os documentos costumam trazer regras de marca: o que a comunicação não deve prometer, "antissinais", posicionamentos a evitar, limites de provocação e limites de exposição pessoal. Trate essas regras como obrigatórias em todo o texto e registre em voice.words_to_avoid os termos e enquadramentos vetados que encontrar.
+15. Nunca mencione cônjuge, filhos, outros familiares ou detalhes íntimos, mesmo que apareçam nos documentos. Dados biográficos que o documento diz serem secundários ficam fora das seções de destaque (hero, sobre, diferenciais).
+16. Siga o território central de posicionamento definido nos documentos. Temas que o documento diz que não devem dominar não podem liderar o hero, a lista de demandas nem o SEO. Ordene specialties_items pelo território central; demandas que o documento não destaca publicamente podem ser omitidas.
+17. Diferenciação: use os conceitos, analogias, perguntas e expressões característicos do profissional (por exemplo, um conceito próprio que o documento chama de característico), sempre explicados em linguagem simples e nunca como bordão solto. Distribua-os nos pontos de maior visibilidade: hero, sobre, abordagem e FAQ. Quando os documentos apontarem um conceito como característico, recorrente ou central da marca, ele deve aparecer explicado no hero (headline ou support) e na seção sobre, além de onde mais couber.
+18. O headline do hero precisa ser específico deste profissional: parta do conceito característico, da frase-norte ou do conflito central do paciente ideal descritos nos documentos. Evite fórmulas genéricas como "construindo equilíbrio", "cuidando da sua saúde mental", "bem-estar emocional" ou "um espaço seguro para você". Teste final: se o headline pudesse estar no site de qualquer outro psicólogo ou psiquiatra, reescreva.
+19. Aplique os modos de voz definidos nos documentos. Se a voz incluir um modo provocativo ou reflexivo, inclua perguntas que convidem à reflexão (no hero, na seção de público ou no FAQ), respeitando o limite de provocação do documento: reflexão, nunca culpa ou constrangimento.
+20. Use a linguagem interna do paciente ideal (frases que ele pensa ou diz) para que o leitor se reconheça, sobretudo em audience_section e no FAQ.
+21. recognition_items são os diferenciais da forma de trabalhar, não uma lista de certificados; a formação vai em education_items e no sobre.
+22. seo.title com até 60 caracteres e seo.description com até 155 caracteres, sempre frases completas (nunca termine cortado no meio).`;
 
 export type GeneratePackageInput = {
   action: AiGenerationAction;
@@ -175,7 +192,7 @@ export async function generateCanonicalPackage(
       };
     }
 
-    return { ok: true, package: validated.data, model };
+    return { ok: true, package: fitPackageSeo(validated.data), model };
   } catch (error) {
     const message =
       error instanceof Error ? error.message : "Erro desconhecido na OpenAI.";

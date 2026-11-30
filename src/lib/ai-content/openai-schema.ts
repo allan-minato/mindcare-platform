@@ -263,8 +263,10 @@ export const canonicalContentJsonSchema = {
           additionalProperties: false,
           required: ["title", "description"],
           properties: {
-            title: { type: ["string", "null"], maxLength: 70 },
-            description: { type: ["string", "null"], maxLength: 160 },
+            // Folga acima do limite final: um maxLength estrito faz o modelo
+            // cortar o texto no meio. fitSeoText ajusta depois da validação.
+            title: { type: ["string", "null"], maxLength: 120 },
+            description: { type: ["string", "null"], maxLength: 300 },
           },
         },
         professional_suggestions: {

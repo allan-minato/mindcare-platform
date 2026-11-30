@@ -93,8 +93,8 @@ export const canonicalContentPackageSchema = z.object({
       )
       .max(12),
     seo: z.object({
-      title: nullableString(70),
-      description: nullableString(160),
+      title: nullableString(120),
+      description: nullableString(300),
     }),
     professional_suggestions: z.object({
       bio: nullableString(10000),
@@ -139,6 +139,73 @@ export function emptyStringsToNull(
   if (value == null) return null;
   const trimmed = value.trim();
   return trimmed.length > 0 ? trimmed : null;
+}
+
+export const SEO_TITLE_MAX = 70;
+export const SEO_DESCRIPTION_MAX = 160;
+
+/**
+ * Encaixa um texto de SEO no limite sem deixá-lo cortado no meio:
+ * prefere terminar na última frase completa; senão, na última palavra
+ * inteira, sem pontuação ou conectivo pendurado no fim.
+ */
+const DANGLING_WORD =
+  /^(a|o|as|os|e|ou|de|da|do|das|dos|em|na|no|para|por|com|sem|que|um|uma)$/i;
+
+function trimAtWord(text: string, max: number): string {
+  const words = text.slice(0, max + 1).split(" ");
+  if (text.length > max) {
+    words.pop();
+  }
+  while (words.length > 1 && DANGLING_WORD.test(words[words.length - 1] ?? "")) {
+    words.pop();
+  }
+  return words.join(" ").replace(/[\s,;:—–-]+$/, "");
+}
+
+export function fitSeoText(value: string | null, max: number): string | null {
+  const text = emptyStringsToNull(value);
+  if (text === null || text.length <= max) {
+    return text;
+  }
+
+  // Títulos no formato "Tema | Nome": preserva o último trecho (em geral o nome).
+  const segments = text.split(" | ");
+  const last = segments[segments.length - 1] ?? "";
+  if (segments.length > 1 && last.length < max / 2) {
+    const head = trimAtWord(segments.slice(0, -1).join(" | "), max - last.length - 3);
+    if (head.length > 0) {
+      return `${head} | ${last}`;
+    }
+  }
+
+  const slice = text.slice(0, max);
+  const sentenceEnd = Math.max(
+    slice.lastIndexOf(". "),
+    slice.lastIndexOf("! "),
+    slice.lastIndexOf("? "),
+  );
+  if (sentenceEnd >= max * 0.6) {
+    return slice.slice(0, sentenceEnd + 1);
+  }
+
+  return `${trimAtWord(text, max - 1)}…`;
+}
+
+export function fitPackageSeo(
+  packageData: CanonicalContentPackage,
+): CanonicalContentPackage {
+  const { seo } = packageData.site_copy;
+  return {
+    ...packageData,
+    site_copy: {
+      ...packageData.site_copy,
+      seo: {
+        title: fitSeoText(seo.title, SEO_TITLE_MAX),
+        description: fitSeoText(seo.description, SEO_DESCRIPTION_MAX),
+      },
+    },
+  };
 }
 
 export const generationScopeSchema = z.discriminatedUnion("level", [
