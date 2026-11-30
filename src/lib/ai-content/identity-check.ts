@@ -232,3 +232,20 @@ export function sensitiveCopyWarnings(pkg: CanonicalContentPackage): string[] {
   }
   return warnings.slice(0, 8);
 }
+
+/**
+ * O mesmo verificador de ética aplicado a um texto livre (ex.: artigo do
+ * blog). Devolve o motivo e o trecho, para o profissional revisar.
+ */
+export function sensitivePhrases(
+  text: string,
+): Array<{ reason: string; excerpt: string }> {
+  const found: Array<{ reason: string; excerpt: string }> = [];
+  for (const { pattern, reason } of SENSITIVE_PATTERNS) {
+    const match = pattern.exec(text);
+    if (match) {
+      found.push({ reason, excerpt: excerpt(text, match.index, match[0].length) });
+    }
+  }
+  return found;
+}

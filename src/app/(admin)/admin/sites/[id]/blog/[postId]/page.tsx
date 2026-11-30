@@ -10,6 +10,7 @@ import { PortalPageHeader } from "@/components/portal";
 import { requireAdminProfile } from "@/lib/auth/admin";
 import { getSitePost } from "@/lib/sites/post-queries";
 import { getPreviewDocument } from "@/lib/sites/preview";
+import { publicSiteUrl } from "@/lib/sites/host";
 import { getSite } from "@/lib/sites/queries";
 
 export const instant = false;
@@ -38,6 +39,13 @@ export default async function AdminEditBlogPostPage({ params }: PageProps) {
   const action = updateSitePost.bind(null, id, postId, "admin");
   const remove = deleteSitePost.bind(null, id, postId, "admin");
   const previewBasePath = `/preview/${id}`;
+  const primaryDomain = site.domains.find(
+    (domain) => domain.is_primary && domain.verification_status === "verified",
+  );
+  const blogUrlPrefix = `${(
+    primaryDomain?.domain ??
+    publicSiteUrl(site.slug).replace(/^https?:\/\//, "").replace(/\/$/, "")
+  )}/blog/`;
 
   return (
     <main className="flex min-h-0 w-full flex-1 flex-col">
@@ -48,6 +56,8 @@ export default async function AdminEditBlogPostPage({ params }: PageProps) {
         cancelHref={`/admin/sites/${id}/blog`}
         previewDocument={previewDocument}
         previewBasePath={previewBasePath}
+        blogUrlPrefix={blogUrlPrefix}
+        siteId={site.id}
         fullPreviewHref={`${previewBasePath}/blog/${post.slug}`}
         header={
           <PortalPageHeader

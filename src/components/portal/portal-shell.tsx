@@ -164,8 +164,8 @@ function buildBreadcrumbs(
               ? { label: "Blog", href: `${siteRoot}/blog` }
               : { label: "Blog" },
           );
-          if (segments[4] === "new") crumbs.push({ label: "Novo post" });
-          else if (segments[4]) crumbs.push({ label: "Editar post" });
+          if (segments[4] === "new") crumbs.push({ label: "Novo artigo" });
+          else if (segments[4]) crumbs.push({ label: "Editar artigo" });
         } else if (sub === "domains") {
           crumbs.push({ label: "Domínios" });
         }
