@@ -178,24 +178,43 @@ export function AiDocumentsPanel({
       {readyToGenerate ? generateBlock : null}
 
       {readyToGenerate ? (
-        <div className="ai-docs-compact">
-          <div className="ai-docs-compact-list">
-            {aiDocumentTypes.map((type) => (
-              <span key={type} className="ai-docs-compact-item" title={documents[type]?.original_filename ?? undefined}>
-                <IconCheckCircle size={14} />
-                <span className="ai-docs-compact-name">{AI_DOCUMENT_TYPE_LABELS[type]}</span>
+        <div className="grid gap-2">
+          <span className="mc-group-title">Documentos da mentoria</span>
+          <div className="mc-group">
+            {aiDocumentTypes.map((type, index) => {
+              const document = documents[type];
+              return (
+                <div key={type} className="mc-row">
+                  <span className="mc-row-badge" aria-hidden="true">
+                    {index + 1}
+                  </span>
+                  <div className="mc-row-text">
+                    <span className="mc-row-title">{AI_DOCUMENT_TYPE_LABELS[type]}</span>
+                    <span className="mc-row-sub">
+                      {document?.original_filename ?? "Documento enviado"}
+                      {document?.extracted_char_count
+                        ? ` · ${Math.round(document.extracted_char_count / 1000)} mil caracteres`
+                        : ""}
+                    </span>
+                  </div>
+                  <IconCheckCircle size={17} className="mc-row-check" />
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              className="mc-row mc-row-link mc-row-action"
+              onClick={() => setManaging((value) => !value)}
+              aria-expanded={managing}
+              disabled={generatePending}
+            >
+              <span className="mc-row-text">
+                <span className="mc-row-title">
+                  {managing ? "Fechar documentos" : "Trocar ou remover documentos"}
+                </span>
               </span>
-            ))}
+            </button>
           </div>
-          <button
-            type="button"
-            className="portal-btn portal-btn-ghost portal-btn-sm"
-            onClick={() => setManaging((value) => !value)}
-            aria-expanded={managing}
-            disabled={generatePending}
-          >
-            {managing ? "Fechar documentos" : "Gerenciar documentos"}
-          </button>
         </div>
       ) : (
         <div className="mc-ai-hero-strip">

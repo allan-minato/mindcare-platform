@@ -7018,3 +7018,989 @@ a.bento-check-row:hover {
 .mc-section-ai:hover {
   background: var(--portal-sage-soft);
 }
+
+/* ==========================================================================
+   Estilo "iPhone" com a paleta do portal: card de próximo passo, controle
+   segmentado, listas agrupadas e movimento suave. Piloto no Criar com IA.
+   ========================================================================== */
+@keyframes mc-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes mc-fill {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+.mc-card-rise {
+  animation: mc-rise 0.5s var(--portal-ease) both;
+}
+.mc-rise-children > * {
+  animation: mc-rise 0.45s var(--portal-ease) both;
+}
+.mc-rise-children > *:nth-child(2) {
+  animation-delay: 60ms;
+}
+.mc-rise-children > *:nth-child(3) {
+  animation-delay: 120ms;
+}
+.mc-rise-children > *:nth-child(n + 4) {
+  animation-delay: 180ms;
+}
+.mc-press {
+  transition: transform var(--portal-duration-fast) var(--portal-ease),
+    box-shadow var(--portal-duration) var(--portal-ease);
+}
+.mc-press:active {
+  transform: scale(0.97);
+}
+
+.ai-studio {
+  display: grid;
+  gap: 1.4rem;
+}
+
+/* Card de próximo passo */
+.ai-next {
+  display: grid;
+  gap: 1.15rem;
+  padding: 1.3rem 1.4rem 1.15rem;
+  border-radius: 20px;
+  background: var(--portal-paper-elevated);
+  box-shadow: var(--portal-shadow);
+  border: 1px solid var(--portal-line);
+}
+.ai-next-top {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.ai-next-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  flex-shrink: 0;
+  border-radius: 14px;
+  background: var(--portal-sage);
+  color: var(--portal-on-ink);
+  box-shadow: 0 8px 18px -8px rgba(31, 87, 66, 0.55);
+}
+.ai-next-text {
+  flex: 1;
+  min-width: 14rem;
+  display: grid;
+  gap: 0.15rem;
+}
+.ai-next-eyebrow {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--portal-sage);
+}
+.ai-next-title {
+  margin: 0;
+  font-size: 1.28rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--portal-ink);
+}
+.ai-next-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--portal-muted);
+}
+.ai-next-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+}
+.ai-next-link {
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--portal-sage);
+  text-decoration: none;
+}
+.ai-next-link:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ai-progress-steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ai-progress-steps li {
+  display: grid;
+  gap: 0.4rem;
+}
+.ai-progress-bar {
+  display: block;
+  height: 5px;
+  border-radius: 999px;
+  background: rgba(22, 20, 18, 0.09);
+  overflow: hidden;
+}
+.ai-progress-bar > span {
+  display: block;
+  height: 100%;
+  width: 0;
+  border-radius: inherit;
+  background: var(--portal-sage);
+  transform-origin: left center;
+}
+.ai-progress-steps li[data-state="done"] .ai-progress-bar > span {
+  width: 100%;
+  animation: mc-fill 0.7s var(--portal-ease) both;
+  animation-delay: var(--step-delay, 0ms);
+}
+.ai-progress-steps li[data-state="current"] .ai-progress-bar > span {
+  width: 45%;
+  animation: mc-fill 0.7s var(--portal-ease) both;
+  animation-delay: var(--step-delay, 0ms);
+}
+.ai-progress-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: var(--portal-subtle);
+}
+.ai-progress-steps li[data-state="done"] .ai-progress-label {
+  color: var(--portal-ink-soft);
+}
+.ai-progress-steps li[data-state="done"] .ai-progress-label svg {
+  color: var(--portal-sage);
+}
+.ai-progress-steps li[data-state="current"] .ai-progress-label {
+  color: var(--portal-ink);
+  font-weight: 700;
+}
+@media (max-width: 640px) {
+  .ai-progress-steps {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Controle segmentado */
+.mc-segtabs {
+  display: grid;
+  gap: 1.1rem;
+}
+.mc-segmented {
+  --seg-count: 4;
+  --seg-index: 0;
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--seg-count), minmax(0, 1fr));
+  width: min(100%, 34rem);
+  padding: 3px;
+  border-radius: 12px;
+  background: rgba(22, 20, 18, 0.06);
+}
+.mc-segmented-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--seg-count));
+  border-radius: 9px;
+  background: var(--portal-paper-elevated);
+  box-shadow: 0 1px 2px rgba(22, 20, 18, 0.08), 0 3px 10px -4px rgba(22, 20, 18, 0.18);
+  transform: translateX(calc(100% * var(--seg-index)));
+  transition: transform 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mc-segmented-item {
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 0.5rem 0.6rem;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--portal-muted);
+  cursor: pointer;
+  border-radius: 9px;
+  transition: color var(--portal-duration) var(--portal-ease);
+}
+.mc-segmented-item[aria-selected="true"] {
+  color: var(--portal-ink);
+}
+.mc-segmented-item:focus-visible {
+  outline: 2px solid var(--portal-sage);
+  outline-offset: 1px;
+}
+.mc-segmented-count {
+  min-width: 1.15rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  background: rgba(22, 20, 18, 0.08);
+  font-size: 0.7rem;
+  line-height: 1.15rem;
+  color: var(--portal-ink-soft);
+}
+.mc-segtabs-panel {
+  display: grid;
+  gap: 1rem;
+}
+.mc-segtabs-panel[hidden] {
+  display: none;
+}
+
+/* Listas agrupadas */
+.mc-group-title {
+  padding: 0 0.3rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--portal-subtle);
+}
+.mc-group {
+  display: grid;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--portal-paper-elevated);
+  border: 1px solid var(--portal-line);
+  box-shadow: var(--portal-shadow-xs);
+}
+.mc-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  min-height: 3.3rem;
+  padding: 0.7rem 1rem;
+  color: var(--portal-ink);
+  text-decoration: none;
+  background: transparent;
+  border: 0;
+  font: inherit;
+  text-align: left;
+  width: 100%;
+}
+.mc-row + .mc-row::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 1rem;
+  height: 1px;
+  background: var(--portal-line);
+}
+.mc-row-link {
+  cursor: pointer;
+  transition: background var(--portal-duration-fast) var(--portal-ease);
+}
+.mc-row-link:hover {
+  background: var(--portal-surface-tint);
+}
+.mc-row-link:active {
+  background: var(--portal-paper-subtle);
+}
+.mc-row-text {
+  display: grid;
+  gap: 0.1rem;
+  flex: 1;
+  min-width: 0;
+}
+.mc-row-title {
+  font-size: 0.92rem;
+  font-weight: 600;
+}
+.mc-row-sub {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-size: 0.8rem;
+  color: var(--portal-muted);
+}
+.mc-row-badge {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  flex-shrink: 0;
+  border-radius: 9px;
+  background: var(--portal-sage-soft);
+  color: var(--portal-sage);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+.mc-row-check {
+  color: var(--portal-sage);
+  flex-shrink: 0;
+}
+.mc-row-chevron {
+  color: var(--portal-subtle);
+  flex-shrink: 0;
+  transition: transform var(--portal-duration) var(--portal-ease);
+}
+.mc-row-link:hover .mc-row-chevron {
+  transform: translateX(2px);
+}
+.mc-row-action .mc-row-title {
+  color: var(--portal-sage);
+}
+.mc-empty-note {
+  margin: 0;
+  padding: 1.4rem 1.2rem;
+  border-radius: 16px;
+  border: 1px dashed var(--portal-line-strong);
+  font-size: 0.86rem;
+  color: var(--portal-muted);
+  text-align: center;
+}
+
+/* Cantos maiores nos blocos do estúdio */
+.ai-generate,
+.ai-brand-item,
+.ai-improve-current {
+  border-radius: 16px;
+}
+.ai-generate {
+  transition: box-shadow var(--portal-duration) var(--portal-ease);
+}
+.ai-generate:hover {
+  box-shadow: var(--portal-shadow-md);
+}
+
+/* Revisão: chave maior e barra de aplicar fixa */
+.ai-review-card {
+  border-radius: 16px;
+  transition: box-shadow var(--portal-duration) var(--portal-ease);
+}
+.ai-review-card:hover {
+  box-shadow: var(--portal-shadow);
+}
+.ai-review-card .mc-switch-track {
+  width: 46px;
+  height: 28px;
+}
+.ai-review-card .mc-switch-track::after {
+  top: 2px;
+  left: 2px;
+  width: 24px;
+  height: 24px;
+}
+.ai-review-card .mc-switch input:checked + .mc-switch-track::after {
+  transform: translateX(18px);
+}
+.ai-review-card .mc-switch input:focus-visible + .mc-switch-track {
+  outline: 2px solid var(--portal-sage);
+  outline-offset: 2px;
+}
+.ai-review-applybar {
+  position: sticky;
+  bottom: 1rem;
+  z-index: 15;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-top: 0.5rem;
+  padding: 0.75rem 0.85rem 0.75rem 1.1rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: saturate(180%) blur(18px);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border: 1px solid var(--portal-line);
+  box-shadow: var(--portal-shadow-md);
+}
+.ai-review-applybar-count {
+  font-size: 0.88rem;
+  color: var(--portal-muted);
+}
+.ai-review-applybar-count strong {
+  color: var(--portal-ink);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-card-rise,
+  .mc-rise-children > *,
+  .ai-progress-steps li .ai-progress-bar > span {
+    animation: none;
+  }
+  .mc-segmented-thumb,
+  .mc-press,
+  .mc-row-chevron {
+    transition: none;
+  }
+}
+
+/* Piloto iPhone, ajuste 2: cards em branco quente (menos contraste com o
+   fundo papel), card único de "pontos para conferir" e mais movimento. */
+.portal-root,
+.admin-root {
+  --mc-card: #fdfcf9;
+  --mc-card-line: rgba(22, 20, 18, 0.06);
+  --mc-card-shadow: 0 1px 2px rgba(22, 20, 18, 0.03),
+    0 14px 32px -26px rgba(22, 20, 18, 0.2);
+  --mc-card-shadow-hover: 0 2px 6px rgba(22, 20, 18, 0.04),
+    0 20px 40px -26px rgba(22, 20, 18, 0.26);
+  --mc-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.ai-next,
+.mc-group,
+.ai-brand-item,
+.ai-review-card,
+.ai-checks,
+.ai-review-controls {
+  background: var(--mc-card);
+  border-color: var(--mc-card-line);
+  box-shadow: var(--mc-card-shadow);
+}
+.ai-generate {
+  background: linear-gradient(135deg, var(--portal-sage-soft), transparent 70%),
+    var(--mc-card);
+  border-color: var(--mc-card-line);
+}
+.mc-segmented-thumb {
+  background: #fffefb;
+}
+.mc-row + .mc-row::before {
+  background: var(--mc-card-line);
+}
+.mc-row-link:hover {
+  background: rgba(22, 20, 18, 0.025);
+}
+.ai-review-applybar {
+  background: rgba(253, 252, 249, 0.84);
+  border-color: var(--mc-card-line);
+}
+
+/* Elevação suave ao passar o mouse */
+.ai-next,
+.ai-brand-item,
+.ai-review-card {
+  transition: transform var(--portal-duration) var(--portal-ease),
+    box-shadow var(--portal-duration) var(--portal-ease);
+}
+.ai-next:hover,
+.ai-brand-item:hover,
+.ai-review-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--mc-card-shadow-hover);
+}
+
+/* Ícone do próximo passo "respira" */
+@keyframes mc-breathe {
+  0%,
+  100% {
+    box-shadow: 0 8px 18px -8px rgba(31, 87, 66, 0.55), 0 0 0 0 rgba(31, 87, 66, 0.22);
+  }
+  50% {
+    box-shadow: 0 8px 18px -8px rgba(31, 87, 66, 0.55), 0 0 0 7px rgba(31, 87, 66, 0);
+  }
+}
+.ai-next-icon {
+  animation: mc-breathe 2.8s ease-in-out infinite;
+}
+
+/* Brilho correndo na etapa atual */
+@keyframes mc-shimmer {
+  from {
+    background-position: -120% 0;
+  }
+  to {
+    background-position: 220% 0;
+  }
+}
+.ai-progress-steps li[data-state="current"] .ai-progress-bar > span {
+  background: linear-gradient(
+      90deg,
+      var(--portal-sage) 0%,
+      #4f8a70 45%,
+      var(--portal-sage) 90%
+    )
+    0 0 / 60% 100% no-repeat,
+    var(--portal-sage);
+  animation: mc-fill 0.7s var(--portal-ease) both,
+    mc-shimmer 2.4s ease-in-out 0.9s infinite;
+}
+
+/* Números que mudam dão um pulinho */
+@keyframes mc-pop {
+  0% {
+    transform: scale(0.8);
+    opacity: 0.4;
+  }
+  60% {
+    transform: scale(1.12);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+.mc-pop {
+  display: inline-block;
+  animation: mc-pop 0.32s var(--mc-spring) both;
+}
+
+/* Chaves com efeito de mola */
+.mc-switch-track::after {
+  transition: transform 0.32s var(--mc-spring);
+}
+.mc-switch:active .mc-switch-track::after {
+  width: 28px;
+}
+
+/* Revisão: cards entram em sequência e a barra sobe */
+.ai-review-card:nth-of-type(2) {
+  animation-delay: 50ms;
+}
+.ai-review-card:nth-of-type(3) {
+  animation-delay: 100ms;
+}
+.ai-review-card:nth-of-type(4) {
+  animation-delay: 150ms;
+}
+.ai-review-card:nth-of-type(n + 5) {
+  animation-delay: 200ms;
+}
+@keyframes mc-slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ai-review-applybar {
+  animation: mc-slide-up 0.5s var(--portal-ease) 0.2s both;
+}
+
+.ai-review-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--mc-card-line);
+  border-radius: 16px;
+}
+
+/* Card único de pontos para conferir */
+.ai-checks {
+  border: 1px solid var(--mc-card-line);
+  border-radius: 16px;
+  overflow: hidden;
+}
+.ai-checks > summary,
+.ai-checks-ok {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+}
+.ai-checks > summary {
+  cursor: pointer;
+  list-style: none;
+}
+.ai-checks > summary::-webkit-details-marker {
+  display: none;
+}
+.ai-checks-icon {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  background: var(--portal-warn-soft);
+  color: var(--portal-warn);
+}
+.ai-checks[data-tone="danger"] .ai-checks-icon {
+  background: var(--portal-danger-soft);
+  color: var(--portal-danger);
+}
+.ai-checks-ok .ai-checks-icon {
+  background: var(--portal-sage-soft);
+  color: var(--portal-sage);
+}
+.ai-checks-ok strong {
+  font-size: 0.92rem;
+}
+.ai-checks-ok p {
+  margin: 0.1rem 0 0;
+  font-size: 0.82rem;
+  color: var(--portal-muted);
+}
+.ai-checks-head {
+  display: grid;
+  gap: 0.35rem;
+  flex: 1;
+  min-width: 0;
+}
+.ai-checks-head strong {
+  font-size: 0.95rem;
+  color: var(--portal-ink);
+}
+.ai-checks-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.ai-checks-tag {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--portal-warn-soft);
+  color: var(--portal-warn);
+}
+.ai-checks-tag[data-tone="danger"] {
+  background: var(--portal-danger-soft);
+  color: var(--portal-danger);
+}
+.ai-checks-tag[data-tone="info"] {
+  background: rgba(22, 20, 18, 0.06);
+  color: var(--portal-muted);
+}
+.ai-checks-chevron {
+  color: var(--portal-subtle);
+  transition: transform 0.3s var(--portal-ease);
+}
+.ai-checks[open] .ai-checks-chevron {
+  transform: rotate(180deg);
+}
+.ai-checks-body {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0 1rem 1rem;
+}
+.ai-checks[open] .ai-checks-body {
+  animation: mc-rise 0.35s var(--portal-ease) both;
+}
+.ai-checks-group {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.7rem 0.85rem;
+  border-radius: 12px;
+  background: rgba(22, 20, 18, 0.025);
+  border-left: 3px solid var(--portal-warn);
+}
+.ai-checks-group[data-tone="danger"] {
+  border-left-color: var(--portal-danger);
+  background: var(--portal-danger-soft);
+}
+.ai-checks-group[data-tone="info"] {
+  border-left-color: var(--portal-line-strong);
+}
+.ai-checks-group-title {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--portal-ink);
+}
+.ai-checks-group ul {
+  margin: 0;
+  padding-left: 1.1rem;
+  display: grid;
+  gap: 0.25rem;
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: var(--portal-ink-soft);
+}
+.ai-checks-hint {
+  font-size: 0.76rem;
+  color: var(--portal-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ai-next-icon,
+  .ai-progress-steps li[data-state="current"] .ai-progress-bar > span,
+  .mc-pop,
+  .ai-review-applybar,
+  .ai-checks[open] .ai-checks-body {
+    animation: none;
+  }
+  .ai-next,
+  .ai-brand-item,
+  .ai-review-card,
+  .mc-switch-track::after,
+  .ai-checks-chevron {
+    transition: none;
+  }
+  .ai-next:hover,
+  .ai-brand-item:hover,
+  .ai-review-card:hover {
+    transform: none;
+  }
+}
+
+/* A entrada não prende o transform: o hover consegue elevar o card. */
+.mc-card-rise,
+.mc-rise-children > * {
+  animation-fill-mode: backwards;
+}
+
+/* Piloto iPhone, ajuste 3: cores mais suaves. Cards quase no tom do fundo
+   e um verde mais claro nos detalhes do piloto (o verde do portal não muda). */
+.portal-root,
+.admin-root {
+  --mc-card: #fbfaf7;
+  --mc-card-line: rgba(22, 20, 18, 0.05);
+  --mc-card-shadow: 0 1px 2px rgba(22, 20, 18, 0.025),
+    0 12px 28px -26px rgba(22, 20, 18, 0.16);
+  --mc-card-shadow-hover: 0 2px 6px rgba(22, 20, 18, 0.035),
+    0 18px 36px -26px rgba(22, 20, 18, 0.2);
+  --mc-accent: #4a8468;
+  --mc-accent-soft: rgba(74, 132, 104, 0.12);
+  --mc-accent-ink: #2f6b51;
+}
+.ai-next-icon {
+  background: var(--mc-accent);
+  box-shadow: 0 8px 18px -10px rgba(74, 132, 104, 0.6);
+}
+@keyframes mc-breathe-soft {
+  0%,
+  100% {
+    box-shadow: 0 8px 18px -10px rgba(74, 132, 104, 0.6), 0 0 0 0 rgba(74, 132, 104, 0.2);
+  }
+  50% {
+    box-shadow: 0 8px 18px -10px rgba(74, 132, 104, 0.6), 0 0 0 7px rgba(74, 132, 104, 0);
+  }
+}
+.ai-next-icon {
+  animation-name: mc-breathe-soft;
+}
+.ai-next-eyebrow,
+.ai-next-link,
+.mc-row-action .mc-row-title,
+.mc-row-check,
+.ai-progress-steps li[data-state="done"] .ai-progress-label svg {
+  color: var(--mc-accent-ink);
+}
+.ai-progress-bar {
+  background: rgba(22, 20, 18, 0.06);
+}
+.ai-progress-bar > span,
+.ai-progress-steps li[data-state="done"] .ai-progress-bar > span {
+  background: var(--mc-accent);
+}
+.ai-progress-steps li[data-state="current"] .ai-progress-bar > span {
+  background: linear-gradient(90deg, var(--mc-accent) 0%, #79a98f 45%, var(--mc-accent) 90%)
+      0 0 / 60% 100% no-repeat,
+    var(--mc-accent);
+}
+.mc-row-badge {
+  background: var(--mc-accent-soft);
+  color: var(--mc-accent-ink);
+}
+.ai-generate {
+  background: linear-gradient(135deg, var(--mc-accent-soft), transparent 70%),
+    var(--mc-card);
+}
+.mc-segmented {
+  background: rgba(22, 20, 18, 0.045);
+}
+.ai-review-card .mc-switch input:checked + .mc-switch-track {
+  background: var(--mc-accent);
+}
+.ai-review-cell-suggested {
+  background: var(--mc-accent-soft);
+  border-color: rgba(74, 132, 104, 0.22);
+}
+.ai-brand-tag {
+  background: var(--mc-accent-soft);
+}
+
+/* Piloto iPhone, ajuste 4: meio-termo. O card se separa do fundo pelo
+   contorno (borda fina, sombra de contato e brilho no topo), não pelo branco. */
+.portal-root,
+.admin-root {
+  --mc-card: #fdfcfa;
+  --mc-card-line: rgba(22, 20, 18, 0.075);
+  --mc-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 1px 2px rgba(22, 20, 18, 0.05), 0 10px 24px -18px rgba(22, 20, 18, 0.22);
+  --mc-card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.85),
+    0 2px 5px rgba(22, 20, 18, 0.06), 0 18px 34px -20px rgba(22, 20, 18, 0.28);
+}
+
+/* Piloto iPhone, ajuste 5: profundidade. Sombra em camadas (contato,
+   média e ambiente) para o card flutuar acima do fundo. */
+.portal-root,
+.admin-root {
+  --mc-card: #fefdfb;
+  --mc-card-line: rgba(22, 20, 18, 0.06);
+  --mc-card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 1px rgba(22, 20, 18, 0.05), 0 4px 10px -4px rgba(22, 20, 18, 0.1),
+    0 24px 48px -26px rgba(22, 20, 18, 0.34);
+  --mc-card-shadow-hover: inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 2px 3px rgba(22, 20, 18, 0.06), 0 10px 20px -8px rgba(22, 20, 18, 0.14),
+    0 34px 60px -28px rgba(22, 20, 18, 0.4);
+}
+.mc-segmented {
+  box-shadow: inset 0 1px 2px rgba(22, 20, 18, 0.06);
+}
+.ai-generate {
+  box-shadow: var(--mc-card-shadow);
+}
+.ai-generate:hover {
+  box-shadow: var(--mc-card-shadow-hover);
+}
+
+/* Piloto iPhone, ajuste 6: volta ao sálvia escuro do portal nos detalhes. */
+.portal-root,
+.admin-root {
+  --mc-accent: var(--portal-sage);
+  --mc-accent-soft: var(--portal-sage-soft);
+  --mc-accent-ink: var(--portal-sage);
+}
+.ai-next-icon {
+  box-shadow: 0 8px 18px -8px rgba(31, 87, 66, 0.55);
+  animation-name: mc-breathe;
+}
+.ai-progress-steps li[data-state="current"] .ai-progress-bar > span {
+  background: linear-gradient(90deg, var(--mc-accent) 0%, #4f8a70 45%, var(--mc-accent) 90%)
+      0 0 / 60% 100% no-repeat,
+    var(--mc-accent);
+}
+.ai-review-cell-suggested {
+  border-color: var(--portal-sage-border);
+}
+
+/* ==========================================================================
+   Padrão visual do portal (a partir do piloto do Criar com IA): superfícies
+   em branco quente com profundidade em camadas, cantos maiores, abas
+   segmentadas e movimento suave. Vale para o portal do profissional e o
+   admin, porque os dois usam estes tokens e classes.
+   ========================================================================== */
+.portal-root,
+.admin-root {
+  --portal-paper-elevated: #fefdfb;
+  --portal-radius: 16px;
+  --portal-radius-sm: 11px;
+  --portal-shadow-xs: inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 1px 1px rgba(22, 20, 18, 0.04), 0 3px 8px -4px rgba(22, 20, 18, 0.08);
+  --portal-shadow: var(--mc-card-shadow);
+  --portal-shadow-md: var(--mc-card-shadow-hover);
+}
+
+/* Cards principais com a mesma superfície e profundidade */
+.portal-section,
+.portal-card,
+.bento-card,
+.mc-section-card,
+.profile-card,
+.profile-progress {
+  background: var(--mc-card);
+  border-color: var(--mc-card-line);
+  box-shadow: var(--mc-card-shadow);
+}
+.bento-card {
+  border-radius: 22px;
+}
+a.bento-card:hover,
+.mc-section-card[data-expanded="true"] {
+  box-shadow: var(--mc-card-shadow-hover);
+}
+.mc-section-card {
+  border-radius: var(--portal-radius);
+}
+.mc-section-card[data-expanded="true"] {
+  border-color: var(--portal-sage-border);
+}
+.portal-card-quiet {
+  box-shadow: none;
+  background: var(--portal-surface-tint);
+}
+
+/* Blocos de formulário: card próprio quando estão soltos na página,
+   discretos quando já estão dentro de uma seção (sem card dentro de card). */
+.seo-fieldset {
+  background: var(--mc-card);
+  border-color: var(--mc-card-line);
+  box-shadow: var(--mc-card-shadow);
+}
+.portal-section .seo-fieldset {
+  background: var(--portal-surface-tint);
+  box-shadow: none;
+}
+
+/* Abas segmentadas (Editar / Prévia, Desktop / Mobile): fundo afundado e
+   aba ativa clara, como no controle segmentado do iPhone. */
+:where(.portal-root, .admin-root) :has(> .mc-segment) {
+  gap: 2px;
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(22, 20, 18, 0.06);
+  box-shadow: inset 0 1px 2px rgba(22, 20, 18, 0.06);
+}
+.mc-segment {
+  border-radius: 9px;
+  transition: background var(--portal-duration) var(--portal-ease),
+    color var(--portal-duration) var(--portal-ease),
+    box-shadow var(--portal-duration) var(--portal-ease);
+}
+.mc-segment[data-active="true"] {
+  background: #fffefb;
+  color: var(--portal-ink);
+  box-shadow: 0 1px 2px rgba(22, 20, 18, 0.08), 0 3px 10px -4px rgba(22, 20, 18, 0.18);
+}
+.mc-segment-sm {
+  border-radius: 7px;
+}
+
+/* Movimento: blocos da página entram em sequência, botões respondem ao
+   toque e cards clicáveis sobem um pouco. */
+.portal-page > *,
+.bento > * {
+  animation: mc-rise 0.45s var(--portal-ease) backwards;
+}
+.portal-page > *:nth-child(2),
+.bento > *:nth-child(2) {
+  animation-delay: 50ms;
+}
+.portal-page > *:nth-child(3),
+.bento > *:nth-child(3) {
+  animation-delay: 100ms;
+}
+.portal-page > *:nth-child(4),
+.bento > *:nth-child(4) {
+  animation-delay: 150ms;
+}
+.portal-page > *:nth-child(n + 5),
+.bento > *:nth-child(n + 5) {
+  animation-delay: 200ms;
+}
+.portal-btn:active:not(:disabled),
+.portal-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.portal-section {
+  transition: box-shadow var(--portal-duration) var(--portal-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-page > *,
+  .bento > * {
+    animation: none;
+  }
+  .portal-btn:active,
+  .portal-button:active {
+    transform: none;
+  }
+}

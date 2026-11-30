@@ -1,21 +1,25 @@
 import Link from "next/link";
+import type { CSSProperties } from "react";
 
 import { AiDocumentsPanel } from "@/app/(admin)/admin/sites/ai-documents-panel";
 import {
   AiImprovePanel,
   type ImproveSectionOption,
 } from "@/app/(admin)/admin/sites/ai-improve-panel";
-import { PortalSection, StatusChip } from "@/components/portal";
+import { StatusChip } from "@/components/portal";
+import { SegmentedTabs } from "@/components/portal/segmented-tabs";
 import {
   IconArrowRight,
   IconCheck,
-  IconClock,
+  IconChevronRight,
+  IconLock,
   IconSparkles,
 } from "@/components/portal/icons";
 import {
   MAX_GENERATION_RUNS_PER_SITE_PER_DAY,
   countRunsToday,
   documentsReadyForGenerate,
+  formatShortDate,
   listActiveAiDocuments,
   listRecentRuns,
   missingDocumentLabels,
@@ -99,25 +103,65 @@ function actionLabel(action: string) {
 
 type StepState = "done" | "current" | "todo";
 
-function StudioSteps({
-  steps,
+type NextStep = {
+  eyebrow: string;
+  title: string;
+  description: string;
+  primary?: { label: string; href: string };
+  secondary?: { label: string; href: string };
+};
+
+/** Card do topo: diz o que fazer agora e mostra em que etapa a pessoa está. */
+function NextStepCard({
+  step,
+  progress,
 }: {
-  steps: Array<{ label: string; hint: string; state: StepState }>;
+  step: NextStep;
+  progress: Array<{ label: string; state: StepState }>;
 }) {
   return (
-    <ol className="ai-steps" aria-label="Etapas do conteúdo com IA">
-      {steps.map((step, index) => (
-        <li key={step.label} className="ai-step" data-state={step.state}>
-          <span className="ai-step-dot" aria-hidden="true">
-            {step.state === "done" ? <IconCheck size={13} /> : index + 1}
-          </span>
-          <span className="ai-step-text">
-            <span className="ai-step-label">{step.label}</span>
-            <span className="ai-step-hint">{step.hint}</span>
-          </span>
-        </li>
-      ))}
-    </ol>
+    <section className="ai-next mc-card-rise" aria-label="Próximo passo">
+      <div className="ai-next-top">
+        <span className="ai-next-icon" aria-hidden="true">
+          <IconSparkles size={20} />
+        </span>
+        <div className="ai-next-text">
+          <span className="ai-next-eyebrow">{step.eyebrow}</span>
+          <h2 className="ai-next-title">{step.title}</h2>
+          <p className="ai-next-desc">{step.description}</p>
+        </div>
+        <div className="ai-next-actions">
+          {step.secondary ? (
+            <Link href={step.secondary.href} className="ai-next-link">
+              {step.secondary.label}
+            </Link>
+          ) : null}
+          {step.primary ? (
+            <Link href={step.primary.href} className="portal-btn portal-btn-primary mc-press">
+              <span>{step.primary.label}</span>
+              <IconArrowRight size={14} />
+            </Link>
+          ) : null}
+        </div>
+      </div>
+      <ol className="ai-progress-steps" aria-label="Etapas">
+        {progress.map((item, index) => (
+          <li
+            key={item.label}
+            data-state={item.state}
+            style={{ "--step-delay": `${index * 90}ms` } as CSSProperties}
+          >
+            <span className="ai-progress-bar" aria-hidden="true">
+              <span />
+            </span>
+            <span className="ai-progress-label">
+              {item.state === "done" ? <IconCheck size={11} /> : null}
+              {item.label}
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -218,118 +262,170 @@ export async function AiStudio({
     label: moduleLabel(section.module_key as ModuleKey),
     preview: sectionPreview(section.content as Record<string, unknown>),
   }));
-  const hasReviewable = withStatus.some(({ status }) => status.reviewable);
-  const hasApplied = withStatus.some(({ status }) => status.applied);
-
-  const flags = [ready, hasReviewable, hasApplied, hasApplied && publishedUpToDate];
-  const firstOpen = flags.findIndex((done) => !done);
+  const latestReviewable = withStatus.find(({ status }) => status.reviewable);
+  // A etapa segue a proposta mais recente: se há uma nova esperando revisão,
+  // é ela que conta, mesmo que uma anterior já tenha sido aplicada.
+  const stage = !ready
+    ? 0
+    : !latestReviewable
+      ? 1
+      : !latestReviewable.status.applied
+        ? 2
+        : !publishedUpToDate
+          ? 3
+          : 4;
   const stateFor = (index: number): StepState =>
-    flags[index] ? "done" : index === firstOpen ? "current" : "todo";
-  const steps = [
-    { label: "Documentos", hint: "Os 3 PDFs da mentoria", state: stateFor(0) },
-    { label: "Gerar", hint: "A IA escreve a proposta", state: stateFor(1) },
-    { label: "Revisar e aplicar", hint: "Você escolhe o que entra", state: stateFor(2) },
-    { label: "Publicação", hint: "A equipe MindCare publica", state: stateFor(3) },
+    index < stage ? "done" : index === stage ? "current" : "todo";
+  const progress = [
+    { label: "Documentos", state: stateFor(0) },
+    { label: "Gerar", state: stateFor(1) },
+    { label: "Revisar e aplicar", state: stateFor(2) },
+    { label: "Publicação pela equipe", state: stateFor(3) },
   ];
 
-  return (
-    <>
-      <StudioSteps steps={steps} />
+  const reviewHref = (runId: string) => `${base}/${siteId}/ai/${runId}`;
+  let nextStep: NextStep;
+  if (!ready) {
+    nextStep = {
+      eyebrow: "Para começar",
+      title: "Envie os 3 documentos da mentoria",
+      description: `Ainda faltam: ${missing.join(", ") || "PDFs válidos"}.`,
+      primary: { label: "Enviar documentos", href: "#gerar" },
+    };
+  } else if (!latestReviewable) {
+    nextStep = {
+      eyebrow: "Próximo passo",
+      title: "Gere a proposta do seu site",
+      description: "A IA escreve todas as seções a partir dos seus documentos em cerca de 1 minuto.",
+      primary: { label: "Ir para gerar", href: "#gerar" },
+    };
+  } else if (!latestReviewable.status.applied) {
+    nextStep = {
+      eyebrow: "Próximo passo",
+      title: `Revise a proposta de ${formatShortDate(latestReviewable.run.created_at)}`,
+      description: runSummary(latestReviewable.run) ?? "Confira e escolha o que entra no rascunho.",
+      primary: { label: "Revisar proposta", href: reviewHref(latestReviewable.run.id) },
+      secondary: { label: "Gerar de novo", href: "#gerar" },
+    };
+  } else if (!publishedUpToDate) {
+    nextStep = {
+      eyebrow: "Quase lá",
+      title: "Aguardando publicação pela equipe",
+      description: "A proposta já está no rascunho. Revise os textos no editor; a equipe MindCare publica o site.",
+      primary: { label: "Ver no editor", href: `${base}/${siteId}` },
+      secondary: { label: "Refinar uma seção", href: "#refinar" },
+    };
+  } else {
+    nextStep = {
+      eyebrow: "Tudo em dia",
+      title: "Seu site está no ar com o conteúdo aplicado",
+      description: "Quer ajustar algo? Refine uma seção ou gere uma nova proposta.",
+      primary: { label: "Refinar uma seção", href: "#refinar" },
+    };
+  }
 
-      <PortalSection
-        title="Gerar o conteúdo do site"
-        description="A IA lê os três documentos juntos e propõe os textos de todas as seções. Nada entra no site sem a sua revisão."
-      >
-        <AiDocumentsPanel
-          siteId={siteId}
-          portal={portal}
-          documents={documents}
-          readyToGenerate={ready}
-          missingLabels={missing}
-          usage={{ used: usedToday, limit: MAX_GENERATION_RUNS_PER_SITE_PER_DAY }}
-        />
-      </PortalSection>
-
-      {latestUnderstanding ? (
-        <PortalSection
-          title="O que a IA entendeu da sua marca"
-          description="Confira se a essência está certa antes de ler o site inteiro. É a base de todos os textos."
-        >
-          <BrandUnderstanding
-            pkg={latestUnderstanding.canonical_package}
-            reviewHref={`${base}/${siteId}/ai/${latestUnderstanding.id}`}
-          />
-        </PortalSection>
-      ) : null}
-
-      <div id="refinar" className="scroll-mt-24">
-        <PortalSection
-          title="Refinar uma seção"
-          description="Ajuste o tom, a clareza ou o destaque de uma seção já preenchida, com ou sem os PDFs. A sugestão abre para revisão. Também dá para chegar aqui pelo botão de IA de cada seção no editor."
-        >
-          <AiImprovePanel
-            siteId={siteId}
-            portal={portal}
-            sections={improveOptions}
-            initialModule={initialModule}
-          />
-        </PortalSection>
-      </div>
-
-      {withStatus.length > 0 ? (
-        <PortalSection
-          title="Histórico"
-          description="Sugestões anteriores. Abra qualquer uma para revisar ou aplicar de novo."
-        >
-          <div className="portal-list">
-            {withStatus.map(({ run, status }) => (
-              <div key={run.id} className="portal-list-item">
-                <div className="grid gap-1 min-w-0">
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <span className="font-semibold text-[var(--portal-ink)]">
-                      {actionLabel(run.action)}
-                    </span>
-                    <StatusChip live={status.live} pending={status.pending} label={status.label} />
-                  </div>
-                  {runSummary(run) ? (
-                    <span className="ai-run-summary">{runSummary(run)}</span>
-                  ) : null}
-                </div>
-                <div className="flex items-center gap-3">
-                  <span className="inline-flex items-center gap-1 text-xs text-[var(--portal-muted)]">
-                    <IconClock size={13} />
-                    <span>
-                      {new Date(run.created_at).toLocaleString("pt-BR", {
-                        dateStyle: "short",
-                        timeStyle: "short",
-                      })}
-                    </span>
-                  </span>
-                  {status.reviewable ? (
-                    <Link
-                      href={`${base}/${siteId}/ai/${run.id}`}
-                      className="portal-btn portal-btn-ghost portal-btn-sm"
-                    >
-                      <span>{status.applied ? "Ver" : "Revisar"}</span>
-                      <IconArrowRight size={13} />
-                    </Link>
-                  ) : null}
-                </div>
-              </div>
-            ))}
+  const historyTab = withStatus.length > 0 ? (
+    <div className="mc-group">
+      {withStatus.map(({ run, status }) => {
+        const summary = runSummary(run);
+        const row = (
+          <>
+            <div className="mc-row-text">
+              <span className="mc-row-title">
+                {actionLabel(run.action)} · {formatShortDate(run.created_at)}
+              </span>
+              {summary ? <span className="mc-row-sub">{summary}</span> : null}
+            </div>
+            <StatusChip live={status.live} pending={status.pending} label={status.applied ? "Aplicada" : status.label} />
+            {status.reviewable ? (
+              <IconChevronRight size={16} className="mc-row-chevron" />
+            ) : null}
+          </>
+        );
+        return status.reviewable ? (
+          <Link key={run.id} href={reviewHref(run.id)} className="mc-row mc-row-link">
+            {row}
+          </Link>
+        ) : (
+          <div key={run.id} className="mc-row">
+            {row}
           </div>
-        </PortalSection>
-      ) : null}
+        );
+      })}
+    </div>
+  ) : (
+    <p className="mc-empty-note">As propostas geradas aparecem aqui.</p>
+  );
+
+  return (
+    <div className="ai-studio">
+      <NextStepCard step={nextStep} progress={progress} />
+
+      <SegmentedTabs
+        label="Áreas do Criar com IA"
+        initial={initialModule ? "refinar" : "gerar"}
+        tabs={[
+          {
+            key: "gerar",
+            label: "Gerar",
+            content: (
+              <AiDocumentsPanel
+                siteId={siteId}
+                portal={portal}
+                documents={documents}
+                readyToGenerate={ready}
+                missingLabels={missing}
+                usage={{ used: usedToday, limit: MAX_GENERATION_RUNS_PER_SITE_PER_DAY }}
+              />
+            ),
+          },
+          {
+            key: "marca",
+            label: "Sua marca",
+            content: latestUnderstanding ? (
+              <BrandUnderstanding
+                pkg={latestUnderstanding.canonical_package}
+                reviewHref={reviewHref(latestUnderstanding.id)}
+              />
+            ) : (
+              <p className="mc-empty-note">
+                Depois da primeira geração, aqui aparece o que a IA entendeu da
+                sua marca: conceito, tom de voz e o que evitar.
+              </p>
+            ),
+          },
+          {
+            key: "refinar",
+            label: "Refinar",
+            content: (
+              <div id="refinar" className="scroll-mt-24">
+                <AiImprovePanel
+                  siteId={siteId}
+                  portal={portal}
+                  sections={improveOptions}
+                  initialModule={initialModule}
+                />
+              </div>
+            ),
+          },
+          {
+            key: "historico",
+            label: "Histórico",
+            count: withStatus.length || undefined,
+            content: historyTab,
+          },
+        ]}
+      />
 
       <p className="ai-privacy">
-        <IconSparkles size={13} />
+        <IconLock size={13} />
         <span>
           Seus PDFs ficam em armazenamento privado e são usados só para gerar o
-          conteúdo deste site, processados pela IA da OpenAI. Dados como registro
+          conteúdo deste site, processados pela IA da OpenAI. Registro
           profissional, telefone e endereço vêm do seu perfil e nunca são
           inventados.
         </span>
       </p>
-    </>
+    </div>
   );
 }

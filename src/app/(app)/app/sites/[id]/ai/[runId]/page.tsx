@@ -5,7 +5,6 @@ import { AiReviewPanel } from "@/app/(admin)/admin/sites/ai-review-panel";
 import {
   PortalPage,
   PortalPageHeader,
-  PortalSection,
 } from "@/components/portal";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getRun, lastAppliedAt, previewMappedDraft } from "@/lib/ai-content";
@@ -74,22 +73,17 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
         title="Revisar sugestões geradas"
         lead="Compare cada módulo sugerido pela IA e escolha exatamente o que deseja aplicar ao rascunho. Nada é publicado automaticamente."
       />
-      <PortalSection
-        title="Conteúdo sugerido"
-        description="Apenas os itens marcados serão copiados para o rascunho do site."
-      >
-        <AiReviewPanel
-          siteId={id}
-          portal="app"
-          runId={runId}
-          status={run.status}
-          missingFields={run.missing_fields}
-          mapped={preview.mapped}
-          review={preview.review}
-          appliedAt={lastAppliedAt(run.field_decisions)}
-          editorHref={`/app/sites/${id}`}
-        />
-      </PortalSection>
+      <AiReviewPanel
+        siteId={id}
+        portal="app"
+        runId={runId}
+        status={run.status}
+        missingFields={run.missing_fields}
+        mapped={preview.mapped}
+        review={preview.review}
+        appliedAt={lastAppliedAt(run.field_decisions)}
+        editorHref={`/app/sites/${id}`}
+      />
     </PortalPage>
   );
 }

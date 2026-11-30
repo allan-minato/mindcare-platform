@@ -14,6 +14,7 @@ import {
   IconArrowRight,
   IconCheck,
   IconCheckCircle,
+  IconChevronDown,
   IconLock,
 } from "@/components/portal/icons";
 import type { ReviewContext } from "@/lib/ai-content/apply";
@@ -189,21 +190,23 @@ function ReviewCard({
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <section className={`ai-review-card${checked ? "" : " is-skipped"}`}>
+    <section className={`ai-review-card mc-card-rise${checked ? "" : " is-skipped"}`}>
       <div className="ai-review-card-head">
-        <label className="ai-review-card-check">
+        <div className="ai-review-card-check">
+          <span className="ai-review-card-title">{title}</span>
+          {optional}
+        </div>
+        <label className="mc-switch" title={checked ? "Será aplicado" : "Não será aplicado"}>
           <input
             type="checkbox"
             name={checkboxName}
             value={checkboxValue}
             checked={checked}
             onChange={(event) => onToggle(event.target.checked)}
-            className="h-4 w-4 accent-[var(--portal-sage)]"
           />
-          <span className="ai-review-card-title">{title}</span>
-          {optional}
+          <span className="mc-switch-track" aria-hidden="true" />
+          <span className="sr-only">Aplicar {title}</span>
         </label>
-        <span className="beta-pill">{checked ? "Será aplicado" : "Ignorado"}</span>
       </div>
       {description ? <p className="ai-review-card-desc">{description}</p> : null}
       <div className={`ai-review-card-body${expanded ? " is-expanded" : ""}`}>
@@ -218,6 +221,131 @@ function ReviewCard({
         {expanded ? "Mostrar menos" : "Ver texto completo"}
       </button>
     </section>
+  );
+}
+
+type CheckGroup = {
+  key: string;
+  tone: "danger" | "warn" | "info";
+  title: string;
+  items: string[];
+  hint: string;
+};
+
+/**
+ * Um card só com tudo o que vale conferir antes de aplicar. Documentos de
+ * outra pessoa abrem o card sozinhos e vêm primeiro; o resto fica resumido.
+ */
+function ReviewChecks({
+  identity,
+  sensitive,
+  concept,
+  missing,
+}: {
+  identity: string[];
+  sensitive: string[];
+  concept: string[];
+  missing: string[];
+}) {
+  const groups: CheckGroup[] = [
+    {
+      key: "identity",
+      tone: "danger" as const,
+      title: "Documentos de outra pessoa?",
+      items: identity,
+      hint: "Se os PDFs forem de outra pessoa, não aplique: volte ao estúdio e troque os documentos.",
+    },
+    {
+      key: "sensitive",
+      tone: "warn" as const,
+      title: "Ética profissional",
+      items: sensitive,
+      hint: "Ajuste no editor depois de aplicar, ou desligue a seção.",
+    },
+    {
+      key: "concept",
+      tone: "warn" as const,
+      title: "Conceito característico",
+      items: concept,
+      hint: "Dá para incluir no editor depois de aplicar.",
+    },
+    {
+      key: "missing",
+      tone: "info" as const,
+      title: "Não encontrado nos PDFs",
+      items: missing,
+      hint: "A IA não inventou esses dados. Preencha no editor ou no perfil, se quiser.",
+    },
+  ].filter((group) => group.items.length > 0);
+
+  if (groups.length === 0) {
+    return (
+      <div className="ai-checks ai-checks-ok mc-card-rise" role="status">
+        <span className="ai-checks-icon" aria-hidden="true">
+          <IconCheck size={16} />
+        </span>
+        <div>
+          <strong>Nada para conferir</strong>
+          <p>A proposta passou em todas as verificações automáticas.</p>
+        </div>
+      </div>
+    );
+  }
+
+  const total = groups.reduce(
+    (sum, group) => sum + (group.key === "missing" ? 1 : group.items.length),
+    0,
+  );
+  const urgent = identity.length > 0;
+
+  return (
+    <details
+      className="ai-checks mc-card-rise"
+      data-tone={urgent ? "danger" : "warn"}
+      open={urgent}
+    >
+      <summary>
+        <span className="ai-checks-icon" aria-hidden="true">
+          <IconAlertCircle size={16} />
+        </span>
+        <span className="ai-checks-head">
+          <strong>
+            {total} {total === 1 ? "ponto para conferir" : "pontos para conferir"}
+          </strong>
+          <span className="ai-checks-tags">
+            {groups.map((group) => (
+              <span key={group.key} className="ai-checks-tag" data-tone={group.tone}>
+                {group.title}
+              </span>
+            ))}
+          </span>
+        </span>
+        <IconChevronDown size={16} className="ai-checks-chevron" />
+      </summary>
+      <div className="ai-checks-body">
+        {groups.map((group) => (
+          <section key={group.key} className="ai-checks-group" data-tone={group.tone}>
+            <span className="ai-checks-group-title">{group.title}</span>
+            {group.key === "missing" ? (
+              <div className="flex flex-wrap gap-1.5">
+                {group.items.map((item) => (
+                  <span key={item} className="beta-pill">
+                    {item}
+                  </span>
+                ))}
+              </div>
+            ) : (
+              <ul>
+                {group.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            )}
+            <span className="ai-checks-hint">{group.hint}</span>
+          </section>
+        ))}
+      </div>
+    </details>
   );
 }
 
@@ -310,59 +438,14 @@ export function AiReviewPanel({
         </div>
       ) : null}
 
-      {review.identityWarnings.length > 0 ? (
-        <div className="ai-review-identity" role="alert">
-          <IconAlertCircle size={18} className="shrink-0 mt-0.5" />
-          <div className="grid gap-1">
-            <strong>Confira se os PDFs são deste profissional</strong>
-            {review.identityWarnings.map((warning) => (
-              <p key={warning} className="m-0 text-sm">
-                {warning}
-              </p>
-            ))}
-            <p className="m-0 text-xs">
-              Se os documentos forem de outra pessoa, não aplique: volte ao
-              estúdio e substitua os PDFs.
-            </p>
-          </div>
-        </div>
-      ) : null}
+      <ReviewChecks
+        identity={review.identityWarnings}
+        sensitive={review.sensitiveWarnings}
+        concept={review.conceptWarnings}
+        missing={[...new Set(missingFields.map(missingLabel))]}
+      />
 
-      {review.sensitiveWarnings.length > 0 ? (
-        <div className="ai-review-identity" role="alert">
-          <IconAlertCircle size={18} className="shrink-0 mt-0.5" />
-          <div className="grid gap-1">
-            <strong>Trechos para revisar (ética profissional)</strong>
-            <ul className="m-0 grid gap-1 pl-4 text-sm">
-              {review.sensitiveWarnings.map((warning) => (
-                <li key={warning}>{warning}</li>
-              ))}
-            </ul>
-            <p className="m-0 text-xs">
-              Ajuste no editor depois de aplicar, ou desmarque a seção.
-            </p>
-          </div>
-        </div>
-      ) : null}
-
-      {review.conceptWarnings.length > 0 ? (
-        <div className="publish-pending-banner">
-          <IconAlertCircle
-            size={18}
-            className="shrink-0 mt-0.5 text-[var(--portal-gold-deep)]"
-          />
-          <div className="grid gap-1">
-            <strong>Conceito característico fora de destaque</strong>
-            {review.conceptWarnings.map((warning) => (
-              <p key={warning} className="m-0 text-sm">
-                {warning}
-              </p>
-            ))}
-          </div>
-        </div>
-      ) : null}
-
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] p-4">
+      <div className="ai-review-controls">
         <div className="flex flex-wrap items-center gap-2.5">
           <StatusChip
             live={applied}
@@ -370,9 +453,7 @@ export function AiReviewPanel({
             label={applied ? appliedLabel : runStatusLabel(status)}
           />
           <span className="text-sm text-[var(--portal-muted)]">
-            {totalSelected}{" "}
-            {totalSelected === 1 ? "item selecionado" : "itens selecionados"}{" "}
-            para aplicar. Cada item marcado substitui o texto atual da seção.
+            Cada seção ligada substitui o texto atual dela no rascunho.
           </span>
         </div>
 
@@ -383,43 +464,18 @@ export function AiReviewPanel({
               className="portal-btn portal-btn-ghost portal-btn-sm"
               onClick={() => setAllModules(true)}
             >
-              Selecionar todos
+              Ligar todas
             </button>
             <button
               type="button"
               className="portal-btn portal-btn-ghost portal-btn-sm"
               onClick={() => setAllModules(false)}
             >
-              Desmarcar módulos
+              Desligar todas
             </button>
           </div>
         ) : null}
       </div>
-
-      {missingFields.length > 0 ? (
-        <div className="publish-pending-banner">
-          <IconAlertCircle
-            size={18}
-            className="shrink-0 mt-0.5 text-[var(--portal-gold-deep)]"
-          />
-          <div className="grid gap-1">
-            <strong>Informações não encontradas nos PDFs</strong>
-            <p className="m-0 text-xs text-[var(--portal-muted)]">
-              A IA manteve estes pontos sem invenção. Preencha manualmente no
-              editor se desejar:
-            </p>
-            <div className="flex flex-wrap gap-1.5 pt-1">
-              {[...new Set(missingFields.map(missingLabel))]
-                .slice(0, 12)
-                .map((label) => (
-                  <span key={label} className="beta-pill">
-                    {label}
-                  </span>
-                ))}
-            </div>
-          </div>
-        </div>
-      ) : null}
 
       <form action={formAction} className="flex flex-col gap-3.5">
         {mapped.sections.map((section) => {
@@ -510,7 +566,14 @@ export function AiReviewPanel({
           </ReviewCard>
         ) : null}
 
-        <div className="portal-form-actions mt-2">
+        <div className="ai-review-applybar">
+          <span className="ai-review-applybar-count">
+            <strong key={totalSelected} className="mc-pop">
+              {totalSelected} {totalSelected === 1 ? "item" : "itens"}
+            </strong>{" "}
+            {applied ? "na última aplicação" : "serão aplicados ao rascunho"}
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
           <Link
             href={editorHref}
             className={`portal-btn ${applied ? "portal-btn-primary" : "portal-btn-ghost"}`}
@@ -527,10 +590,11 @@ export function AiReviewPanel({
               {pending
                 ? "Aplicando ao rascunho…"
                 : applied
-                  ? `Aplicar de novo (${totalSelected})`
-                  : `Aplicar selecionados (${totalSelected})`}
+                  ? "Aplicar de novo"
+                  : "Aplicar"}
             </span>
           </button>
+          </div>
         </div>
       </form>
     </div>
