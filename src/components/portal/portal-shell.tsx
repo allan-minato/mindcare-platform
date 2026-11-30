@@ -157,7 +157,7 @@ function buildBreadcrumbs(
           );
           if (segments[4]) crumbs.push({ label: "Revisar sugestões" });
         } else if (sub === "seo") {
-          crumbs.push({ label: "SEO e descoberta" });
+          crumbs.push({ label: "SEO" });
         } else if (sub === "blog") {
           crumbs.push(
             segments[4]

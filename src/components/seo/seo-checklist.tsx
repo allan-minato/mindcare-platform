@@ -1,8 +1,9 @@
 import Link from "next/link";
 
-import type {
-  SeoChecklistGroup,
-  SeoChecklistItem,
+import {
+  summarizeSeoChecklist,
+  type SeoChecklistGroup,
+  type SeoChecklistItem,
 } from "@/lib/sites/seo";
 
 type SeoChecklistProps = {
@@ -30,9 +31,11 @@ const groupMeta: Record<
 const groupOrder: SeoChecklistGroup[] = ["basico", "descoberta", "conteudo"];
 
 export function SeoChecklist({ items }: SeoChecklistProps) {
-  const done = items.filter((item) => item.ok).length;
-  const total = items.length;
-  const percent = total === 0 ? 0 : Math.round((done / total) * 100);
+  // A nota conta só o que o profissional consegue fazer; publicar e conectar
+  // domínio ficam num grupo à parte, "Com a equipe MindCare".
+  const { done, total, percent } = summarizeSeoChecklist(items);
+  const ownItems = items.filter((item) => item.owner !== "team");
+  const teamItems = items.filter((item) => item.owner === "team");
 
   return (
     <div className="seo-check">
@@ -56,15 +59,15 @@ export function SeoChecklist({ items }: SeoChecklistProps) {
             {done} de {total} prontos
           </p>
           <p className="seo-check-summary-desc">
-            Cada item aumenta a chance de o site ser entendido e citado em busca
-            e em ferramentas com pesquisa na web.
+            Cada item ajuda o site a ser encontrado e entendido pelo Google e por
+            buscas com inteligência artificial.
           </p>
         </div>
       </div>
 
       <div className="seo-check-groups">
         {groupOrder.map((group) => {
-          const groupItems = items.filter((item) => item.group === group);
+          const groupItems = ownItems.filter((item) => item.group === group);
           if (groupItems.length === 0) {
             return null;
           }
@@ -114,6 +117,41 @@ export function SeoChecklist({ items }: SeoChecklistProps) {
             </section>
           );
         })}
+
+        {teamItems.length > 0 ? (
+          <section className="seo-check-group seo-check-group-team">
+            <header className="seo-check-group-head">
+              <div>
+                <h3 className="seo-check-group-title">Com a equipe MindCare</h3>
+                <p className="seo-check-group-blurb">
+                  Não depende de você e não entra na nota.
+                </p>
+              </div>
+            </header>
+            <ul className="seo-check-list">
+              {teamItems.map((item) => (
+                <li
+                  key={item.id}
+                  className={`seo-check-item${item.ok ? " is-ok" : " is-team"}`}
+                >
+                  <span className="seo-check-mark" aria-hidden="true">
+                    {item.ok ? "✓" : "·"}
+                  </span>
+                  <div className="seo-check-item-copy">
+                    <p className="seo-check-item-label">{item.label}</p>
+                    {item.hint ? <p className="seo-check-item-hint">{item.hint}</p> : null}
+                  </div>
+                  {!item.ok && item.resolveHref ? (
+                    <Link href={item.resolveHref} className="seo-check-resolve">
+                      Resolver
+                      <span aria-hidden="true">→</span>
+                    </Link>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </section>
+        ) : null}
       </div>
     </div>
   );

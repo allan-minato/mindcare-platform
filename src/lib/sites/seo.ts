@@ -441,7 +441,22 @@ export type SeoChecklistItem = {
   group: SeoChecklistGroup;
   /** Onde resolver quando incompleto (âncora na própria SEO ou outra aba). */
   resolveHref?: string;
+  /** Depende da equipe MindCare (publicar, domínio): fica fora da nota. */
+  owner?: "team";
 };
+
+/** Resumo do checklist: nota só com o que o profissional consegue fazer. */
+export function summarizeSeoChecklist(items: SeoChecklistItem[]) {
+  const own = items.filter((item) => item.owner !== "team");
+  const done = own.filter((item) => item.ok).length;
+  const total = own.length;
+  return {
+    done,
+    total,
+    percent: total === 0 ? 100 : Math.round((done / total) * 100),
+    next: own.find((item) => !item.ok) ?? null,
+  };
+}
 
 export type SeoChecklistSectionInput = {
   module_key: string;
@@ -492,7 +507,7 @@ export function buildSeoChecklist(input: {
         ? undefined
         : "Sem título customizado, o Google usa o nome do profissional.",
       group: "basico",
-      resolveHref: paths ? "#seo-title" : undefined,
+      resolveHref: paths ? "#busca" : undefined,
     },
     {
       id: "description",
@@ -500,9 +515,9 @@ export function buildSeoChecklist(input: {
       ok: Boolean(fields.description),
       hint: fields.description
         ? undefined
-        : "Adicione uma frase clara sobre o atendimento (até 170 caracteres).",
+        : "Adicione uma frase clara sobre o atendimento (até 155 caracteres).",
       group: "basico",
-      resolveHref: paths ? "#seo-description" : undefined,
+      resolveHref: paths ? "#busca" : undefined,
     },
     {
       id: "og",
@@ -513,31 +528,33 @@ export function buildSeoChecklist(input: {
         ? "Usando a sua imagem no WhatsApp e redes."
         : "Usando a arte automática com nome, foto e cores do site.",
       group: "basico",
-      resolveHref: paths ? "#seo-og" : undefined,
+      resolveHref: paths ? "#compartilhar" : undefined,
     },
     {
       id: "live",
       label: input.hasPendingChanges
-        ? "Snapshot público atualizado"
+        ? "Últimas mudanças publicadas"
         : "Site publicado",
       ok: input.isLive && !input.hasPendingChanges,
       hint: input.hasPendingChanges
-        ? "Há mudanças no rascunho. Republicar para o público ver a versão nova."
+        ? "Há mudanças no rascunho. O Google só vê a versão nova depois que a equipe MindCare publicar."
         : input.isLive
-          ? undefined
-          : "SEO público só vale depois que a equipe publica o snapshot.",
+          ? "O que está no ar é o que o Google vê."
+          : "O Google só encontra o site depois que a equipe MindCare publicar.",
       group: "basico",
-      resolveHref: paths?.editor,
+      resolveHref: paths?.domains ? paths.editor : undefined,
+      owner: "team",
     },
     {
       id: "domain",
-      label: "Domínio personalizado verificado",
+      label: "Domínio próprio conectado",
       ok: input.hasVerifiedDomain,
       hint: input.hasVerifiedDomain
-        ? undefined
-        : "Sem domínio próprio, o canonical usa a URL da plataforma.",
+        ? "O Google vê o site no seu endereço próprio."
+        : "Conectado pela equipe MindCare. Até lá, o site usa o endereço da plataforma.",
       group: "basico",
       resolveHref: paths?.domains || undefined,
+      owner: "team",
     },
     {
       id: "locality",
@@ -552,7 +569,7 @@ export function buildSeoChecklist(input: {
           : undefined
         : "Para presencial, informe a cidade. Para online, escolha “Só online” no modo de atendimento.",
       group: "descoberta",
-      resolveHref: paths ? "#seo-locality" : undefined,
+      resolveHref: paths ? "#onde" : undefined,
     },
     {
       id: "faq",
@@ -575,13 +592,13 @@ export function buildSeoChecklist(input: {
     },
     {
       id: "gmb",
-      label: "Google Business (URL)",
+      label: "Perfil no Google Meu Negócio",
       ok: Boolean(fields.google_business_url),
       hint: fields.google_business_url
         ? undefined
-        : "Opcional, mas forte para aparecer em recomendações locais.",
+        : "Opcional, mas ajuda bastante a aparecer no Google Maps e em recomendações locais.",
       group: "descoberta",
-      resolveHref: paths ? "#seo-gmb" : undefined,
+      resolveHref: paths ? "#onde" : undefined,
     },
     {
       id: "posts-excerpt",
@@ -702,14 +719,14 @@ function defaultSeoDescription(input: {
     : `Atendimento clínico com ${name}.`;
 }
 
-function officeCityFromProfessional(value: unknown): string | null {
+export function officeCityFromProfessional(value: unknown): string | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
   return stringOrNull((value as Record<string, unknown>).city);
 }
 
-function officeRegionFromProfessional(value: unknown): string | null {
+export function officeRegionFromProfessional(value: unknown): string | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
