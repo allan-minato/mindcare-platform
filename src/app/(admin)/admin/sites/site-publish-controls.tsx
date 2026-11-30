@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type FormEvent, type ReactNode } from "react";
 
 import {
   publishSite,
@@ -21,6 +21,10 @@ type SitePublishControlsProps = {
   hasPendingChanges?: boolean;
   publicUrl: string;
   statusLabel: string;
+  /** Compacto: só os botões numa linha (para o cabeçalho do editor). */
+  variant?: "full" | "compact";
+  /** Ações extras exibidas na mesma linha (ex.: "Ver prévia"). */
+  extraActions?: ReactNode;
 };
 
 const initialState: PublishActionState = {};
@@ -31,6 +35,8 @@ export function SitePublishControls({
   hasPendingChanges = false,
   publicUrl,
   statusLabel,
+  variant = "full",
+  extraActions,
 }: SitePublishControlsProps) {
   const publish = publishSite.bind(null, siteId);
   const unpublish = unpublishSite.bind(null, siteId);
@@ -46,6 +52,80 @@ export function SitePublishControls({
   const error = publishState.error ?? unpublishState.error;
   const pending = publishPending || unpublishPending;
   const needsRepublish = isLive && hasPendingChanges;
+
+  function confirmUnpublish(event: FormEvent<HTMLFormElement>) {
+    if (
+      !window.confirm(
+        "Deseja retirar este site do ar? Os visitantes deixarão de acessar a página pública até uma nova publicação.",
+      )
+    ) {
+      event.preventDefault();
+    }
+  }
+
+  const publishButton = (
+    <form action={publishAction}>
+      <button
+        type="submit"
+        disabled={pending}
+        className={`portal-btn ${
+          needsRepublish ? "portal-btn-attention" : "portal-btn-primary"
+        }`}
+      >
+        <IconRefresh size={14} />
+        <span>
+          {publishPending
+            ? isLive
+              ? "Republicando…"
+              : "Publicando…"
+            : isLive
+              ? needsRepublish
+                ? "Republicar agora"
+                : "Republicar"
+              : "Publicar site"}
+        </span>
+      </button>
+    </form>
+  );
+
+  if (variant === "compact") {
+    return (
+      <div className="publish-controls publish-controls-compact">
+        <div className="publish-controls-actions">
+          {publishButton}
+          {extraActions}
+          {isLive ? (
+            <a
+              href={publicUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="portal-btn portal-btn-ghost"
+            >
+              <span>Site no ar</span>
+              <IconExternalLink size={13} />
+            </a>
+          ) : null}
+          {isLive ? (
+            <form action={unpublishAction} onSubmit={confirmUnpublish}>
+              <button
+                type="submit"
+                disabled={pending}
+                className="publish-controls-unpublish"
+              >
+                {unpublishPending ? "Tirando do ar…" : "Tirar do ar"}
+              </button>
+            </form>
+          ) : null}
+        </div>
+        {needsRepublish ? (
+          <p className="publish-controls-hint">
+            Há mudanças no rascunho que ainda não estão no ar.
+          </p>
+        ) : null}
+        {error ? <p className="portal-error">{error}</p> : null}
+      </div>
+    );
+  }
 
   return (
     <div className="publish-controls">
@@ -102,43 +182,9 @@ export function SitePublishControls({
       ) : null}
 
       <div className="publish-controls-actions">
-        <form action={publishAction}>
-          <button
-            type="submit"
-            disabled={pending}
-            className={`portal-btn ${
-              needsRepublish || !isLive
-                ? "portal-btn-attention"
-                : "portal-btn-primary"
-            }`}
-          >
-            <IconRefresh size={14} />
-            <span>
-              {publishPending
-                ? isLive
-                  ? "Republicando…"
-                  : "Publicando…"
-                : isLive
-                  ? needsRepublish
-                    ? "Republicar agora"
-                    : "Republicar"
-                  : "Publicar site"}
-            </span>
-          </button>
-        </form>
+        {publishButton}
         {isLive ? (
-          <form
-            action={unpublishAction}
-            onSubmit={(event) => {
-              if (
-                !window.confirm(
-                  "Deseja retirar este site do ar? Os visitantes deixarão de acessar a página pública até uma nova publicação.",
-                )
-              ) {
-                event.preventDefault();
-              }
-            }}
-          >
+          <form action={unpublishAction} onSubmit={confirmUnpublish}>
             <button
               type="submit"
               disabled={pending}

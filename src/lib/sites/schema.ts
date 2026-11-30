@@ -22,6 +22,10 @@ export type SiteListItem = {
   template_key: TemplateKey;
   professional_id: string;
   professional_name: string;
+  /** Foto do profissional (miniatura do card). */
+  professional_photo_url: string | null;
+  /** Identidade visual (sites.theme) para a miniatura. */
+  theme: Record<string, unknown>;
   live_publication_id: string | null;
   published_version: number | null;
   published_at: string | null;

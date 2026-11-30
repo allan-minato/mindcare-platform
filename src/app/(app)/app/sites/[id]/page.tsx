@@ -3,11 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SiteSectionsEditor } from "@/app/(admin)/admin/sites/site-sections-editor";
-import {
-  PortalPage,
-  PortalPageHeader,
-  StatusChip,
-} from "@/components/portal";
+import { PortalPage, StatusChip } from "@/components/portal";
+import { SiteEditorHeader } from "@/components/site-editor/site-editor-header";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
@@ -41,13 +38,19 @@ export default async function PortalSitePage({ params }: PageProps) {
   const hasPendingChanges = site.has_pending_changes;
 
   const header = (
-    <PortalPageHeader
+    <SiteEditorHeader
       backHref="/app"
-      backLabel="Voltar ao início"
-      kicker="Editor"
+      backLabel="Início"
       title={site.name}
-      lead={`${site.slug} · ${templateLabel(site.template_key)}`}
       meta={
+        <>
+          {templateLabel(site.template_key)}
+          {" · "}
+          <span className="site-editor-slug">/{site.slug}</span>
+        </>
+      }
+      note="Edite textos, ordem e visibilidade com prévia ao vivo. Para colocar no ar, a equipe MindCare publica o site."
+      status={
         <StatusChip
           live={live}
           pending={hasPendingChanges}
@@ -65,21 +68,12 @@ export default async function PortalSitePage({ params }: PageProps) {
           href={previewHref}
           target="_blank"
           rel="noreferrer"
-          className="portal-btn portal-btn-primary"
+          className="portal-btn portal-btn-ghost"
         >
           Ver prévia
         </Link>
       }
     />
-  );
-
-  const aside = (
-    <section className="grid gap-1">
-      <p className="portal-hint" style={{ margin: 0, fontSize: "0.9rem" }}>
-        Edite textos, ordem e visibilidade com prévia ao vivo. Para colocar no
-        ar, a equipe MindCare publica o site.
-      </p>
-    </section>
   );
 
   if (!site.home_page) {
@@ -99,7 +93,6 @@ export default async function PortalSitePage({ params }: PageProps) {
         baseDocument={baseDocument}
         fullPreviewHref={previewHref}
         header={header}
-        aside={aside}
       />
     </main>
   );

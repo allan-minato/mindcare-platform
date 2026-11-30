@@ -139,7 +139,7 @@ export function SiteDomainsPanel({
             <button
               type="submit"
               disabled={addPending}
-              className="portal-btn portal-btn-sage"
+              className="portal-btn portal-btn-primary"
             >
               {addPending ? "Adicionando…" : "Adicionar domínio"}
             </button>

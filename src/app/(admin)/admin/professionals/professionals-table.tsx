@@ -94,7 +94,7 @@ export function ProfessionalsTable({
           {canWrite ? (
             <Link
               href="/admin/professionals/new"
-              className="portal-btn portal-btn-sage mt-2"
+              className="portal-btn portal-btn-primary mt-2"
             >
               <IconPlus size={15} />
               <span>Cadastrar profissional</span>

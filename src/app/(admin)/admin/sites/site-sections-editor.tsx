@@ -343,7 +343,7 @@ export function SiteSectionsEditor({
           <button
             type="submit"
             disabled={pending || sections.length === 0}
-            className="portal-btn portal-btn-sage portal-btn-sm"
+            className="portal-btn portal-btn-primary portal-btn-sm"
           >
             {pending ? "Salvando…" : "Salvar rascunho"}
           </button>

@@ -95,7 +95,7 @@ export default async function PortalHomePage() {
             {primarySite ? (
               <Link
                 href={`/app/sites/${primarySite.id}`}
-                className="portal-btn portal-btn-sage"
+                className="portal-btn portal-btn-primary"
               >
                 <IconLayout size={15} />
                 <span>Abrir editor do site</span>
@@ -186,7 +186,7 @@ export default async function PortalHomePage() {
               </p>
               <Link
                 href="/app/profile"
-                className="portal-btn portal-btn-sage mt-2"
+                className="portal-btn portal-btn-primary mt-2"
               >
                 Completar meu perfil
               </Link>
@@ -236,7 +236,7 @@ export default async function PortalHomePage() {
                       </Link>
                       <Link
                         href={`/app/sites/${site.id}/ai`}
-                        className="portal-btn portal-btn-soft portal-btn-sm"
+                        className="portal-btn portal-btn-ghost portal-btn-sm"
                       >
                         <IconSparkles size={14} />
                         <span>Criar com IA</span>

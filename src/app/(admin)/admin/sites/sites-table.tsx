@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { StatusChip } from "@/components/portal";
+import { SiteThumb } from "@/components/site-editor/site-thumb";
 import {
   IconExternalLink,
   IconGlobe,
@@ -37,6 +39,8 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [templateFilter, setTemplateFilter] = useState<string>("all");
   const [sortBy, setSortBy] = useState<SortKey>("updated");
+  const [view, setView] = useState<"cards" | "list">("cards");
+  const router = useRouter();
 
   const templates = useMemo(
     () => Array.from(new Set(sites.map((s) => s.template_key))),
@@ -94,7 +98,7 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
           {canWrite ? (
             <Link
               href="/admin/sites/new"
-              className="portal-btn portal-btn-sage mt-2"
+              className="portal-btn portal-btn-primary mt-2"
             >
               <IconPlus size={15} />
               <span>Criar novo site</span>
@@ -168,8 +172,97 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
             <option value="updated">Ordenar: Recém atualizados</option>
             <option value="name">Ordenar: Nome (A–Z)</option>
           </select>
+
+          <div className="mc-filter-group" role="group" aria-label="Modo de exibição">
+            <button
+              type="button"
+              className="mc-filter-pill"
+              data-active={view === "cards" ? "true" : "false"}
+              aria-pressed={view === "cards"}
+              onClick={() => setView("cards")}
+            >
+              Cards
+            </button>
+            <button
+              type="button"
+              className="mc-filter-pill"
+              data-active={view === "list" ? "true" : "false"}
+              aria-pressed={view === "list"}
+              onClick={() => setView("list")}
+            >
+              Lista
+            </button>
+          </div>
         </div>
       </div>
+
+      {filtered.length > 0 && view === "cards" ? (
+        <ul className="site-cards">
+          {filtered.map((site) => {
+            const live = Boolean(site.live_publication_id);
+            return (
+              <li key={site.id} className="site-card">
+                <Link
+                  href={`/admin/sites/${site.id}`}
+                  className="site-card-link"
+                  aria-label={`Abrir editor de ${site.name}`}
+                >
+                  <SiteThumb
+                    templateKey={site.template_key}
+                    theme={site.theme}
+                    name={site.professional_name}
+                    photoUrl={site.professional_photo_url}
+                  />
+                </Link>
+                <div className="site-card-body">
+                  <div className="site-card-head">
+                    <Link
+                      href={`/admin/sites/${site.id}`}
+                      className="site-card-title"
+                    >
+                      {site.name}
+                    </Link>
+                    <StatusChip
+                      live={live}
+                      label={
+                        live ? `No ar · v${site.published_version ?? "—"}` : "Rascunho"
+                      }
+                    />
+                  </div>
+                  <p className="site-card-meta">
+                    {site.professional_name} · {templateLabel(site.template_key)}
+                  </p>
+                  <div className="site-card-foot">
+                    <span className="site-card-date">
+                      Atualizado em {formatDate(site.updated_at)}
+                    </span>
+                    <span className="site-card-actions">
+                      <Link
+                        href={`/admin/sites/${site.id}/ai`}
+                        className="mc-icon-btn"
+                        title="Criar ou melhorar com IA"
+                        aria-label={`Criar ou melhorar ${site.name} com IA`}
+                      >
+                        <IconSparkles size={14} />
+                      </Link>
+                      <Link
+                        href={`/preview/${site.id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="mc-icon-btn"
+                        title="Abrir prévia"
+                        aria-label={`Abrir prévia de ${site.name}`}
+                      >
+                        <IconExternalLink size={14} />
+                      </Link>
+                    </span>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      ) : null}
 
       {filtered.length === 0 ? (
         <div className="portal-card portal-card-quiet">
@@ -191,7 +284,7 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
             </button>
           </div>
         </div>
-      ) : (
+      ) : view === "list" ? (
         <div className="mc-table-wrap">
           <table className="mc-table">
             <thead>
@@ -208,7 +301,16 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
               {filtered.map((site) => {
                 const live = Boolean(site.live_publication_id);
                 return (
-                  <tr key={site.id}>
+                  <tr
+                    key={site.id}
+                    className="mc-row-link"
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest("a, button")) {
+                        return;
+                      }
+                      router.push(`/admin/sites/${site.id}`);
+                    }}
+                  >
                     <td>
                       <Link
                         href={`/admin/sites/${site.id}`}
@@ -248,17 +350,11 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
                           href={`/admin/sites/${site.id}/ai`}
-                          className="portal-btn portal-btn-soft portal-btn-sm"
+                          className="mc-icon-btn"
                           title="Criar ou melhorar com IA"
+                          aria-label={`Criar ou melhorar ${site.name} com IA`}
                         >
-                          <IconSparkles size={13} />
-                          <span>IA</span>
-                        </Link>
-                        <Link
-                          href={`/admin/sites/${site.id}`}
-                          className="portal-btn portal-btn-primary portal-btn-sm"
-                        >
-                          Editor
+                          <IconSparkles size={14} />
                         </Link>
                         <Link
                           href={`/preview/${site.id}`}
@@ -278,7 +374,7 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
             </tbody>
           </table>
         </div>
-      )}
+      ) : null}
     </div>
   );
 }

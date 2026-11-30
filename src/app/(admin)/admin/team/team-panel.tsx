@@ -121,7 +121,7 @@ export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
             <button
               type="submit"
               disabled={invitePending}
-              className="portal-btn portal-btn-sage"
+              className="portal-btn portal-btn-primary"
             >
               {invitePending ? "Enviando convite…" : "Enviar convite"}
             </button>
@@ -241,7 +241,7 @@ function ActiveButton({
         type="submit"
         disabled={pending || disabled}
         className={`portal-btn portal-btn-sm ${
-          isActive ? "portal-btn-danger" : "portal-btn-sage"
+          isActive ? "portal-btn-danger" : "portal-btn-primary"
         }`}
       >
         {isActive ? "Desativar" : "Reativar"}

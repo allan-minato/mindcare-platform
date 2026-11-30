@@ -76,7 +76,7 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
               href={`/preview/${id}`}
               target="_blank"
               rel="noreferrer"
-              className="portal-btn portal-btn-primary"
+              className="portal-btn portal-btn-ghost"
             >
               Ver prévia
             </Link>

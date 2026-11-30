@@ -15,6 +15,7 @@ import { signOut } from "@/app/login/actions";
 import {
   IconBuilding,
   IconCalendar,
+  IconChevronDown,
   IconChevronRight,
   IconClipboard,
   IconGlobe,
@@ -49,6 +50,11 @@ export type ShellNavGroup = {
   label: string;
   badge?: string;
   items: ShellNavItem[];
+  /**
+   * Grupo secundário: mostra só o primeiro item e recolhe o resto atrás de
+   * um botão "ver mais" (abre sozinho quando a página atual está nele).
+   */
+  collapsible?: boolean;
 };
 
 export type ShellCommandItem = {
@@ -187,6 +193,7 @@ export function PortalShell({
   const pathname = usePathname();
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
@@ -335,38 +342,80 @@ export function PortalShell({
         </div>
 
         <nav className="mc-sidebar-scroll">
-          {navGroups.map((group) => (
-            <div key={group.label} className="mc-nav-group">
-              <div className="mc-nav-group-label">
-                <span>{group.label}</span>
-                {group.badge ? (
-                  <span className="beta-badge beta-badge-sm">{group.badge}</span>
+          {navGroups.map((group) => {
+            const hiddenItems = group.collapsible ? group.items.slice(1) : [];
+            const groupOpen =
+              !group.collapsible ||
+              openGroups.includes(group.label) ||
+              hiddenItems.some((item) => item.match(pathname));
+            const visibleItems =
+              group.collapsible && !groupOpen
+                ? group.items.slice(0, 1)
+                : group.items;
+            const listId = `nav-group-${group.label
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")}`;
+            return (
+              <div
+                key={group.label}
+                className="mc-nav-group"
+                data-collapsible={group.collapsible ? "true" : undefined}
+              >
+                <div className="mc-nav-group-label">
+                  <span>{group.label}</span>
+                  {group.badge ? (
+                    <span className="beta-badge beta-badge-sm">{group.badge}</span>
+                  ) : null}
+                </div>
+                <div id={listId} className="mc-nav-group-items">
+                  {visibleItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = item.match(pathname);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="mc-nav-item"
+                        data-active={active ? "true" : "false"}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setDrawerOpen(false)}
+                      >
+                        <Icon size={17} />
+                        <span className="mc-nav-item-label">{item.label}</span>
+                        {item.badge ? (
+                          <span className="beta-badge beta-badge-sm">
+                            {item.badge}
+                          </span>
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                </div>
+                {group.collapsible && hiddenItems.length > 0 ? (
+                  <button
+                    type="button"
+                    className="mc-nav-toggle"
+                    aria-expanded={groupOpen}
+                    aria-controls={listId}
+                    onClick={() =>
+                      setOpenGroups((current) =>
+                        current.includes(group.label)
+                          ? current.filter((label) => label !== group.label)
+                          : [...current, group.label],
+                      )
+                    }
+                  >
+                    <IconChevronDown size={14} />
+                    <span>
+                      {groupOpen
+                        ? "Mostrar menos"
+                        : `Ver ${hiddenItems.length} demonstrações`}
+                    </span>
+                  </button>
                 ) : null}
               </div>
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = item.match(pathname);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="mc-nav-item"
-                    data-active={active ? "true" : "false"}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                  >
-                    <Icon size={17} />
-                    <span className="mc-nav-item-label">{item.label}</span>
-                    {item.badge ? (
-                      <span className="beta-badge beta-badge-sm">
-                        {item.badge}
-                      </span>
-                    ) : null}
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         <div className="mc-sidebar-foot">
@@ -579,8 +628,20 @@ export function buildAdminNavGroups(canManageTeam: boolean): ShellNavGroup[] {
       ],
     },
     {
+      label: "Comercial",
+      items: [
+        {
+          href: "/apresentacao",
+          label: "Apresentação",
+          icon: IconPresentation,
+          match: (p) => p.startsWith("/apresentacao"),
+        },
+      ],
+    },
+    {
       label: "Ecossistema futuro",
       badge: "BETA",
+      collapsible: true,
       items: [
         {
           href: "/admin/beta",
@@ -594,17 +655,6 @@ export function buildAdminNavGroups(canManageTeam: boolean): ShellNavGroup[] {
           icon: BETA_ICONS[mod.slug],
           match: (p: string) => p.startsWith(`/admin/beta/${mod.slug}`),
         })),
-      ],
-    },
-    {
-      label: "Comercial",
-      items: [
-        {
-          href: "/apresentacao",
-          label: "Apresentação",
-          icon: IconPresentation,
-          match: (p) => p.startsWith("/apresentacao"),
-        },
       ],
     },
   ];
@@ -655,8 +705,20 @@ export function buildAppNavGroups(): ShellNavGroup[] {
       ],
     },
     {
+      label: "Comercial",
+      items: [
+        {
+          href: "/apresentacao",
+          label: "Apresentação MindCare",
+          icon: IconPresentation,
+          match: (p) => p.startsWith("/apresentacao"),
+        },
+      ],
+    },
+    {
       label: "Ecossistema futuro",
       badge: "BETA",
+      collapsible: true,
       items: [
         {
           href: "/app/beta",
@@ -670,17 +732,6 @@ export function buildAppNavGroups(): ShellNavGroup[] {
           icon: BETA_ICONS[mod.slug],
           match: (p: string) => p.startsWith(`/app/beta/${mod.slug}`),
         })),
-      ],
-    },
-    {
-      label: "Comercial",
-      items: [
-        {
-          href: "/apresentacao",
-          label: "Apresentação MindCare",
-          icon: IconPresentation,
-          match: (p) => p.startsWith("/apresentacao"),
-        },
       ],
     },
   ];

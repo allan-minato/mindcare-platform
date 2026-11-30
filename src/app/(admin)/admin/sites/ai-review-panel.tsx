@@ -152,7 +152,7 @@ export function AiReviewPanel({
           </div>
           <Link
             href={editorHref}
-            className="portal-btn portal-btn-sage portal-btn-sm"
+            className="portal-btn portal-btn-primary portal-btn-sm"
           >
             <span>Abrir no editor</span>
             <IconArrowRight size={14} />
@@ -330,7 +330,7 @@ export function AiReviewPanel({
           </Link>
           <button
             type="submit"
-            className="portal-btn portal-btn-sage"
+            className="portal-btn portal-btn-primary"
             disabled={pending || totalSelected === 0}
           >
             <IconCheck size={15} />

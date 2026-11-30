@@ -4,12 +4,8 @@ import { notFound } from "next/navigation";
 
 import { SitePublishControls } from "@/app/(admin)/admin/sites/site-publish-controls";
 import { SiteSectionsEditor } from "@/app/(admin)/admin/sites/site-sections-editor";
-import {
-  PortalPage,
-  PortalPageHeader,
-  PortalSection,
-  StatusChip,
-} from "@/components/portal";
+import { PortalPage, StatusChip } from "@/components/portal";
+import { SiteEditorHeader } from "@/components/site-editor/site-editor-header";
 import { hasMinRole, requireAdminProfile } from "@/lib/auth/admin";
 import { publicSiteUrl } from "@/lib/sites/host";
 import { sitePublicationChipLabel } from "@/lib/sites/publication-label";
@@ -50,16 +46,24 @@ export default async function SiteDetailPage({ params }: PageProps) {
     : "Rascunho — ainda não está no ar";
   const previewHref = `/preview/${site.id}`;
 
+  const previewLink = (
+    <Link
+      href={previewHref}
+      target="_blank"
+      rel="noreferrer"
+      className="portal-btn portal-btn-ghost"
+    >
+      Ver prévia
+    </Link>
+  );
+
   const header = (
-    <PortalPageHeader
+    <SiteEditorHeader
       backHref="/admin/sites"
-      backLabel="Voltar aos sites"
-      kicker="Editor"
+      backLabel="Sites"
       title={site.name}
-      lead={
+      meta={
         <>
-          {site.slug}
-          {" · "}
           {templateLabel(site.template_key)}
           {" · "}
           <Link
@@ -68,9 +72,11 @@ export default async function SiteDetailPage({ params }: PageProps) {
           >
             {site.professional_name}
           </Link>
+          {" · "}
+          <span className="site-editor-slug">/{site.slug}</span>
         </>
       }
-      meta={
+      status={
         <StatusChip
           live={isLive}
           pending={hasPendingChanges}
@@ -82,69 +88,33 @@ export default async function SiteDetailPage({ params }: PageProps) {
         />
       }
       actions={
-        <Link
-          href={previewHref}
-          target="_blank"
-          rel="noreferrer"
-          className="portal-btn portal-btn-primary"
-        >
-          Ver prévia
-        </Link>
-      }
-    />
-  );
-
-  const aside = (
-    <>
-      <PortalSection title="Publicação" description={statusLabel}>
-        {canPublish ? (
+        canPublish ? (
           <SitePublishControls
+            variant="compact"
             siteId={site.id}
             isLive={isLive}
             hasPendingChanges={hasPendingChanges}
             publicUrl={publicSiteUrl(site.slug)}
             statusLabel={statusLabel}
+            extraActions={previewLink}
           />
         ) : (
-          <p className="portal-hint" style={{ margin: 0 }}>
-            {statusLabel}
-            {isLive ? (
-              <>
-                {" · "}
-                <a
-                  href={publicSiteUrl(site.slug)}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="underline-offset-4 hover:underline"
-                >
-                  Abrir site público
-                </a>
-              </>
-            ) : null}
-            . Sua conta pode ver, mas não publicar.
-          </p>
-        )}
-      </PortalSection>
-
-      <PortalSection title="Página inicial">
-        {site.home_page ? (
-          <p className="portal-hint" style={{ margin: 0 }}>
-            {site.home_page.path} — {site.home_page.title} · {sections.length}{" "}
-            seções
-          </p>
-        ) : (
-          <p className="portal-error">Página `/` não encontrada.</p>
-        )}
-      </PortalSection>
-    </>
+          previewLink
+        )
+      }
+      note={
+        canPublish ? null : (
+          <>{statusLabel}. Sua conta pode ver, mas não publicar.</>
+        )
+      }
+    />
   );
 
   if (!site.home_page) {
     return (
       <PortalPage>
         {header}
-        {aside}
-        <p className="portal-hint">Nenhuma seção para editar.</p>
+        <p className="portal-error">Página `/` não encontrada.</p>
       </PortalPage>
     );
   }
@@ -157,7 +127,6 @@ export default async function SiteDetailPage({ params }: PageProps) {
         baseDocument={baseDocument}
         fullPreviewHref={previewHref}
         header={header}
-        aside={aside}
       />
     </main>
   );

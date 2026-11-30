@@ -273,7 +273,7 @@ export function BlogPostForm({
                 <button
                   type="submit"
                   disabled={pending}
-                  className="portal-btn portal-btn-sage"
+                  className="portal-btn portal-btn-primary"
                 >
                   {pending ? "Salvando…" : "Salvar post"}
                 </button>

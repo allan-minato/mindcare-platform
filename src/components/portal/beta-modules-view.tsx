@@ -161,7 +161,7 @@ export function BetaModulesHub({ root }: { root: PortalRoot }) {
               <div className="pres-card-footer">
                 <Link
                   href={`${root}/beta/${mod.slug}`}
-                  className="portal-btn portal-btn-primary portal-btn-sm w-full"
+                  className="portal-btn portal-btn-ghost portal-btn-sm w-full"
                 >
                   <span>Abrir demonstração</span>
                   <IconArrowRight size={14} />

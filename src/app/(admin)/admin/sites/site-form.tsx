@@ -218,7 +218,7 @@ export function SiteForm({
           <button
             type="submit"
             disabled={pending}
-            className="portal-btn portal-btn-sage"
+            className="portal-btn portal-btn-primary"
           >
             {pending ? "Criando site…" : "Criar site"}
           </button>

@@ -111,7 +111,7 @@ export default async function AdminPage() {
               </Link>
               <Link
                 href="/admin/sites/new"
-                className="portal-btn portal-btn-sage"
+                className="portal-btn portal-btn-primary"
               >
                 <IconPlus size={15} />
                 <span>Criar site</span>
@@ -226,7 +226,7 @@ export default async function AdminPage() {
               {canWrite ? (
                 <Link
                   href="/admin/sites/new"
-                  className="portal-btn portal-btn-sage mt-2"
+                  className="portal-btn portal-btn-primary mt-2"
                 >
                   <IconPlus size={15} />
                   <span>Criar primeiro site</span>
@@ -271,7 +271,7 @@ export default async function AdminPage() {
                       </Link>
                       <Link
                         href={`/admin/sites/${site.id}/ai`}
-                        className="portal-btn portal-btn-soft portal-btn-sm"
+                        className="portal-btn portal-btn-ghost portal-btn-sm"
                         title="Criar ou melhorar com IA"
                       >
                         <IconSparkles size={13} />

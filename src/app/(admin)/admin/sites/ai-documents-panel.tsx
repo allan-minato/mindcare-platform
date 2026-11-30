@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef, useState } from "react";
 
 import {
   deleteSiteAiDocument,
@@ -155,7 +155,7 @@ export function AiDocumentsPanel({
           <form action={generateFormAction} className="shrink-0">
             <button
               type="submit"
-              className="portal-btn portal-btn-sage"
+              className="portal-btn portal-btn-primary"
               disabled={!readyToGenerate || generatePending}
             >
               <IconSparkles size={15} />
@@ -271,30 +271,116 @@ function DocumentSlot({
         <p className="portal-error text-xs">{document.extraction_error}</p>
       ) : null}
 
-      <form
-        action={uploadFormAction}
-        className="mt-auto grid gap-2 border-t border-[var(--portal-line)] pt-3"
-      >
-        <input type="hidden" name="document_type" value={type} />
-        <label className="grid gap-1 text-xs font-medium text-[var(--portal-muted)]">
-          <span>Selecionar PDF (até 10 MB)</span>
-          <input
-            type="file"
-            name="file"
-            accept="application/pdf,.pdf"
-            required
-            className="portal-input text-xs file:mr-2 file:rounded-md file:border-0 file:bg-[var(--portal-paper-subtle)] file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-[var(--portal-ink)]"
-          />
-        </label>
-        <button
-          type="submit"
-          className="portal-btn portal-btn-ghost portal-btn-sm w-full"
-          disabled={uploadPending}
-        >
-          <IconUpload size={13} />
-          <span>{document ? "Substituir PDF" : "Enviar PDF"}</span>
-        </button>
-      </form>
+      <PdfDropzone
+        type={type}
+        hasDocument={Boolean(document)}
+        uploadFormAction={uploadFormAction}
+        uploadPending={uploadPending}
+      />
     </div>
+  );
+}
+
+const MAX_PDF_BYTES = 10 * 1024 * 1024;
+
+/**
+ * Área de arrastar e soltar (ou clicar) que envia o PDF assim que ele é
+ * escolhido — sem o campo de arquivo nativo do navegador.
+ */
+function PdfDropzone({
+  type,
+  hasDocument,
+  uploadFormAction,
+  uploadPending,
+}: {
+  type: AiDocumentType;
+  hasDocument: boolean;
+  uploadFormAction: (payload: FormData) => void;
+  uploadPending: boolean;
+}) {
+  const formRef = useRef<HTMLFormElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const [dragging, setDragging] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [sending, setSending] = useState<string | null>(null);
+  const inputId = `pdf-${type}`;
+
+  function submitFile(file: File | undefined) {
+    if (!file || !inputRef.current) {
+      return;
+    }
+    const isPdf =
+      file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
+    if (!isPdf) {
+      setError("Envie um arquivo PDF.");
+      return;
+    }
+    if (file.size > MAX_PDF_BYTES) {
+      setError("O PDF deve ter no máximo 10 MB.");
+      return;
+    }
+    setError(null);
+    setSending(file.name);
+    const transfer = new DataTransfer();
+    transfer.items.add(file);
+    inputRef.current.files = transfer.files;
+    formRef.current?.requestSubmit();
+  }
+
+  const busy = uploadPending && sending !== null;
+
+  return (
+    <form
+      ref={formRef}
+      action={uploadFormAction}
+      className="mt-auto grid gap-2 border-t border-[var(--portal-line)] pt-3"
+    >
+      <input type="hidden" name="document_type" value={type} />
+      <input
+        ref={inputRef}
+        id={inputId}
+        type="file"
+        name="file"
+        accept="application/pdf,.pdf"
+        className="sr-only"
+        disabled={uploadPending}
+        onChange={(event) => submitFile(event.target.files?.[0])}
+      />
+      <label
+        htmlFor={inputId}
+        className={`mc-dropzone${hasDocument ? " mc-dropzone-compact" : ""}`}
+        data-dragging={dragging ? "true" : undefined}
+        data-busy={busy ? "true" : undefined}
+        onDragOver={(event) => {
+          event.preventDefault();
+          setDragging(true);
+        }}
+        onDragLeave={() => setDragging(false)}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          submitFile(event.dataTransfer.files?.[0]);
+        }}
+      >
+        <IconUpload size={hasDocument ? 14 : 18} />
+        {busy ? (
+          <span className="mc-dropzone-title">Enviando {sending}…</span>
+        ) : hasDocument ? (
+          <span className="mc-dropzone-title">
+            Substituir: arraste outro PDF ou clique
+          </span>
+        ) : (
+          <>
+            <span className="mc-dropzone-title">Arraste o PDF aqui</span>
+            <span className="mc-dropzone-hint">ou clique para escolher · até 10 MB</span>
+          </>
+        )}
+      </label>
+      {error ? (
+        <p className="portal-error text-xs" role="alert">
+          {error}
+        </p>
+      ) : null}
+    </form>
   );
 }
