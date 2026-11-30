@@ -37,7 +37,17 @@
   --portal-warn-soft: rgba(180, 110, 20, 0.13);
   --portal-danger: #a82a2a;
   --portal-danger-soft: rgba(168, 42, 42, 0.1);
+  --portal-danger-border: rgba(168, 42, 42, 0.22);
   --portal-info: #2254b8;
+
+  /* Superfícies auxiliares */
+  --portal-on-ink: #fffdf9;
+  --portal-preview-desk: #eae6de;
+
+  /* Movimento (microinterações discretas) */
+  --portal-duration-fast: 0.16s;
+  --portal-duration: 0.24s;
+  --portal-lift: translateY(-2px);
   --portal-info-soft: rgba(34, 84, 184, 0.1);
 
   /* Elevation & Geometry */
@@ -4967,5 +4977,194 @@ input.sr-only:focus-visible + .mc-dropzone {
 @media (prefers-reduced-motion: reduce) {
   .mc-toast {
     animation: none;
+  }
+}
+/* ==========================================================================
+   Pacote 3 — tabelas no celular, microinterações e componentes compartilhados
+   ========================================================================== */
+
+/* Tabelas viram cards no celular (rótulo vem de data-label) */
+@media (max-width: 720px) {
+  .mc-table-wrap {
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .mc-table,
+  .mc-table tbody {
+    display: block;
+    width: 100%;
+  }
+  .mc-table thead {
+    display: none;
+  }
+  .mc-table tbody {
+    display: grid;
+    gap: 0.75rem;
+  }
+  .mc-table tr {
+    display: grid;
+    gap: 0.55rem;
+    padding: 0.9rem 1rem;
+    border: 1px solid var(--portal-line);
+    border-radius: var(--portal-radius-sm);
+    background: var(--portal-paper-elevated);
+    box-shadow: var(--portal-shadow-xs);
+  }
+  .mc-table td {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-width: 0;
+    padding: 0 !important;
+    border: 0 !important;
+    text-align: right;
+  }
+  .mc-table td::before {
+    content: attr(data-label);
+    flex-shrink: 0;
+    color: var(--portal-subtle);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  /* Primeira célula (nome) ocupa a linha toda, sem rótulo */
+  .mc-table td:first-child {
+    display: block;
+    padding-bottom: 0.35rem !important;
+    border-bottom: 1px solid var(--portal-line) !important;
+    text-align: left;
+  }
+  .mc-table td:first-child::before {
+    content: none;
+  }
+  .mc-table td[data-label="Ações"] {
+    justify-content: flex-end;
+    padding-top: 0.2rem !important;
+  }
+  .mc-table td[data-label="Ações"]::before {
+    content: none;
+  }
+}
+
+/* Aba segmentada compartilhada (Editar / Prévia, Desktop / Mobile) */
+.mc-segment {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.38rem 0.75rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--portal-muted);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background var(--portal-duration-fast) var(--portal-ease),
+    color var(--portal-duration-fast) var(--portal-ease);
+}
+.mc-segment:hover {
+  color: var(--portal-ink);
+}
+.mc-segment[data-active="true"] {
+  background: var(--portal-ink);
+  color: var(--portal-on-ink);
+}
+.mc-segment:focus-visible {
+  outline: 2px solid var(--portal-sage);
+  outline-offset: 2px;
+}
+.mc-segment-sm {
+  gap: 0.35rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  font-size: inherit;
+}
+
+/* Prévia ao vivo: superfícies por token */
+.live-preview-desk {
+  background: var(--portal-preview-desk);
+}
+.live-preview-banner {
+  padding: 0.5rem 0.75rem;
+  background: var(--portal-ink);
+  color: var(--portal-on-ink);
+  font-size: 0.75rem;
+  letter-spacing: 0.025em;
+  text-align: center;
+}
+
+.portal-card-danger {
+  border-color: var(--portal-danger-border);
+}
+
+/* Microinterações discretas */
+@keyframes mc-page-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.portal-page {
+  animation: mc-page-in var(--portal-duration) var(--portal-ease) both;
+}
+.portal-subnav-link {
+  transition: background var(--portal-duration-fast) var(--portal-ease),
+    color var(--portal-duration-fast) var(--portal-ease),
+    box-shadow var(--portal-duration-fast) var(--portal-ease);
+}
+.mc-kpi-card,
+.pipeline-column,
+.portal-list-item {
+  transition: transform var(--portal-duration) var(--portal-ease),
+    box-shadow var(--portal-duration) var(--portal-ease),
+    border-color var(--portal-duration) var(--portal-ease);
+}
+.mc-kpi-card:hover {
+  transform: var(--portal-lift);
+  box-shadow: var(--portal-shadow-md);
+}
+.pipeline-column:hover {
+  border-color: var(--portal-line-hover);
+}
+.mc-table tbody tr {
+  transition: background var(--portal-duration-fast) var(--portal-ease);
+}
+.mc-row-link:hover {
+  background: var(--portal-surface-tint);
+}
+.portal-btn:not(:disabled):hover {
+  transform: translateY(-0.5px);
+}
+/* Troca de cor/fonte na prévia da identidade visual com fade suave */
+.theme-preview [class*="-root "],
+.theme-preview [class*="-root "] * {
+  transition: color 0.35s var(--portal-ease), background-color 0.35s var(--portal-ease),
+    border-color 0.35s var(--portal-ease), fill 0.35s var(--portal-ease);
+}
+.mc-progress-fill,
+.pipeline-bar-segment {
+  transition: width 0.6s var(--portal-ease), flex-grow 0.6s var(--portal-ease);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portal-page {
+    animation: none;
+  }
+  .mc-kpi-card:hover,
+  .site-card:hover,
+  .portal-btn:not(:disabled):hover {
+    transform: none;
+  }
+  .theme-preview [class*="-root "],
+  .theme-preview [class*="-root "] * {
+    transition: none;
   }
 }

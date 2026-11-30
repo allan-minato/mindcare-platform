@@ -9,6 +9,7 @@ import type {
   SiteTemplateOption,
 } from "@/lib/sites/schema";
 import { isTemplateKey, type TemplateKey } from "@/lib/templates/registry";
+import { SegmentedTab } from "@/components/portal/segmented-tab";
 
 type CreateSiteWorkspaceProps = {
   professionals: EligibleProfessional[];
@@ -61,30 +62,18 @@ export function CreateSiteWorkspace({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b border-[var(--portal-line)] bg-white px-5 py-2 lg:hidden">
-        <button
-          type="button"
+        <SegmentedTab
+          active={mobileTab === "form"}
           onClick={() => setMobileTab("form")}
-          className="rounded-lg px-3 py-1.5 text-sm font-semibold"
-          style={
-            mobileTab === "form"
-              ? { background: "#161412", color: "#fffdf9" }
-              : { background: "transparent", color: "#6e675e" }
-          }
         >
           Configuração
-        </button>
-        <button
-          type="button"
+        </SegmentedTab>
+        <SegmentedTab
+          active={mobileTab === "preview"}
           onClick={() => setMobileTab("preview")}
-          className="rounded-lg px-3 py-1.5 text-sm font-semibold"
-          style={
-            mobileTab === "preview"
-              ? { background: "#161412", color: "#fffdf9" }
-              : { background: "transparent", color: "#6e675e" }
-          }
         >
           Prévia do template
-        </button>
+        </SegmentedTab>
       </div>
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(25rem,33rem)_minmax(0,1fr)]">

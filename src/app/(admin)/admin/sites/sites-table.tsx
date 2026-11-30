@@ -311,7 +311,7 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
                       router.push(`/admin/sites/${site.id}`);
                     }}
                   >
-                    <td>
+                    <td data-label="Site">
                       <Link
                         href={`/admin/sites/${site.id}`}
                         className="mc-cell-primary"
@@ -320,7 +320,7 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
                       </Link>
                       <span className="mc-cell-sub">/{site.slug}</span>
                     </td>
-                    <td>
+                    <td data-label="Profissional">
                       <Link
                         href={`/admin/professionals/${site.professional_id}`}
                         className="text-[var(--portal-ink-soft)] underline-offset-4 hover:text-[var(--portal-ink)] hover:underline"
@@ -328,12 +328,12 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
                         {site.professional_name}
                       </Link>
                     </td>
-                    <td>
+                    <td data-label="Template">
                       <span className="beta-pill">
                         {templateLabel(site.template_key)}
                       </span>
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <StatusChip
                         live={live}
                         label={
@@ -343,10 +343,10 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
                         }
                       />
                     </td>
-                    <td className="text-[var(--portal-muted)] whitespace-nowrap">
+                    <td data-label="Atualizado" className="text-[var(--portal-muted)] whitespace-nowrap">
                       {formatDate(site.updated_at)}
                     </td>
-                    <td>
+                    <td data-label="Ações">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
                           href={`/admin/sites/${site.id}/ai`}

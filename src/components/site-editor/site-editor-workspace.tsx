@@ -8,6 +8,7 @@ import {
 } from "@/components/site-editor/build-live-document";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
 import type { SiteDocument } from "@/lib/sites/document";
+import { SegmentedTab } from "@/components/portal/segmented-tab";
 
 type MobileTab = "edit" | "preview";
 
@@ -39,18 +40,18 @@ export function SiteEditorWorkspace({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b border-[var(--portal-line)] bg-white px-5 py-2 lg:hidden">
-        <TabButton
+        <SegmentedTab
           active={mobileTab === "edit"}
           onClick={() => setMobileTab("edit")}
         >
           Editar conteúdo
-        </TabButton>
-        <TabButton
+        </SegmentedTab>
+        <SegmentedTab
           active={mobileTab === "preview"}
           onClick={() => setMobileTab("preview")}
         >
           Prévia ao vivo
-        </TabButton>
+        </SegmentedTab>
       </div>
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(25rem,33rem)_minmax(0,1fr)]">
@@ -80,30 +81,5 @@ export function SiteEditorWorkspace({
         </div>
       </div>
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-lg px-3 py-1.5 text-sm font-semibold transition"
-      style={
-        active
-          ? { background: "#161412", color: "#fffdf9" }
-          : { background: "transparent", color: "#6e675e" }
-      }
-    >
-      {children}
-    </button>
   );
 }

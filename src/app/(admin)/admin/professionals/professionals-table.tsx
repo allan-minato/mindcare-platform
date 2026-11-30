@@ -191,7 +191,7 @@ export function ProfessionalsTable({
                 const active = professional.status === "active";
                 return (
                   <tr key={professional.id}>
-                    <td>
+                    <td data-label="Profissional">
                       <div className="flex items-center gap-3">
                         <span className="mc-avatar" aria-hidden="true">
                           {getInitials(professional.full_name)}
@@ -206,7 +206,7 @@ export function ProfessionalsTable({
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Registro">
                       {professional.council && professional.registration_number ? (
                         <span className="font-medium text-[var(--portal-ink-soft)]">
                           {councilLabel(professional.council)}{" "}
@@ -218,16 +218,16 @@ export function ProfessionalsTable({
                         </span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <StatusChip
                         live={active}
                         label={professionalStatusLabel(professional.status)}
                       />
                     </td>
-                    <td className="text-[var(--portal-muted)] whitespace-nowrap">
+                    <td data-label="Atualizado" className="text-[var(--portal-muted)] whitespace-nowrap">
                       {formatDate(professional.updated_at)}
                     </td>
-                    <td>
+                    <td data-label="Ações">
                       <div className="flex items-center justify-end gap-1.5">
                         {canWrite && professional.status !== "archived" ? (
                           <Link

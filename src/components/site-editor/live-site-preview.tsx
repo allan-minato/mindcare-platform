@@ -22,6 +22,7 @@ import type {
 } from "@/lib/sites/document";
 import { BlogPostRenderer } from "@/templates/blog/render";
 import { TemplateRenderer } from "@/templates/render";
+import { SegmentedTab } from "@/components/portal/segmented-tab";
 
 export type PreviewDevice = "desktop" | "mobile";
 
@@ -194,20 +195,20 @@ export function LiveSitePreview({
             {badge}
           </span>
           <div className="flex rounded-lg border border-[var(--portal-line-strong)] bg-white p-0.5 text-xs">
-            <DeviceButton
+            <SegmentedTab size="sm"
               active={device === "desktop"}
               onClick={() => setDevice("desktop")}
             >
               <IconMonitor size={13} />
               <span>Desktop</span>
-            </DeviceButton>
-            <DeviceButton
+            </SegmentedTab>
+            <SegmentedTab size="sm"
               active={device === "mobile"}
               onClick={() => setDevice("mobile")}
             >
               <IconSmartphone size={13} />
               <span>Mobile</span>
-            </DeviceButton>
+            </SegmentedTab>
           </div>
           <div className="flex items-center gap-0.5 rounded-lg border border-[var(--portal-line-strong)] bg-white p-0.5 text-xs">
             <ZoomButton
@@ -260,7 +261,7 @@ export function LiveSitePreview({
         className={`relative min-h-0 flex-1 overflow-hidden rounded-xl border border-[var(--portal-line-strong)] ${
           device === "mobile"
             ? "overflow-auto bg-[radial-gradient(ellipse_at_center,#2d2b28_0%,#181614_60%,#100e0c_100%)]"
-            : "bg-[#eae6de] p-2"
+            : "live-preview-desk p-2"
         }`}
       >
         {device === "mobile" ? (
@@ -343,8 +344,7 @@ export function LiveSitePreview({
                     basePath={linkBasePath}
                     banner={
                       <div
-                        className="px-3 py-2 text-center text-xs tracking-wide"
-                        style={{ background: "#161412", color: "#fffcf8" }}
+                        className="live-preview-banner"
                       >
                         Prévia ao vivo · desktop 1280px
                       </div>
@@ -476,30 +476,6 @@ function resolvePreviewHref(href: string, previewBase: string): string | null {
   return null;
 }
 
-function DeviceButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 font-semibold transition"
-      style={
-        active
-          ? { background: "#161412", color: "#fffdf9" }
-          : { background: "transparent", color: "#6e675e" }
-      }
-    >
-      {children}
-    </button>
-  );
-}
 
 function ZoomButton({
   label,

@@ -9,6 +9,7 @@ import { Markdown } from "@/lib/markdown";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { suggestPostSlug, type SitePost } from "@/lib/sites/posts";
 import { useActionToast } from "@/components/portal/toast";
+import { SegmentedTab } from "@/components/portal/segmented-tab";
 
 type MobileTab = "edit" | "preview";
 
@@ -102,18 +103,18 @@ export function BlogPostForm({
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b border-[var(--portal-line)] bg-white px-5 py-2 lg:hidden">
-        <TabButton
+        <SegmentedTab
           active={mobileTab === "edit"}
           onClick={() => setMobileTab("edit")}
         >
           Editar artigo
-        </TabButton>
-        <TabButton
+        </SegmentedTab>
+        <SegmentedTab
           active={mobileTab === "preview"}
           onClick={() => setMobileTab("preview")}
         >
           Prévia ao vivo
-        </TabButton>
+        </SegmentedTab>
       </div>
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(25rem,33rem)_minmax(0,1fr)]">
@@ -286,7 +287,7 @@ export function BlogPostForm({
             </form>
 
             {deleteAction ? (
-              <div className="portal-card border-[rgba(168,42,42,0.22)]">
+              <div className="portal-card portal-card-danger">
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <p className="m-0 text-sm font-semibold text-[var(--portal-danger)]">
@@ -352,31 +353,6 @@ export function BlogPostForm({
         .site-md-preview code { font-size: 0.85em; background: rgba(0,0,0,0.06); padding: 0.1em 0.3em; border-radius: 4px; }
       `}</style>
     </div>
-  );
-}
-
-function TabButton({
-  active,
-  onClick,
-  children,
-}: {
-  active: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-lg px-3 py-1.5 text-sm font-semibold transition"
-      style={
-        active
-          ? { background: "#161412", color: "#fffdf9" }
-          : { color: "#6e675e" }
-      }
-    >
-      {children}
-    </button>
   );
 }
 

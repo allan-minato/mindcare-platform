@@ -25,8 +25,7 @@ type SiteSeoFormProps = {
 
 const initialState: SeoActionState = {};
 
-const inputClass =
-  "w-full rounded-[10px] border border-[rgba(20,18,16,0.16)] bg-[rgba(255,252,248,0.9)] px-3 py-2 text-sm text-[#141210] outline-none transition focus:border-[#a68655] focus:shadow-[0_0_0_3px_rgba(166,134,85,0.14)]";
+const inputClass = "portal-input";
 
 export function SiteSeoForm({
   action,
