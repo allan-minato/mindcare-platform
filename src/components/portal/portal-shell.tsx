@@ -13,10 +13,13 @@ import {
 
 import { signOut } from "@/app/login/actions";
 import {
+  IconArrowLeft,
   IconBuilding,
   IconCalendar,
+  IconChevronDown,
   IconChevronRight,
   IconClipboard,
+  IconExternalLink,
   IconGlobe,
   IconHome,
   IconKanban,
@@ -34,6 +37,16 @@ import {
   IconX,
   type IconProps,
 } from "@/components/portal/icons";
+import {
+  SiteNavProvider,
+  type SiteNavSummary,
+} from "@/components/portal/site-nav-context";
+import {
+  SITE_AREA_META,
+  resolveSiteArea,
+  siteWorkspaceItems,
+} from "@/components/portal/site-workspace-nav";
+import { Toaster } from "@/components/portal/toast";
 import { BETA_MODULES, type BetaModuleSlug } from "@/lib/roadmap/beta-modules";
 
 export type ShellNavItem = {
@@ -49,6 +62,11 @@ export type ShellNavGroup = {
   label: string;
   badge?: string;
   items: ShellNavItem[];
+  /**
+   * Grupo secundário: mostra só o primeiro item e recolhe o resto atrás de
+   * um botão "ver mais" (abre sozinho quando a página atual está nele).
+   */
+  collapsible?: boolean;
 };
 
 export type ShellCommandItem = {
@@ -92,11 +110,13 @@ function buildBreadcrumbs(
   mode: "admin" | "app",
 ): Array<{ label: string; href?: string }> {
   const rootHref = mode === "admin" ? "/admin" : "/app";
-  const rootLabel = mode === "admin" ? "Admin" : "Portal";
+  const rootLabel = mode === "admin" ? "Admin" : "Início";
 
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length <= 1) {
-    return [{ label: rootLabel }, { label: "Visão geral" }];
+    return mode === "app"
+      ? [{ label: "Início" }]
+      : [{ label: rootLabel }, { label: "Visão geral" }];
   }
 
   const crumbs: Array<{ label: string; href?: string }> = [
@@ -118,7 +138,7 @@ function buildBreadcrumbs(
     if (mode === "admin") {
       crumbs.push({ label: "Sites", href: "/admin/sites" });
     } else {
-      crumbs.push({ label: "Meu site", href: rootHref });
+      crumbs.push({ label: "Início", href: rootHref });
     }
     if (segments[2] === "new") {
       crumbs.push({ label: "Novo site" });
@@ -137,15 +157,15 @@ function buildBreadcrumbs(
           );
           if (segments[4]) crumbs.push({ label: "Revisar sugestões" });
         } else if (sub === "seo") {
-          crumbs.push({ label: "SEO e descoberta" });
+          crumbs.push({ label: "SEO" });
         } else if (sub === "blog") {
           crumbs.push(
             segments[4]
               ? { label: "Blog", href: `${siteRoot}/blog` }
               : { label: "Blog" },
           );
-          if (segments[4] === "new") crumbs.push({ label: "Novo post" });
-          else if (segments[4]) crumbs.push({ label: "Editar post" });
+          if (segments[4] === "new") crumbs.push({ label: "Novo artigo" });
+          else if (segments[4]) crumbs.push({ label: "Editar artigo" });
         } else if (sub === "domains") {
           crumbs.push({ label: "Domínios" });
         }
@@ -187,16 +207,35 @@ export function PortalShell({
   const pathname = usePathname();
   const router = useRouter();
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<string[]>([]);
+  const [siteNav, setSiteNav] = useState<SiteNavSummary | null>(null);
+  const siteNavValue = useMemo(
+    () => ({ site: siteNav, setSite: setSiteNav }),
+    [siteNav],
+  );
+  const activeSite =
+    siteNav && pathname.startsWith(`${siteNav.basePath}/sites/${siteNav.id}`)
+      ? siteNav
+      : null;
   const [cmdOpen, setCmdOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
   const cmdInputRef = useRef<HTMLInputElement>(null);
 
   const rootHref = mode === "admin" ? "/admin" : "/app";
-  const breadcrumbs = useMemo(
-    () => buildBreadcrumbs(pathname, mode),
-    [pathname, mode],
-  );
+  const breadcrumbs = useMemo(() => {
+    const crumbs = buildBreadcrumbs(pathname, mode);
+    if (!activeSite) {
+      return crumbs;
+    }
+    // Dentro de um site: "Sites / Nome do site / Área" — sem "Admin" e
+    // com o nome real no lugar de "Editor".
+    return crumbs
+      .filter((_, index) => index > 0)
+      .map((crumb) =>
+        crumb.label === "Editor" ? { ...crumb, label: activeSite.name } : crumb,
+      );
+  }, [pathname, mode, activeSite]);
 
   // Build full command palette list
   const allCommands = useMemo<ShellCommandItem[]>(() => {
@@ -294,7 +333,9 @@ export function PortalShell({
   }
 
   return (
+    <SiteNavProvider value={siteNavValue}>
     <div className="mc-shell">
+      <Toaster />
       {drawerOpen ? (
         <div
           className="mc-drawer-backdrop"
@@ -335,38 +376,87 @@ export function PortalShell({
         </div>
 
         <nav className="mc-sidebar-scroll">
-          {navGroups.map((group) => (
-            <div key={group.label} className="mc-nav-group">
-              <div className="mc-nav-group-label">
-                <span>{group.label}</span>
-                {group.badge ? (
-                  <span className="beta-badge beta-badge-sm">{group.badge}</span>
+          {activeSite ? (
+            <SiteSidebarNav
+              site={activeSite}
+              pathname={pathname}
+              onNavigate={() => setDrawerOpen(false)}
+            />
+          ) : null}
+          {activeSite ? null : navGroups.map((group) => {
+            const hiddenItems = group.collapsible ? group.items.slice(1) : [];
+            const groupOpen =
+              !group.collapsible ||
+              openGroups.includes(group.label) ||
+              hiddenItems.some((item) => item.match(pathname));
+            const visibleItems =
+              group.collapsible && !groupOpen
+                ? group.items.slice(0, 1)
+                : group.items;
+            const listId = `nav-group-${group.label
+              .toLowerCase()
+              .replace(/[^a-z0-9]+/g, "-")}`;
+            return (
+              <div
+                key={group.label}
+                className="mc-nav-group"
+                data-collapsible={group.collapsible ? "true" : undefined}
+              >
+                <div className="mc-nav-group-label">
+                  <span>{group.label}</span>
+                  {group.badge ? (
+                    <span className="beta-badge beta-badge-sm">{group.badge}</span>
+                  ) : null}
+                </div>
+                <div id={listId} className="mc-nav-group-items">
+                  {visibleItems.map((item) => {
+                    const Icon = item.icon;
+                    const active = item.match(pathname);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className="mc-nav-item"
+                        data-active={active ? "true" : "false"}
+                        aria-current={active ? "page" : undefined}
+                        onClick={() => setDrawerOpen(false)}
+                      >
+                        <Icon size={17} />
+                        <span className="mc-nav-item-label">{item.label}</span>
+                        {item.badge ? (
+                          <span className="beta-badge beta-badge-sm">
+                            {item.badge}
+                          </span>
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+                </div>
+                {group.collapsible && hiddenItems.length > 0 ? (
+                  <button
+                    type="button"
+                    className="mc-nav-toggle"
+                    aria-expanded={groupOpen}
+                    aria-controls={listId}
+                    onClick={() =>
+                      setOpenGroups((current) =>
+                        current.includes(group.label)
+                          ? current.filter((label) => label !== group.label)
+                          : [...current, group.label],
+                      )
+                    }
+                  >
+                    <IconChevronDown size={14} />
+                    <span>
+                      {groupOpen
+                        ? "Mostrar menos"
+                        : `Ver ${hiddenItems.length} demonstrações`}
+                    </span>
+                  </button>
                 ) : null}
               </div>
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const active = item.match(pathname);
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    className="mc-nav-item"
-                    data-active={active ? "true" : "false"}
-                    aria-current={active ? "page" : undefined}
-                    onClick={() => setDrawerOpen(false)}
-                  >
-                    <Icon size={17} />
-                    <span className="mc-nav-item-label">{item.label}</span>
-                    {item.badge ? (
-                      <span className="beta-badge beta-badge-sm">
-                        {item.badge}
-                      </span>
-                    ) : null}
-                  </Link>
-                );
-              })}
-            </div>
-          ))}
+            );
+          })}
         </nav>
 
         <div className="mc-sidebar-foot">
@@ -439,13 +529,15 @@ export function PortalShell({
               <span className="mc-cmd-trigger-text">Ir para…</span>
               <kbd className="mc-kbd">Ctrl K</kbd>
             </button>
-            <Link
-              href="/apresentacao"
-              className="portal-btn portal-btn-ghost portal-btn-sm hidden sm:inline-flex"
-            >
-              <IconPresentation size={14} />
-              <span>Apresentação</span>
-            </Link>
+            {mode === "admin" ? (
+              <Link
+                href="/apresentacao"
+                className="portal-btn portal-btn-ghost portal-btn-sm hidden sm:inline-flex"
+              >
+                <IconPresentation size={14} />
+                <span>Apresentação</span>
+              </Link>
+            ) : null}
           </div>
         </header>
 
@@ -540,6 +632,79 @@ export function PortalShell({
         </div>
       ) : null}
     </div>
+    </SiteNavProvider>
+  );
+}
+
+/** Menu lateral no contexto de um site: voltar, nome, status e áreas. */
+function SiteSidebarNav({
+  site,
+  pathname,
+  onNavigate,
+}: {
+  site: SiteNavSummary;
+  pathname: string;
+  onNavigate: () => void;
+}) {
+  const root = `${site.basePath}/sites/${site.id}`;
+  const activeArea = resolveSiteArea(pathname, root);
+  const items = siteWorkspaceItems(site.id, site.basePath, site.showDomains);
+
+  return (
+    <div className="mc-site-nav">
+      <Link href={site.backHref} className="mc-site-back" onClick={onNavigate}>
+        <IconArrowLeft size={14} />
+        <span>{site.backLabel}</span>
+      </Link>
+
+      <div className="mc-site-card">
+        <span className="mc-site-card-name" title={site.name}>
+          {site.name}
+        </span>
+        <span className="mc-site-card-status" data-live={site.isLive ? "true" : "false"}>
+          <span className="mc-site-card-dot" aria-hidden="true" />
+          {site.isLive ? "No ar" : "Rascunho"}
+        </span>
+      </div>
+
+      <div className="mc-nav-group">
+        <div className="mc-nav-group-label">
+          <span>Site</span>
+        </div>
+        <div className="mc-nav-group-items">
+          {items.map((item) => {
+            const meta = SITE_AREA_META[item.area];
+            const Icon = meta.icon;
+            const active = item.area === activeArea;
+            return (
+              <Link
+                key={item.area}
+                href={item.href}
+                className="mc-nav-item"
+                data-active={active ? "true" : "false"}
+                aria-current={active ? "page" : undefined}
+                onClick={onNavigate}
+              >
+                <Icon size={17} />
+                <span className="mc-nav-item-label">{meta.label}</span>
+              </Link>
+            );
+          })}
+        </div>
+      </div>
+
+      <div className="mc-nav-group">
+        <a
+          href={`/preview/${site.id}`}
+          target="_blank"
+          rel="noreferrer"
+          className="mc-nav-item"
+        >
+          <IconExternalLink size={17} />
+          <span className="mc-nav-item-label">Ver prévia do site</span>
+        </a>
+      </div>
+    </div>
   );
 }
 
@@ -579,8 +744,20 @@ export function buildAdminNavGroups(canManageTeam: boolean): ShellNavGroup[] {
       ],
     },
     {
+      label: "Comercial",
+      items: [
+        {
+          href: "/apresentacao",
+          label: "Apresentação",
+          icon: IconPresentation,
+          match: (p) => p.startsWith("/apresentacao"),
+        },
+      ],
+    },
+    {
       label: "Ecossistema futuro",
       badge: "BETA",
+      collapsible: true,
       items: [
         {
           href: "/admin/beta",
@@ -594,17 +771,6 @@ export function buildAdminNavGroups(canManageTeam: boolean): ShellNavGroup[] {
           icon: BETA_ICONS[mod.slug],
           match: (p: string) => p.startsWith(`/admin/beta/${mod.slug}`),
         })),
-      ],
-    },
-    {
-      label: "Comercial",
-      items: [
-        {
-          href: "/apresentacao",
-          label: "Apresentação",
-          icon: IconPresentation,
-          match: (p) => p.startsWith("/apresentacao"),
-        },
       ],
     },
   ];
@@ -641,7 +807,7 @@ export function buildAppNavGroups(): ShellNavGroup[] {
       items: [
         {
           href: "/app",
-          label: "Visão geral",
+          label: "Início",
           icon: IconHome,
           match: (p) =>
             p === "/app" || p === "/app/" || p.startsWith("/app/sites"),
@@ -654,9 +820,12 @@ export function buildAppNavGroups(): ShellNavGroup[] {
         },
       ],
     },
+    // Sem o grupo "Comercial": a apresentação é material de venda da
+    // MindCare, não uma ferramenta do profissional.
     {
-      label: "Ecossistema futuro",
+      label: "Em breve no MindCare",
       badge: "BETA",
+      collapsible: true,
       items: [
         {
           href: "/app/beta",
@@ -670,17 +839,6 @@ export function buildAppNavGroups(): ShellNavGroup[] {
           icon: BETA_ICONS[mod.slug],
           match: (p: string) => p.startsWith(`/app/beta/${mod.slug}`),
         })),
-      ],
-    },
-    {
-      label: "Comercial",
-      items: [
-        {
-          href: "/apresentacao",
-          label: "Apresentação MindCare",
-          icon: IconPresentation,
-          match: (p) => p.startsWith("/apresentacao"),
-        },
       ],
     },
   ];

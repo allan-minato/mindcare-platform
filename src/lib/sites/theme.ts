@@ -81,6 +81,195 @@ export const THEME_PALETTES: Record<TemplateKey, readonly ThemePalette[]> = {
 
 export const CUSTOM_PALETTE = "custom";
 
+// ---------------------------------------------------------------------------
+// Formato (cantos de botões, fotos e cartões)
+// ---------------------------------------------------------------------------
+
+export const shapeKeys = ["reto", "suave", "arredondado"] as const;
+export type ShapeKey = (typeof shapeKeys)[number];
+
+export const SHAPE_META: Record<ShapeKey, { label: string; description: string }> = {
+  reto: { label: "Reto", description: "Cantos retos · sóbrio e editorial" },
+  suave: { label: "Suave", description: "Cantos levemente curvos · equilibrado" },
+  arredondado: {
+    label: "Arredondado",
+    description: "Botões em pílula e cantos curvos · acolhedor",
+  },
+};
+
+/** Formato que reproduz o visual original de cada template. */
+export const DEFAULT_SHAPE: Record<TemplateKey, ShapeKey> = {
+  acolhedor: "suave",
+  minimalista: "reto",
+  premium: "arredondado",
+};
+
+export type ShapeValues = { button: string; card: string; pill: string };
+
+export const SHAPE_VALUES: Record<TemplateKey, Record<ShapeKey, ShapeValues>> = {
+  acolhedor: {
+    reto: { button: "0", card: "0", pill: "0" },
+    suave: { button: "4px", card: "14px", pill: "999px" },
+    arredondado: { button: "999px", card: "26px", pill: "999px" },
+  },
+  minimalista: {
+    reto: { button: "0", card: "0", pill: "0" },
+    suave: { button: "6px", card: "10px", pill: "6px" },
+    arredondado: { button: "999px", card: "22px", pill: "999px" },
+  },
+  premium: {
+    reto: { button: "0", card: "0", pill: "0" },
+    suave: { button: "4px", card: "8px", pill: "4px" },
+    arredondado: { button: "999px", card: "0", pill: "999px" },
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Tom do fundo
+// ---------------------------------------------------------------------------
+
+export type BackgroundTone = {
+  key: string;
+  label: string;
+  /** Fundo principal do site. */
+  surface: string;
+  /** Fundo alternado de seções e cartões. */
+  surfaceAlt: string;
+};
+
+/** O primeiro tom de cada template é o original. */
+export const BACKGROUND_TONES: Record<TemplateKey, readonly BackgroundTone[]> = {
+  acolhedor: [
+    { key: "claro", label: "Claro", surface: "#fafafa", surfaceAlt: "#f3efe7" },
+    { key: "creme", label: "Creme", surface: "#f8f4ec", surfaceAlt: "#efe7d9" },
+    { key: "areia", label: "Areia", surface: "#f2ebe0", surfaceAlt: "#e7dccb" },
+  ],
+  minimalista: [
+    { key: "claro", label: "Claro", surface: "#fafafa", surfaceAlt: "#ffffff" },
+    { key: "branco", label: "Branco", surface: "#ffffff", surfaceAlt: "#ffffff" },
+    { key: "creme", label: "Creme", surface: "#f7f4ee", surfaceAlt: "#fbf9f5" },
+  ],
+  premium: [
+    { key: "preto", label: "Preto", surface: "#0a0a0a", surfaceAlt: "#121212" },
+    { key: "grafite", label: "Grafite", surface: "#17181a", surfaceAlt: "#212225" },
+    { key: "cafe", label: "Café", surface: "#15110d", surfaceAlt: "#201a14" },
+  ],
+};
+
+// ---------------------------------------------------------------------------
+// Estilos prontos (cor + fonte + formato + fundo de uma vez)
+// ---------------------------------------------------------------------------
+
+export type StylePreset = {
+  key: string;
+  label: string;
+  description: string;
+  palette: string;
+  font_pair: FontPairKey;
+  shape: ShapeKey;
+  background: string;
+};
+
+/** O primeiro estilo de cada template é o visual original. */
+export const STYLE_PRESETS: Record<TemplateKey, readonly StylePreset[]> = {
+  acolhedor: [
+    {
+      key: "acolhedor",
+      label: "Acolhedor",
+      description: "Dourado e serifa clássica",
+      palette: "dourado",
+      font_pair: "classica",
+      shape: "suave",
+      background: "claro",
+    },
+    {
+      key: "natural",
+      label: "Natural",
+      description: "Sálvia, fundo creme e curvas",
+      palette: "salvia",
+      font_pair: "humanista",
+      shape: "arredondado",
+      background: "creme",
+    },
+    {
+      key: "sereno",
+      label: "Sereno",
+      description: "Azul calmo e leitura leve",
+      palette: "azul-sereno",
+      font_pair: "editorial",
+      shape: "suave",
+      background: "claro",
+    },
+    {
+      key: "terroso",
+      label: "Terroso",
+      description: "Terracota, areia e linhas retas",
+      palette: "terracota",
+      font_pair: "contemporanea",
+      shape: "reto",
+      background: "areia",
+    },
+  ],
+  minimalista: [
+    {
+      key: "clinico",
+      label: "Clínico",
+      description: "Grafite, limpo e direto",
+      palette: "grafite",
+      font_pair: "editorial",
+      shape: "reto",
+      background: "claro",
+    },
+    {
+      key: "editorial",
+      label: "Editorial",
+      description: "Azul tinta e serifa refinada",
+      palette: "azul-tinta",
+      font_pair: "elegante",
+      shape: "reto",
+      background: "branco",
+    },
+    {
+      key: "leve",
+      label: "Leve",
+      description: "Musgo, creme e curvas",
+      palette: "musgo",
+      font_pair: "humanista",
+      shape: "arredondado",
+      background: "creme",
+    },
+  ],
+  premium: [
+    {
+      key: "classico",
+      label: "Clássico",
+      description: "Dourado sobre preto",
+      palette: "dourado",
+      font_pair: "elegante",
+      shape: "arredondado",
+      background: "preto",
+    },
+    {
+      key: "contemporaneo",
+      label: "Contemporâneo",
+      description: "Azul gelo, grafite e linhas retas",
+      palette: "azul-gelo",
+      font_pair: "contemporanea",
+      shape: "reto",
+      background: "grafite",
+    },
+    {
+      key: "caloroso",
+      label: "Caloroso",
+      description: "Cobre sobre tom café",
+      palette: "cobre",
+      font_pair: "classica",
+      shape: "suave",
+      background: "cafe",
+    },
+  ],
+};
+
 export const logoDisplays = ["logo", "logo_and_name"] as const;
 export type LogoDisplay = (typeof logoDisplays)[number];
 
@@ -90,6 +279,8 @@ export type SiteTheme = {
   font_pair: FontPairKey | null;
   logo_url: string | null;
   logo_display: LogoDisplay;
+  shape: ShapeKey | null;
+  background: string | null;
 };
 
 const HEX_COLOR = /^#[0-9a-f]{6}$/i;
@@ -108,6 +299,7 @@ export function parseSiteTheme(raw: unknown): SiteTheme {
   const fontPair = stringOrNull(record.font_pair);
   const logoUrl = stringOrNull(record.logo_url);
   const logoDisplay = stringOrNull(record.logo_display);
+  const shape = stringOrNull(record.shape);
 
   return {
     palette: stringOrNull(record.palette),
@@ -116,6 +308,8 @@ export function parseSiteTheme(raw: unknown): SiteTheme {
     logo_url: logoUrl && /^https:\/\//i.test(logoUrl) ? logoUrl : null,
     logo_display:
       logoDisplays.find((value) => value === logoDisplay) ?? "logo_and_name",
+    shape: shapeKeys.find((key) => key === shape) ?? null,
+    background: stringOrNull(record.background),
   };
 }
 
@@ -146,6 +340,13 @@ export const siteThemeFormSchema = z.object({
       message: "A URL do logo precisa começar com https://.",
     }),
   logo_display: z.enum(logoDisplays),
+  shape: z
+    .string()
+    .transform(emptyToNull)
+    .refine((value) => value === null || shapeKeys.some((key) => key === value), {
+      message: "Escolha um formato válido.",
+    }),
+  background: z.string().trim().max(40).transform(emptyToNull),
 });
 
 export type SiteThemeForm = z.infer<typeof siteThemeFormSchema>;
@@ -157,6 +358,8 @@ export function parseSiteThemeForm(formData: FormData) {
     font_pair: String(formData.get("font_pair") ?? ""),
     logo_url: String(formData.get("logo_url") ?? ""),
     logo_display: String(formData.get("logo_display") ?? "logo_and_name"),
+    shape: String(formData.get("shape") ?? ""),
+    background: String(formData.get("background") ?? ""),
   });
 }
 
@@ -176,6 +379,16 @@ export function mergeSiteTheme(
     form.font_pair && form.font_pair !== DEFAULT_FONT_PAIR[templateKey]
       ? form.font_pair
       : null;
+  // Padrões do template ficam como null: o site segue o visual original.
+  const shape =
+    form.shape && form.shape !== DEFAULT_SHAPE[templateKey] ? form.shape : null;
+  const tones = BACKGROUND_TONES[templateKey];
+  const background =
+    form.background &&
+    form.background !== tones[0].key &&
+    tones.some((tone) => tone.key === form.background)
+      ? form.background
+      : null;
 
   return {
     ...current,
@@ -184,6 +397,8 @@ export function mergeSiteTheme(
     font_pair: fontPair,
     logo_url: form.logo_url,
     logo_display: form.logo_display,
+    shape,
+    background,
   };
 }
 
@@ -252,13 +467,11 @@ function bestTextOn(background: string, light: string, dark: string): string {
     : dark;
 }
 
-const TEMPLATE_SURFACES: Record<
-  TemplateKey,
-  { surface: string; dark: string; light: string }
-> = {
-  acolhedor: { surface: "#fafafa", dark: "#121212", light: "#fafafa" },
-  minimalista: { surface: "#fafafa", dark: "#171717", light: "#ffffff" },
-  premium: { surface: "#0a0a0a", dark: "#0a0a0a", light: "#f3ebe0" },
+/** Tons fixos de cada template (o fundo principal vem do tom escolhido). */
+const TEMPLATE_INKS: Record<TemplateKey, { dark: string; light: string }> = {
+  acolhedor: { dark: "#121212", light: "#fafafa" },
+  minimalista: { dark: "#171717", light: "#ffffff" },
+  premium: { dark: "#0a0a0a", light: "#f3ebe0" },
 };
 
 export type ResolvedSiteTheme = {
@@ -280,6 +493,11 @@ export type ResolvedSiteTheme = {
   isDefaultFont: boolean;
   logoUrl: string | null;
   logoDisplay: LogoDisplay;
+  shape: ShapeKey;
+  shapeValues: ShapeValues;
+  isDefaultShape: boolean;
+  background: BackgroundTone;
+  isDefaultBackground: boolean;
 };
 
 export function resolveSiteTheme(
@@ -294,7 +512,17 @@ export function resolveSiteTheme(
     ? (theme.accent as string)
     : (preset ?? defaultPalette).accent;
   const paletteKey = isCustom ? CUSTOM_PALETTE : (preset ?? defaultPalette).key;
-  const surfaces = TEMPLATE_SURFACES[templateKey];
+  const tones = BACKGROUND_TONES[templateKey];
+  const background =
+    tones.find((tone) => tone.key === theme.background) ?? tones[0];
+  const inks = TEMPLATE_INKS[templateKey];
+  // No premium o fundo escuro é o próprio tom escolhido.
+  const surfaces = {
+    surface: background.surface,
+    dark: templateKey === "premium" ? background.surface : inks.dark,
+    light: inks.light,
+  };
+  const shape = theme.shape ?? DEFAULT_SHAPE[templateKey];
 
   const accentText = ensureContrast(accent, surfaces.surface);
   const accentOnDark = ensureContrast(accent, surfaces.dark);
@@ -317,6 +545,11 @@ export function resolveSiteTheme(
     isDefaultFont: fontPair === DEFAULT_FONT_PAIR[templateKey],
     logoUrl: theme.logo_url,
     logoDisplay: theme.logo_display,
+    shape,
+    shapeValues: SHAPE_VALUES[templateKey][shape],
+    isDefaultShape: shape === DEFAULT_SHAPE[templateKey],
+    background,
+    isDefaultBackground: background.key === tones[0].key,
   };
 }
 
@@ -357,7 +590,7 @@ export function siteIconHref(document: SiteDocument): string {
   }
   const initials = initialsFor(professionalDisplayName(document.professional));
   const isDark = theme.templateKey === "premium";
-  const background = isDark ? "#0a0a0a" : theme.accentText;
+  const background = isDark ? theme.background.surface : theme.accentText;
   const foreground = isDark ? theme.accentText : "#ffffff";
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="${background}"/><text x="32" y="42" font-family="Georgia, serif" font-size="${initials.length > 1 ? 26 : 32}" text-anchor="middle" fill="${foreground}">${initials}</text></svg>`;
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;

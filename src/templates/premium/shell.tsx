@@ -157,6 +157,7 @@ const premiumCss = `
   container-type: inline-size;
   container-name: site;
   --pr-bg: #0a0a0a;
+  --pr-bg-rgb: 10 10 10;
   --pr-surface: #121212;
   --pr-ink: #f3ebe0;
   --pr-muted: #b8a990;
@@ -165,7 +166,7 @@ const premiumCss = `
   --pr-accent-rgb: 201 168 108;
   --pr-on-accent: #0a0a0a;
   --pr-accent-soft: rgb(var(--pr-accent-rgb) / 0.14);
-  --site-nav-bg: #121212;
+  --site-nav-bg: var(--pr-surface);
   --site-nav-ink: var(--pr-ink);
   --site-nav-muted: var(--pr-muted);
   --site-nav-line: rgb(var(--pr-accent-rgb) / 0.45);
@@ -187,7 +188,7 @@ const premiumCss = `
 }
 .premium-header {
   padding-top: var(--site-safe-top, env(safe-area-inset-top, 0px));
-  background: rgba(10, 10, 10, 0.94);
+  background: rgb(var(--pr-bg-rgb) / 0.94);
   border-bottom: 1px solid rgb(var(--pr-accent-rgb) / 0.18);
 }
 .premium-header-inner {
@@ -246,7 +247,7 @@ const premiumCss = `
   align-items: center;
   gap: 0.45rem;
   border: 1px solid var(--pr-accent);
-  border-radius: 999px;
+  border-radius: var(--pr-radius-btn, 999px);
   color: var(--pr-accent);
   text-decoration: none;
   font-size: 0.78rem;
@@ -263,7 +264,7 @@ const premiumCss = `
 }
 .premium-mobile-bar {
   border-bottom: 1px solid rgb(var(--pr-accent-rgb) / 0.18);
-  background: rgba(10, 10, 10, 0.96);
+  background: rgb(var(--pr-bg-rgb) / 0.96);
 }
 .premium-mobile-bar-inner {
   display: flex;
@@ -284,7 +285,7 @@ const premiumCss = `
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  border-radius: 999px;
+  border-radius: var(--pr-radius-btn, 999px);
   border: 1px solid var(--pr-accent);
   background: var(--pr-accent);
   color: var(--pr-on-accent);
@@ -435,13 +436,13 @@ const premiumCss = `
   z-index: 1;
   pointer-events: none;
   background:
-    linear-gradient(90deg, rgba(10, 10, 10, 0.72) 0%, rgba(10, 10, 10, 0.15) 42%, transparent 62%),
-    linear-gradient(180deg, transparent 55%, rgba(10, 10, 10, 0.88) 100%),
-    radial-gradient(ellipse at 70% 30%, transparent 40%, rgba(10, 10, 10, 0.45) 100%);
+    linear-gradient(90deg, rgb(var(--pr-bg-rgb) / 0.72) 0%, rgb(var(--pr-bg-rgb) / 0.15) 42%, transparent 62%),
+    linear-gradient(180deg, transparent 55%, rgb(var(--pr-bg-rgb) / 0.88) 100%),
+    radial-gradient(ellipse at 70% 30%, transparent 40%, rgb(var(--pr-bg-rgb) / 0.45) 100%);
 }
 .premium-media {
   width: 100%;
-  border-radius: 0;
+  border-radius: var(--pr-radius-card, 0);
   object-fit: cover;
   object-position: center top;
   aspect-ratio: 4 / 5;
@@ -450,6 +451,7 @@ const premiumCss = `
   filter: saturate(0.78) contrast(1.08) brightness(0.82);
 }
 .premium-hero-media {
+  border-radius: 0;
   max-height: min(78vh, 640px);
   aspect-ratio: 3 / 4;
 }
@@ -464,8 +466,8 @@ const premiumCss = `
   place-items: center;
   border-radius: 50%;
   border: 1.5px solid var(--pr-accent);
-  background: rgba(10, 10, 10, 0.72);
-  box-shadow: 0 0 0 5px rgba(10, 10, 10, 0.4);
+  background: rgb(var(--pr-bg-rgb) / 0.72);
+  box-shadow: 0 0 0 5px rgb(var(--pr-bg-rgb) / 0.4);
   color: var(--pr-accent);
   text-align: center;
   padding: 0.85rem;
@@ -500,6 +502,7 @@ const premiumCss = `
   gap: 1rem;
 }
 .premium-identify-card {
+  border-radius: var(--pr-radius-card, 0);
   padding: 1.25rem 1.3rem;
   border: 1px solid rgb(var(--pr-accent-rgb) / 0.22);
   background: rgb(var(--pr-accent-rgb) / 0.04);
@@ -534,7 +537,7 @@ const premiumCss = `
 .premium-item {
   background: transparent;
   border: 1px solid rgb(var(--pr-accent-rgb) / 0.2);
-  border-radius: 0;
+  border-radius: var(--pr-radius-card, 0);
   padding: 1.35rem 1.4rem;
 }
 .premium-item-title {
@@ -561,7 +564,7 @@ const premiumCss = `
   color: var(--pr-accent);
   padding: 0.4rem 0.85rem;
   font-size: 0.84rem;
-  border-radius: 999px;
+  border-radius: var(--pr-radius-pill, 999px);
   background: transparent;
 }
 .premium-button {
@@ -570,7 +573,7 @@ const premiumCss = `
   gap: 0.4rem;
   margin-top: 1.75rem;
   border: 1px solid var(--pr-accent);
-  border-radius: 999px;
+  border-radius: var(--pr-radius-btn, 999px);
   color: var(--pr-accent);
   background: transparent;
   text-decoration: none;

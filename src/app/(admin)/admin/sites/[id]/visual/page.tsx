@@ -3,7 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SiteThemeForm } from "@/app/(admin)/admin/sites/site-theme-form";
-import { updateSiteTheme } from "@/app/(admin)/admin/sites/theme-actions";
+import {
+  suggestSiteTheme,
+  updateSiteTheme,
+} from "@/app/(admin)/admin/sites/theme-actions";
 import {
   PortalPage,
   PortalPageHeader,
@@ -11,9 +14,11 @@ import {
   StatusChip,
 } from "@/components/portal";
 import { requireAdminProfile } from "@/lib/auth/admin";
+import { listActiveAiDocuments } from "@/lib/ai-content/documents";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
 import { parseSiteTheme } from "@/lib/sites/theme";
+import { hasThemeSourceDocuments } from "@/lib/sites/theme-suggestion";
 
 export const instant = false;
 
@@ -28,9 +33,10 @@ type PageProps = {
 export default async function AdminSiteVisualPage({ params }: PageProps) {
   await requireAdminProfile();
   const { id } = await params;
-  const [site, baseDocument] = await Promise.all([
+  const [site, baseDocument, aiDocuments] = await Promise.all([
     getSite(id),
     getPreviewDocument(id),
+    listActiveAiDocuments(id),
   ]);
 
   if (!site || !baseDocument) {
@@ -40,13 +46,14 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
   const isLive = Boolean(site.live_publication_id);
   const hasPendingChanges = site.has_pending_changes;
   const saveTheme = updateSiteTheme.bind(null, site.id, "admin");
+  const suggestTheme = hasThemeSourceDocuments(aiDocuments)
+    ? suggestSiteTheme.bind(null, site.id)
+    : undefined;
 
   return (
     <PortalPage wide className="theme-page">
       <PortalPageHeader
-        backHref={`/admin/sites/${id}`}
-        backLabel="Voltar ao editor"
-        kicker="Identidade visual"
+        compact
         title="Cores, fontes e logo"
         lead={`${site.name} · deixe o site com a cara do profissional`}
         meta={
@@ -76,7 +83,7 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
               href={`/preview/${id}`}
               target="_blank"
               rel="noreferrer"
-              className="portal-btn portal-btn-primary"
+              className="portal-btn portal-btn-ghost"
             >
               Ver prévia
             </Link>
@@ -89,12 +96,12 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
           <strong>Há mudanças ainda não publicadas.</strong>
           <span>
             {" "}
-            Volte ao editor e clique em{" "}
+            Clique em{" "}
             <Link
               href={`/admin/sites/${id}`}
               className="underline-offset-4 hover:underline"
             >
-              Republicar agora
+              Republicar
             </Link>{" "}
             para a identidade visual ir ao ar.
           </span>
@@ -112,6 +119,8 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
           baseDocument={baseDocument}
           siteId={site.id}
           previewHref={`/preview/${id}`}
+          suggestAction={suggestTheme}
+          aiHref={`/admin/sites/${id}/ai`}
         />
       </PortalSection>
     </PortalPage>

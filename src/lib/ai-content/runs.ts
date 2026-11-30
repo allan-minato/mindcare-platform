@@ -74,7 +74,8 @@ export async function getRun(
   return data ? asRun(data) : null;
 }
 
-async function assertRateLimit(siteId: string) {
+/** Gerações (completas e refinamentos) feitas hoje para o site. */
+export async function countRunsToday(siteId: string): Promise<number> {
   const supabase = await createClient();
   const since = new Date();
   since.setUTCHours(0, 0, 0, 0);
@@ -83,14 +84,64 @@ async function assertRateLimit(siteId: string) {
     .select("id", { count: "exact", head: true })
     .eq("site_id", siteId)
     .gte("created_at", since.toISOString());
+  return count ?? 0;
+}
 
-  if ((count ?? 0) >= MAX_GENERATION_RUNS_PER_SITE_PER_DAY) {
+async function assertRateLimit(siteId: string) {
+  const count = await countRunsToday(siteId);
+  if (count >= MAX_GENERATION_RUNS_PER_SITE_PER_DAY) {
     return {
       ok: false as const,
       error: `Limite diário de ${MAX_GENERATION_RUNS_PER_SITE_PER_DAY} gerações atingido para este site.`,
     };
   }
   return { ok: true as const };
+}
+
+/**
+ * Dados oficiais do profissional do site (fonte da verdade para nome,
+ * registro, cidade e modalidades). Só fatos; nenhum contato pessoal.
+ */
+async function loadProfileFacts(
+  siteId: string,
+): Promise<Record<string, unknown> | undefined> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("sites")
+    .select(
+      "professionals(full_name, professional_name, council, registration_number, specialty, office_address, attendance_modes)",
+    )
+    .eq("id", siteId)
+    .maybeSingle();
+  const raw = data?.professionals as unknown;
+  const professional = (Array.isArray(raw) ? raw[0] : raw) as
+    | Record<string, unknown>
+    | null
+    | undefined;
+  if (!professional) {
+    return undefined;
+  }
+  const office =
+    professional.office_address && typeof professional.office_address === "object"
+      ? (professional.office_address as Record<string, unknown>)
+      : {};
+  const facts: Record<string, unknown> = {
+    name: professional.professional_name || professional.full_name || null,
+    council: professional.council ?? null,
+    registration_number: professional.registration_number ?? null,
+    specialty: professional.specialty ?? null,
+    city: office.city ?? null,
+    state: office.state ?? null,
+    attendance_modes: professional.attendance_modes ?? [],
+  };
+  return Object.fromEntries(
+    Object.entries(facts).filter(
+      ([, value]) =>
+        value !== null &&
+        value !== "" &&
+        !(Array.isArray(value) && value.length === 0),
+    ),
+  );
 }
 
 export type StartGenerationParams = {
@@ -123,7 +174,7 @@ export async function startGenerationRun(
     return {
       ok: false,
       error:
-        "Envie e valide os três PDFs (marca, identidade e paciente ideal) antes de gerar o site completo.",
+        "Envie e valide os três PDFs (marca, paciente ideal e identidade) antes de gerar o site completo.",
     };
   }
 
@@ -191,6 +242,7 @@ export async function startGenerationRun(
     documents: promptDocs,
     currentContent: params.currentContent,
     userInstruction: params.userInstruction,
+    profile: await loadProfileFacts(params.siteId),
   });
 
   if (!generated.ok) {

@@ -87,7 +87,7 @@ export function InviteAccessPanel({
           <button
             type="submit"
             disabled={invitePending}
-            className="portal-btn portal-btn-sage"
+            className="portal-btn portal-btn-primary"
           >
             {invitePending ? "Enviando…" : "Convidar acesso"}
           </button>
@@ -125,7 +125,7 @@ function ActiveToggle({
         type="submit"
         disabled={pending}
         className={`portal-btn portal-btn-sm ${
-          isActive ? "portal-btn-danger" : "portal-btn-sage"
+          isActive ? "portal-btn-danger" : "portal-btn-primary"
         }`}
       >
         {pending

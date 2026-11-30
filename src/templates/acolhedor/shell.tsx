@@ -836,7 +836,7 @@ const acolhedorCss = `
 }
 .acolhedor-tag {
   border: 1px solid var(--ac-line);
-  border-radius: 999px;
+  border-radius: var(--ac-radius-pill, 999px);
   padding: 0.5rem 0.95rem;
   font-size: 0.88rem;
   color: var(--ac-ink);

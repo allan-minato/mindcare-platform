@@ -4,6 +4,12 @@ import {
   mapCanonicalToSiteDraft,
   type MappedDraft,
 } from "@/lib/ai-content/map-to-site-draft";
+import {
+  conceptWarnings,
+  identityWarnings,
+  sensitiveCopyWarnings,
+  type ProfileIdentity,
+} from "@/lib/ai-content/identity-check";
 import { getRun } from "@/lib/ai-content/runs";
 import type { FieldDecision } from "@/lib/ai-content/types";
 import type { ModuleKey } from "@/modules/registry";
@@ -17,11 +23,78 @@ export type ApplySelection = {
   applyProfessionalSuggestions: boolean;
 };
 
+/** O que já está no rascunho, para comparar com a sugestão na revisão. */
+export type ReviewContext = {
+  currentSections: Record<string, Record<string, unknown>>;
+  currentSeo: { title: string | null; description: string | null };
+  currentBio: string | null;
+  identityWarnings: string[];
+  conceptWarnings: string[];
+  sensitiveWarnings: string[];
+};
+
+async function loadReviewContext(
+  siteId: string,
+  pkg: NonNullable<Awaited<ReturnType<typeof getRun>>>["canonical_package"],
+): Promise<ReviewContext> {
+  const supabase = await createClient();
+  const [{ data: site }, { data: page }] = await Promise.all([
+    supabase
+      .from("sites")
+      .select(
+        "seo, professionals(full_name, professional_name, council, registration_number, bio)",
+      )
+      .eq("id", siteId)
+      .maybeSingle(),
+    supabase
+      .from("site_pages")
+      .select("id")
+      .eq("site_id", siteId)
+      .eq("path", "/")
+      .maybeSingle(),
+  ]);
+
+  const currentSections: Record<string, Record<string, unknown>> = {};
+  if (page) {
+    const { data: rows } = await supabase
+      .from("site_sections")
+      .select("module_key, content")
+      .eq("page_id", page.id);
+    for (const row of rows ?? []) {
+      if (row.content && typeof row.content === "object" && !currentSections[row.module_key]) {
+        currentSections[row.module_key] = row.content as Record<string, unknown>;
+      }
+    }
+  }
+
+  const seo =
+    site?.seo && typeof site.seo === "object" && !Array.isArray(site.seo)
+      ? (site.seo as Record<string, unknown>)
+      : {};
+  const professionalRaw = site?.professionals as unknown;
+  const professional = (
+    Array.isArray(professionalRaw) ? professionalRaw[0] : professionalRaw
+  ) as (ProfileIdentity & { bio?: string | null }) | null | undefined;
+
+  return {
+    currentSections,
+    currentSeo: {
+      title: typeof seo.title === "string" ? seo.title : null,
+      description: typeof seo.description === "string" ? seo.description : null,
+    },
+    currentBio: professional?.bio ?? null,
+    identityWarnings:
+      pkg && professional ? identityWarnings(pkg, professional) : [],
+    conceptWarnings: pkg ? conceptWarnings(pkg) : [],
+    sensitiveWarnings: pkg ? sensitiveCopyWarnings(pkg) : [],
+  };
+}
+
 export async function previewMappedDraft(
   siteId: string,
   runId: string,
 ): Promise<
-  | { ok: true; mapped: MappedDraft }
+  | { ok: true; mapped: MappedDraft; review: ReviewContext }
   | { ok: false; error: string }
 > {
   const run = await getRun(siteId, runId);
@@ -35,6 +108,7 @@ export async function previewMappedDraft(
   return {
     ok: true,
     mapped: mapCanonicalToSiteDraft(run.canonical_package),
+    review: await loadReviewContext(siteId, run.canonical_package),
   };
 }
 
@@ -95,9 +169,20 @@ export async function applyGenerationRun(params: {
         ? (section.content as Record<string, unknown>)
         : {};
 
-    // Preserva image_url e settings existentes.
+    // A sugestão entra por cima do conteúdo atual, mas campos que a IA
+    // deixou vazios não apagam o que já existe. Preserva image_url e modes.
+    const filled = Object.fromEntries(
+      Object.entries(update.content).filter(([, value]) =>
+        typeof value === "string"
+          ? value.trim().length > 0
+          : Array.isArray(value)
+            ? value.length > 0
+            : value != null,
+      ),
+    );
     const nextContent = {
-      ...update.content,
+      ...currentContent,
+      ...filled,
       ...(typeof currentContent.image_url === "string"
         ? { image_url: currentContent.image_url }
         : {}),

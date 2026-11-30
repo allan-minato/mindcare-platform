@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 
 import { type BlogActionState } from "@/app/(admin)/admin/sites/blog-actions";
+import { useActionToast } from "@/components/portal/toast";
 
 type BlogSettingsFormProps = {
   action: (
@@ -21,6 +22,7 @@ export function BlogSettingsForm({
   initialIntro,
 }: BlogSettingsFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
+  useActionToast(pending, state, "Página do blog salva");
 
   return (
     <form action={formAction} className="grid gap-4">

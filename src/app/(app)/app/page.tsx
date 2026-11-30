@@ -1,36 +1,97 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import type { ComponentType, CSSProperties } from "react";
 
-import {
-  PortalCard,
-  PortalPage,
-  PortalPageHeader,
-  PortalSection,
-  StatusChip,
-} from "@/components/portal";
+import { PortalPage, PortalPageHeader } from "@/components/portal";
 import {
   IconArrowRight,
   IconBookOpen,
   IconCheckCircle,
   IconExternalLink,
   IconGlobe,
+  IconImage,
   IconLayers,
   IconLayout,
   IconSearch,
   IconSparkles,
   IconUser,
+  type IconProps,
 } from "@/components/portal/icons";
+import { AvatarImage } from "@/components/portal/avatar-image";
+import { PortalEmptyState } from "@/components/portal/portal-empty-state";
+import { SiteThumb } from "@/components/site-editor/site-thumb";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getMyProfessional } from "@/lib/professionals/queries";
-import { councilLabel } from "@/lib/professionals/schema";
-import { listMySites } from "@/lib/sites/queries";
+import { publicSiteUrl } from "@/lib/sites/host";
+import { listSitePosts } from "@/lib/sites/post-queries";
+import { getSite, listMySites } from "@/lib/sites/queries";
+import { siteSeoFromRecord } from "@/lib/sites/seo";
+import {
+  CUSTOM_PALETTE,
+  FONT_PAIR_META,
+  THEME_PALETTES,
+  parseSiteTheme,
+  resolveSiteTheme,
+} from "@/lib/sites/theme";
 import { templateLabel } from "@/lib/templates/registry";
+import { FONT_PAIR_FAMILIES } from "@/templates/fonts";
 
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "Portal · MindCare",
+  title: "Início · MindCare",
 };
+
+type Step = {
+  key: string;
+  title: string;
+  description: string;
+  done: boolean;
+  optional?: boolean;
+  icon: ComponentType<IconProps>;
+  /** Sem href: etapa que depende da equipe MindCare. */
+  href?: string;
+  action?: string;
+};
+
+/** Anel de progresso (SVG) usado no card de próximo passo e no perfil. */
+function ProgressRing({
+  value,
+  size = 64,
+  label,
+}: {
+  value: number;
+  size?: number;
+  label: string;
+}) {
+  const stroke = 6;
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - Math.min(Math.max(value, 0), 1));
+  return (
+    <span className="bento-ring" style={{ width: size, height: size }}>
+      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden="true">
+        <circle
+          className="bento-ring-track"
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          strokeWidth={stroke}
+        />
+        <circle
+          className="bento-ring-fill"
+          cx={size / 2}
+          cy={size / 2}
+          r={radius}
+          strokeWidth={stroke}
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <span className="bento-ring-label">{label}</span>
+    </span>
+  );
+}
 
 export default async function PortalHomePage() {
   const profile = await requireProfessionalProfile();
@@ -40,312 +101,379 @@ export default async function PortalHomePage() {
   ]);
 
   const firstName = profile.fullName.split(/\s+/)[0] || profile.fullName;
-  const primarySite = sites[0] ?? null;
-  const liveCount = sites.filter((s) => Boolean(s.live_publication_id)).length;
+  // Um site por profissional no portal: o que está no ar; entre iguais, o
+  // editado por último. Sites extras, quando existem, ficam só no admin.
+  const primary =
+    [...sites].sort(
+      (a, b) =>
+        Number(Boolean(b.live_publication_id)) -
+        Number(Boolean(a.live_publication_id)),
+    )[0] ?? null;
 
-  // Compute real profile completeness from actual professional fields
-  const checks = [
-    {
-      label: "Nome profissional",
-      ok: Boolean(
-        professional?.professional_name?.trim() || professional?.full_name,
-      ),
-    },
-    {
-      label: "Registro (CRP / CRM)",
-      ok: Boolean(
-        professional?.council && professional?.registration_number?.trim(),
-      ),
-    },
-    { label: "Foto de perfil", ok: Boolean(professional?.photo_url?.trim()) },
-    { label: "WhatsApp", ok: Boolean(professional?.whatsapp?.trim()) },
-    { label: "Bio pública", ok: Boolean(professional?.bio?.trim()) },
-    {
-      label: "Formação acadêmica",
-      ok: (professional?.education?.length ?? 0) > 0,
-    },
-    {
-      label: "Modalidade de atendimento",
-      ok: (professional?.attendance_modes?.length ?? 0) > 0,
-    },
+  const [site, posts] = primary
+    ? await Promise.all([getSite(primary.id), listSitePosts(primary.id)])
+    : [null, []];
+
+  // Perfil: dados que alimentam o site público.
+  const profileChecks = [
+    Boolean(professional?.professional_name?.trim() || professional?.full_name),
+    Boolean(professional?.council && professional?.registration_number?.trim()),
+    Boolean(professional?.photo_url?.trim()),
+    Boolean(professional?.whatsapp?.trim()),
+    Boolean(professional?.bio?.trim()),
+    (professional?.education?.length ?? 0) > 0,
+    (professional?.attendance_modes?.length ?? 0) > 0,
   ];
-  const completedChecks = checks.filter((c) => c.ok).length;
-  const profilePercent = Math.round((completedChecks / checks.length) * 100);
-  const missingChecks = checks.filter((c) => !c.ok);
+  const profileDone = profileChecks.filter(Boolean).length;
+  const profileMissing = profileChecks.length - profileDone;
+  const profileRatio = profileDone / profileChecks.length;
 
-  return (
-    <PortalPage wide>
-      <PortalPageHeader
-        kicker="Portal do profissional"
-        title={
-          <>
-            Olá,{" "}
-            <em style={{ fontStyle: "italic", color: "var(--portal-gold)" }}>
-              {firstName}
-            </em>
-          </>
-        }
-        lead="Gerencie seu perfil profissional, edite o conteúdo do seu site com prévia ao vivo e escreva artigos para o blog. Publicação e domínio ficam com a equipe MindCare."
-        actions={
-          <>
-            <Link href="/app/profile" className="portal-btn portal-btn-ghost">
-              <IconUser size={15} />
-              <span>Meu perfil</span>
-            </Link>
-            {primarySite ? (
-              <Link
-                href={`/app/sites/${primarySite.id}`}
-                className="portal-btn portal-btn-sage"
-              >
-                <IconLayout size={15} />
-                <span>Abrir editor do site</span>
-              </Link>
-            ) : null}
-          </>
-        }
-      />
-
-      {/* KPI Summary Strip */}
-      <section className="mc-kpi-grid" aria-label="Resumo do seu espaço">
-        <div className="mc-kpi-card">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Completude do perfil</span>
-            <span className="mc-kpi-icon mc-kpi-icon-sage">
-              <IconUser size={16} />
-            </span>
-          </div>
-          <span className="mc-kpi-value">{profilePercent}%</span>
-          <div className="grid gap-1.5">
-            <div className="mc-progress-track">
-              <div
-                className="mc-progress-fill"
-                style={{ width: `${profilePercent}%` }}
-              />
-            </div>
-            <span className="mc-kpi-foot">
-              {completedChecks} de {checks.length} informações preenchidas
-            </span>
-          </div>
-        </div>
-
-        <div className="mc-kpi-card">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Sites vinculados</span>
-            <span className="mc-kpi-icon mc-kpi-icon-sage">
-              <IconGlobe size={16} />
-            </span>
-          </div>
-          <span className="mc-kpi-value">{sites.length}</span>
-          <span className="mc-kpi-foot">
-            {liveCount > 0
-              ? `${liveCount} publicado${liveCount > 1 ? "s" : ""} no ar`
-              : "Aguardando publicação pela equipe"}
-          </span>
-        </div>
-
-        <div className="mc-kpi-card">
-          <div className="mc-kpi-top">
-            <span className="mc-kpi-label">Registro profissional</span>
-            <span className="mc-kpi-icon mc-kpi-icon-gold">
-              <IconCheckCircle size={16} />
-            </span>
-          </div>
-          <span
-            className="mc-kpi-value"
-            style={{ fontSize: "1.35rem", paddingTop: "0.3rem" }}
-          >
-            {professional?.council && professional?.registration_number
-              ? `${councilLabel(professional.council)} ${professional.registration_number}`
-              : "Não informado"}
-          </span>
-          <span className="mc-kpi-foot">
-            {professional?.specialty?.trim() || "Adicione sua especialidade no perfil"}
-          </span>
-        </div>
-      </section>
-
-      {/* Main Content Grid */}
-      <div className="mc-dash-grid">
-        {/* Left: Linked Sites */}
-        <PortalSection
-          title="Meus sites"
-          description="Acesse diretamente o editor visual, geração com IA, SEO ou blog do seu site."
-        >
-          {sites.length === 0 ? (
-            <div className="portal-empty">
-              <span className="portal-empty-icon">
-                <IconGlobe size={20} />
-              </span>
-              <p className="portal-section-title" style={{ fontSize: "1.15rem" }}>
-                Ainda sem site vinculado
-              </p>
-              <p>
-                A equipe MindCare cria e vincula o site para você. Enquanto
-                isso, deixe seu perfil completo para que as informações já
-                apareçam na página.
-              </p>
-              <Link
-                href="/app/profile"
-                className="portal-btn portal-btn-sage mt-2"
-              >
+  if (!site || !primary) {
+    return (
+      <PortalPage wide className="pro-home">
+        <PortalPageHeader
+          title={`Olá, ${firstName}`}
+          lead="Seu site está sendo preparado pela equipe MindCare."
+        />
+        <section className="bento-card">
+          <PortalEmptyState
+            icon={IconGlobe}
+            title="Seu site ainda está sendo criado"
+            description="A equipe MindCare monta o site a partir dos seus documentos. Enquanto isso, complete seu perfil: essas informações já aparecem na página."
+            action={
+              <Link href="/app/profile" className="portal-btn portal-btn-primary">
                 Completar meu perfil
               </Link>
-            </div>
-          ) : (
-            <div className="grid gap-4">
-              {sites.map((site) => {
-                const live = Boolean(site.live_publication_id);
-                return (
-                  <div
-                    key={site.id}
-                    className="rounded-xl border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] p-4 sm:p-5 grid gap-4"
-                  >
-                    <div className="portal-site-card-top">
-                      <div>
-                        <p
-                          className="portal-hub-eyebrow"
-                          style={{ marginBottom: "0.25rem" }}
-                        >
-                          Template {templateLabel(site.template_key)}
-                        </p>
-                        <h3 className="portal-site-name">{site.name}</h3>
-                        <p className="portal-site-meta">
-                          Endereço interno: <code>/{site.slug}</code>
-                          {live
-                            ? ` · versão v${site.published_version ?? "—"}`
-                            : " · ainda em rascunho"}
-                        </p>
-                      </div>
-                      <StatusChip
-                        live={live}
-                        label={
-                          live
-                            ? `No ar · v${site.published_version ?? "—"}`
-                            : "Rascunho"
-                        }
-                      />
-                    </div>
-
-                    <div className="flex flex-wrap gap-2 pt-1 border-t border-[var(--portal-line)]">
-                      <Link
-                        href={`/app/sites/${site.id}`}
-                        className="portal-btn portal-btn-primary portal-btn-sm"
-                      >
-                        <IconLayout size={14} />
-                        <span>Editar página inicial</span>
-                      </Link>
-                      <Link
-                        href={`/app/sites/${site.id}/ai`}
-                        className="portal-btn portal-btn-soft portal-btn-sm"
-                      >
-                        <IconSparkles size={14} />
-                        <span>Criar com IA</span>
-                      </Link>
-                      <Link
-                        href={`/app/sites/${site.id}/seo`}
-                        className="portal-btn portal-btn-ghost portal-btn-sm"
-                      >
-                        <IconSearch size={14} />
-                        <span>SEO</span>
-                      </Link>
-                      <Link
-                        href={`/app/sites/${site.id}/blog`}
-                        className="portal-btn portal-btn-ghost portal-btn-sm"
-                      >
-                        <IconBookOpen size={14} />
-                        <span>Blog</span>
-                      </Link>
-                      <Link
-                        href={`/preview/${site.id}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="portal-btn portal-btn-ghost portal-btn-sm"
-                      >
-                        <IconExternalLink size={14} />
-                        <span>Prévia</span>
-                      </Link>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </PortalSection>
-
-        {/* Right: Profile Checklist & BETA Preview */}
-        <div className="grid gap-5">
-          <PortalSection
-            title="Seu perfil profissional"
-            description="Esses dados alimentam automaticamente seu site público."
-            action={
-              <Link
-                href="/app/profile"
-                className="portal-btn portal-btn-ghost portal-btn-sm"
-              >
-                Editar
-              </Link>
             }
-          >
-            {missingChecks.length === 0 ? (
-              <div className="publish-pending-banner publish-pending-banner-ok">
-                <IconCheckCircle size={18} className="shrink-0 mt-0.5" />
-                <div>
-                  <strong>Perfil completo.</strong> Todas as informações
-                  principais já estão preenchidas.
-                </div>
-              </div>
-            ) : (
-              <div className="grid gap-2.5">
-                <p className="portal-hint">
-                  Itens recomendados para completar seu cartão público:
-                </p>
-                <ul className="pres-list">
-                  {missingChecks.map((item) => (
-                    <li key={item.label}>{item.label}</li>
-                  ))}
-                </ul>
-                <div className="pt-1">
-                  <Link
-                    href="/app/profile"
-                    className="portal-btn portal-btn-primary portal-btn-sm"
-                  >
-                    <span>Completar perfil</span>
-                    <IconArrowRight size={14} />
-                  </Link>
-                </div>
-              </div>
-            )}
-          </PortalSection>
+          />
+        </section>
+      </PortalPage>
+    );
+  }
 
-          <PortalCard quiet>
-            <div className="grid gap-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="portal-kicker">Próximas evoluções</span>
-                <span className="beta-badge">7 módulos BETA</span>
-              </div>
-              <h3
-                className="portal-section-title"
-                style={{ fontSize: "1.12rem" }}
-              >
-                Conheça o futuro do consultório MindCare
-              </h3>
-              <p className="portal-section-desc">
-                Explore as telas demonstrativas de Contatos, CRM, Agendamento,
-                WhatsApp, Financeiro, Clínicas e Prontuário.
-              </p>
-              <div className="pt-1">
-                <Link
-                  href="/app/beta"
-                  className="portal-btn portal-btn-ghost portal-btn-sm"
-                >
-                  <IconLayers size={14} />
-                  <span>Explorar Central BETA</span>
-                </Link>
-              </div>
+  const siteRoot = `/app/sites/${site.id}`;
+  const isLive = Boolean(site.live_publication_id);
+  const verifiedDomain =
+    site.domains.find((d) => d.is_primary && d.verification_status === "verified") ??
+    site.domains.find((d) => d.verification_status === "verified");
+  const publicUrl = verifiedDomain
+    ? `https://${verifiedDomain.domain}/`
+    : publicSiteUrl(site.slug);
+  const publicHost = publicUrl.replace(/^https?:\/\//, "").replace(/\/$/, "");
+
+  const theme = parseSiteTheme(site.theme);
+  const resolved = resolveSiteTheme(site.template_key, theme);
+  const paletteLabel =
+    resolved.paletteKey === CUSTOM_PALETTE
+      ? "Cor própria"
+      : (THEME_PALETTES[site.template_key].find((p) => p.key === resolved.paletteKey)
+          ?.label ?? "Padrão");
+  const fontFamilies = FONT_PAIR_FAMILIES[resolved.fontPair];
+  const hasCustomIdentity = Boolean(theme.palette || theme.logo_url || theme.font_pair);
+
+  const sections = site.home_page?.sections ?? [];
+  const visibleSections = sections.filter((section) => section.is_visible).length;
+  const seo = siteSeoFromRecord(site.seo);
+  const seoTitle = seo.title || site.professional_name;
+  const seoDescription =
+    seo.description ||
+    "Adicione uma descrição curta para aparecer bem na busca do Google.";
+  const latestPost = posts[0] ?? null;
+
+  const created = Date.parse(site.created_at);
+  const updated = Date.parse(site.updated_at);
+  const wasEdited =
+    Number.isFinite(created) && Number.isFinite(updated)
+      ? updated - created > 60_000
+      : false;
+
+  const steps: Step[] = [
+    {
+      key: "profile",
+      title: "Complete seu perfil",
+      description:
+        profileMissing === 0
+          ? "Foto, registro, contato e bio prontos."
+          : `Falta${profileMissing > 1 ? "m" : ""} ${profileMissing} ${
+              profileMissing > 1 ? "informações" : "informação"
+            }, como foto, WhatsApp ou bio.`,
+      done: profileMissing === 0,
+      icon: IconUser,
+      href: "/app/profile",
+      action: "Completar perfil",
+    },
+    {
+      key: "content",
+      title: "Revise os textos do site",
+      description: "Leia cada seção e ajuste o que quiser, com prévia ao vivo.",
+      done: wasEdited,
+      icon: IconLayout,
+      href: siteRoot,
+      action: "Revisar textos",
+    },
+    {
+      key: "identity",
+      title: "Deixe o site com a sua cara",
+      description: "Escolha a cor da sua marca, as fontes e envie seu logo.",
+      done: hasCustomIdentity,
+      icon: IconImage,
+      href: `${siteRoot}/visual`,
+      action: "Personalizar",
+    },
+    {
+      key: "blog",
+      title: "Escreva seu primeiro artigo",
+      description: "Ajuda pacientes a encontrarem você na busca.",
+      done: posts.length > 0,
+      optional: true,
+      icon: IconBookOpen,
+      href: posts.length > 0 ? `${siteRoot}/blog` : `${siteRoot}/blog/new`,
+      action: "Escrever artigo",
+    },
+    {
+      key: "publish",
+      title: isLive ? "Seu site está no ar" : "Publicação pela equipe MindCare",
+      description: isLive
+        ? "Novas edições entram no ar quando a equipe publicar."
+        : "A equipe revisa e coloca o site no ar.",
+      done: isLive,
+      icon: IconGlobe,
+    },
+  ];
+  const requiredSteps = steps.filter((step) => !step.optional);
+  const doneCount = requiredSteps.filter((step) => step.done).length;
+  const nextStep = steps.find((step) => !step.done && step.href) ?? null;
+  const allDone = doneCount === requiredSteps.length;
+
+  const heroStyle = {
+    "--site-accent": resolved.accent,
+    "--site-accent-text": resolved.accentText,
+  } as CSSProperties;
+
+  return (
+    <PortalPage wide className="pro-home">
+      <PortalPageHeader
+        title={`Olá, ${firstName}`}
+        lead="Este é o seu espaço para cuidar do seu site profissional."
+      />
+
+      <div className="bento">
+        {/* Site em destaque, sobre um degradê na cor da marca */}
+        <section className="bento-card bento-hero" style={heroStyle} aria-label="Seu site">
+          <div className="bento-hero-top">
+            <span className="bento-eyebrow">Seu site</span>
+            <span className="bento-pill" data-live={isLive ? "true" : "false"}>
+              <span className="bento-pill-dot" aria-hidden="true" />
+              {isLive
+                ? site.has_pending_changes
+                  ? "No ar · mudanças aguardando publicação"
+                  : "No ar"
+                : "Em preparação"}
+            </span>
+          </div>
+          <h2 className="bento-hero-title">{site.name}</h2>
+          <p className="bento-hero-sub">
+            {isLive ? (
+              <a href={publicUrl} target="_blank" rel="noreferrer" className="bento-hero-url">
+                {publicHost}
+                <IconExternalLink size={12} />
+              </a>
+            ) : (
+              "A equipe MindCare publica quando estiver pronto."
+            )}
+          </p>
+
+          <Link href={siteRoot} className="bento-browser" aria-label="Editar meu site">
+            <span className="bento-browser-bar" aria-hidden="true">
+              <i />
+              <i />
+              <i />
+              <span className="bento-browser-url">{publicHost}</span>
+            </span>
+            <SiteThumb
+              templateKey={site.template_key}
+              theme={site.theme}
+              name={site.professional_name}
+              photoUrl={primary.professional_photo_url}
+            />
+          </Link>
+
+          <div className="bento-hero-actions">
+            <Link href={siteRoot} className="portal-btn portal-btn-primary">
+              <IconLayout size={15} />
+              <span>Editar meu site</span>
+            </Link>
+            <Link
+              href={`/preview/${site.id}`}
+              target="_blank"
+              rel="noreferrer"
+              className="portal-btn portal-btn-ghost"
+            >
+              Ver como está ficando
+            </Link>
+          </div>
+        </section>
+
+        {/* Próximo passo + roteiro, num card escuro */}
+        <section className="bento-card bento-next" aria-labelledby="bento-next-title">
+          <div className="bento-next-head">
+            <ProgressRing
+              value={doneCount / Math.max(requiredSteps.length, 1)}
+              label={`${doneCount}/${requiredSteps.length}`}
+            />
+            <div>
+              <span className="bento-eyebrow">
+                {allDone ? "Tudo pronto" : "Próximo passo"}
+              </span>
+              <h2 id="bento-next-title" className="bento-next-title">
+                {nextStep ? nextStep.title : allDone ? "Seu site está completo" : "Aguardando a equipe"}
+              </h2>
             </div>
-          </PortalCard>
-        </div>
+          </div>
+          <p className="bento-next-desc">
+            {nextStep
+              ? nextStep.description
+              : allDone
+                ? "Volte sempre que quiser atualizar textos, cores ou artigos."
+                : "Os seus passos estão feitos. A equipe MindCare cuida da publicação."}
+          </p>
+          {nextStep?.href ? (
+            <Link href={nextStep.href} className="bento-next-cta">
+              {nextStep.action}
+              <IconArrowRight size={15} />
+            </Link>
+          ) : null}
+
+          <ol className="bento-checklist">
+            {steps.map((step) => {
+              const content = (
+                <>
+                  <span className="bento-check" data-done={step.done ? "true" : "false"} aria-hidden="true">
+                    {step.done ? <IconCheckCircle size={15} /> : null}
+                  </span>
+                  <span className="bento-check-label">
+                    {step.title}
+                    {step.optional ? <em> · opcional</em> : null}
+                  </span>
+                </>
+              );
+              return (
+                <li key={step.key}>
+                  {step.href ? (
+                    <Link href={step.href} className="bento-check-row">
+                      {content}
+                    </Link>
+                  ) : (
+                    <span className="bento-check-row">{content}</span>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+
+        {/* Cards que mostram o estado real de cada área */}
+        <Link href={`${siteRoot}/visual`} className="bento-card bento-tile" style={heroStyle}>
+          <TileHead icon={IconImage} label="Cores, fontes e logo" />
+          <div className="bento-identity">
+            <span className="bento-swatches" aria-hidden="true">
+              <span style={{ background: resolved.accent }} />
+              <span style={{ background: resolved.accentText }} />
+              <span className="bento-swatch-paper" />
+            </span>
+            <span className="bento-font-sample" style={{ fontFamily: fontFamilies.display }} aria-hidden="true">
+              Aa
+            </span>
+          </div>
+          <p className="bento-tile-meta">
+            {paletteLabel} · {FONT_PAIR_META[resolved.fontPair].label}
+            {theme.logo_url ? " · com logo" : ""}
+          </p>
+        </Link>
+
+        <Link href={siteRoot} className="bento-card bento-tile">
+          <TileHead icon={IconLayout} label="Textos e seções" />
+          <p className="bento-stat">
+            {visibleSections}
+            <span> de {sections.length} seções visíveis</span>
+          </p>
+          <p className="bento-tile-meta">
+            Escreva, reordene e esconda seções · template {templateLabel(site.template_key)}
+          </p>
+        </Link>
+
+        <Link href={`${siteRoot}/seo`} className="bento-card bento-tile">
+          <TileHead icon={IconSearch} label="Aparecer no Google" />
+          <div className="bento-serp" aria-hidden="true">
+            <span className="bento-serp-url">{publicHost}</span>
+            <span className="bento-serp-title">{seoTitle}</span>
+            <span className="bento-serp-desc">{seoDescription}</span>
+          </div>
+        </Link>
+
+        <Link href={`${siteRoot}/blog`} className="bento-card bento-tile">
+          <TileHead icon={IconBookOpen} label="Artigos" />
+          <p className="bento-stat">
+            {posts.length}
+            <span> {posts.length === 1 ? "artigo" : "artigos"}</span>
+          </p>
+          <p className="bento-tile-meta">
+            {latestPost ? `Mais recente: ${latestPost.title}` : "Escreva o primeiro e apareça mais na busca."}
+          </p>
+        </Link>
+
+        <Link href={`${siteRoot}/ai`} className="bento-card bento-tile bento-tile-ai">
+          <TileHead icon={IconSparkles} label="Textos com IA" />
+          <p className="bento-tile-lead">
+            Sugestões de texto a partir dos seus 3 PDFs. Você revisa antes de
+            aplicar.
+          </p>
+        </Link>
+
+        <Link href="/app/profile" className="bento-card bento-tile">
+          <TileHead icon={IconUser} label="Seu perfil" />
+          <div className="bento-profile">
+            <AvatarImage
+              src={professional?.photo_url}
+              className="bento-avatar"
+              emptyClassName="bento-avatar-empty"
+            />
+            <ProgressRing value={profileRatio} size={52} label={`${Math.round(profileRatio * 100)}%`} />
+          </div>
+          <p className="bento-tile-meta">
+            {profileMissing === 0
+              ? "Perfil completo"
+              : `${profileMissing} ${profileMissing > 1 ? "informações faltando" : "informação faltando"}`}
+          </p>
+        </Link>
       </div>
+
+      <Link href="/app/beta" className="pro-beta-link">
+        <IconLayers size={15} />
+        <span>
+          Conheça o que vem por aí no MindCare: agenda, contatos, financeiro e
+          mais (demonstrações).
+        </span>
+        <IconArrowRight size={14} />
+      </Link>
     </PortalPage>
+  );
+}
+
+function TileHead({
+  icon: Icon,
+  label,
+}: {
+  icon: ComponentType<IconProps>;
+  label: string;
+}) {
+  return (
+    <span className="bento-tile-head">
+      <span className="bento-tile-icon" aria-hidden="true">
+        <Icon size={17} />
+      </span>
+      <span className="bento-tile-label">{label}</span>
+      <IconArrowRight size={14} className="bento-tile-arrow" />
+    </span>
   );
 }

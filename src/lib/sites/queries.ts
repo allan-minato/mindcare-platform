@@ -1,5 +1,8 @@
 import "server-only";
 
+import { connection } from "next/server";
+import { cache } from "react";
+
 import { requireAdmin } from "@/lib/auth/admin";
 import {
   isDomainConfigurationStatus,
@@ -29,13 +32,20 @@ type SiteListRow = {
   slug: string;
   template_key: string;
   professional_id: string;
+  theme: unknown;
   live_publication_id: string | null;
   created_at: string;
   updated_at: string;
   professionals:
-    | { full_name: string; professional_name: string | null }
-    | { full_name: string; professional_name: string | null }[]
+    | ListProfessionalRelation
+    | ListProfessionalRelation[]
     | null;
+};
+
+type ListProfessionalRelation = {
+  full_name: string;
+  professional_name: string | null;
+  photo_url: string | null;
 };
 
 type SiteDetailRow = {
@@ -96,7 +106,7 @@ async function loadSiteList(
   let query = supabase
     .from("sites")
     .select(
-      "id, name, slug, template_key, professional_id, live_publication_id, created_at, updated_at, professionals(full_name, professional_name)",
+      "id, name, slug, template_key, professional_id, theme, live_publication_id, created_at, updated_at, professionals(full_name, professional_name, photo_url)",
     )
     .order("updated_at", { ascending: false });
 
@@ -115,7 +125,13 @@ async function loadSiteList(
     .map((row) => row.live_publication_id)
     .filter((id): id is string => Boolean(id));
 
-  const publications = await loadPublicationsById(supabase, publicationIds);
+  const [publications, heroImages] = await Promise.all([
+    loadPublicationsById(supabase, publicationIds),
+    loadHeroImagesBySite(
+      supabase,
+      rows.map((row) => row.id),
+    ),
+  ]);
 
   return rows.flatMap((row) => {
     if (!isTemplateKey(row.template_key)) {
@@ -136,6 +152,9 @@ async function loadSiteList(
           professional?.professional_name?.trim() ||
           professional?.full_name ||
           "Profissional",
+        professional_photo_url:
+          heroImages.get(row.id) ?? (professional?.photo_url?.trim() || null),
+        theme: asObject(row.theme),
         live_publication_id: row.live_publication_id,
         published_version: publication?.version ?? null,
         published_at: publication?.published_at ?? null,
@@ -145,6 +164,37 @@ async function loadSiteList(
     ];
   });
 }
+
+export type SiteSummary = {
+  id: string;
+  name: string;
+  slug: string;
+  isLive: boolean;
+};
+
+/** Consulta leve (nome e status) para o menu lateral do site. */
+export const getSiteSummary = cache(
+  async (id: string): Promise<SiteSummary | null> => {
+    // Dado por requisição (sessão do usuário): marca a rota como dinâmica
+    // antes de consultar, como exige o Cache Components.
+    await connection();
+    const supabase = await createClient();
+    const { data, error } = await supabase
+      .from("sites")
+      .select("id, name, slug, live_publication_id")
+      .eq("id", id)
+      .maybeSingle();
+    if (error || !data) {
+      return null;
+    }
+    return {
+      id: data.id as string,
+      name: data.name as string,
+      slug: data.slug as string,
+      isLive: Boolean(data.live_publication_id),
+    };
+  },
+);
 
 export async function getSite(id: string): Promise<SiteDetail | null> {
   const supabase = await createClient();
@@ -476,6 +526,46 @@ async function loadPublicationsById(
   return new Map(
     (data as PublicationRow[]).map((row) => [row.id, row] as const),
   );
+}
+
+/** Imagem da seção de destaque (hero) da home de cada site, para miniaturas. */
+async function loadHeroImagesBySite(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  siteIds: string[],
+): Promise<Map<string, string>> {
+  const images = new Map<string, string>();
+  if (siteIds.length === 0) {
+    return images;
+  }
+
+  const { data, error } = await supabase
+    .from("site_sections")
+    .select("content, site_pages!inner(site_id, path)")
+    .eq("module_key", "hero")
+    .eq("site_pages.path", "/")
+    .in("site_pages.site_id", siteIds);
+
+  if (error || !data) {
+    return images;
+  }
+
+  for (const row of data as Array<{
+    content: unknown;
+    site_pages: { site_id: string } | { site_id: string }[] | null;
+  }>) {
+    const page = firstRelation(row.site_pages);
+    const imageUrl = asObject(row.content).image_url;
+    if (
+      page &&
+      typeof imageUrl === "string" &&
+      // URL https ou arquivo do próprio app (ex.: /media/demo/...).
+      (/^https:\/\//i.test(imageUrl) || /^\/(?!\/)/.test(imageUrl)) &&
+      !images.has(page.site_id)
+    ) {
+      images.set(page.site_id, imageUrl);
+    }
+  }
+  return images;
 }
 
 function firstRelation<T>(value: T | T[] | null | undefined): T | null {

@@ -149,6 +149,8 @@ export function seoFromDocument(document: SiteDocument): {
   title: string;
   description: string;
   ogImage: string | null;
+  /** Imagem escolhida no SEO; null = usar a arte automática. */
+  customOgImage: string | null;
   googleSiteVerification: string | null;
   serviceScope: SeoServiceScope;
   locality: string | null;
@@ -183,6 +185,7 @@ export function seoFromDocument(document: SiteDocument): {
       fields.og_image_url ??
       document.professional.photo_url?.trim() ??
       null,
+    customOgImage: fields.og_image_url,
     googleSiteVerification: fields.google_site_verification,
     serviceScope,
     locality,
@@ -334,6 +337,19 @@ export function publishedCanonicalUrl(
   return normalizedPath === "/" ? `${platform}/` : `${platform}${normalizedPath}`;
 }
 
+/**
+ * Imagem do link compartilhado (og:image): a escolhida no SEO ou, sem ela,
+ * a arte automática gerada com a identidade visual do site.
+ */
+export function shareImageFor(
+  published: PublishedCanonicalInput & { document: SiteDocument },
+): string {
+  return (
+    seoFromDocument(published.document).customOgImage ??
+    publishedCanonicalUrl(published, "/share-image")
+  );
+}
+
 export function hostCanonicalUrl(host: string, path = "/"): string {
   const normalized = host.trim().toLowerCase();
   const origin =
@@ -391,7 +407,12 @@ export function buildPageMetadata(input: {
 export function postSeoMetadata(
   document: SiteDocument,
   post: SiteDocumentBlogPost,
-): { title: string; description: string; ogImage: string | null } {
+): {
+  title: string;
+  description: string;
+  ogImage: string | null;
+  coverImage: string | null;
+} {
   const siteSeo = seoFromDocument(document);
   const seoTitle =
     typeof post.seo.title === "string" && post.seo.title.trim()
@@ -406,6 +427,7 @@ export function postSeoMetadata(
     title: seoTitle,
     description: seoDescription,
     ogImage: post.cover_image_url?.trim() || siteSeo.ogImage,
+    coverImage: post.cover_image_url?.trim() || null,
   };
 }
 
@@ -419,7 +441,22 @@ export type SeoChecklistItem = {
   group: SeoChecklistGroup;
   /** Onde resolver quando incompleto (âncora na própria SEO ou outra aba). */
   resolveHref?: string;
+  /** Depende da equipe MindCare (publicar, domínio): fica fora da nota. */
+  owner?: "team";
 };
+
+/** Resumo do checklist: nota só com o que o profissional consegue fazer. */
+export function summarizeSeoChecklist(items: SeoChecklistItem[]) {
+  const own = items.filter((item) => item.owner !== "team");
+  const done = own.filter((item) => item.ok).length;
+  const total = own.length;
+  return {
+    done,
+    total,
+    percent: total === 0 ? 100 : Math.round((done / total) * 100),
+    next: own.find((item) => !item.ok) ?? null,
+  };
+}
 
 export type SeoChecklistSectionInput = {
   module_key: string;
@@ -464,55 +501,60 @@ export function buildSeoChecklist(input: {
   return [
     {
       id: "title",
-      label: "Título SEO da home",
+      label: "Título para o Google",
       ok: Boolean(fields.title),
       hint: fields.title
         ? undefined
-        : "Sem título customizado, o Google usa o nome do profissional.",
+        : "Sem título próprio, o Google mostra só o seu nome.",
       group: "basico",
-      resolveHref: paths ? "#seo-title" : undefined,
+      resolveHref: paths ? "#busca" : undefined,
     },
     {
       id: "description",
-      label: "Descrição SEO da home",
+      label: "Descrição para o Google",
       ok: Boolean(fields.description),
       hint: fields.description
         ? undefined
-        : "Adicione uma frase clara sobre o atendimento (até 170 caracteres).",
+        : "Uma ou duas frases sobre o atendimento e para quem é.",
       group: "basico",
-      resolveHref: paths ? "#seo-description" : undefined,
+      resolveHref: paths ? "#busca" : undefined,
     },
     {
       id: "og",
       label: "Imagem de compartilhamento",
-      ok: Boolean(fields.og_image_url || input.document?.professional.photo_url),
-      hint: "Usada no WhatsApp e redes. Sem ela, cai na foto do perfil.",
+      // Sem imagem própria, o site usa a arte automática com a sua marca.
+      ok: true,
+      hint: fields.og_image_url
+        ? "Usando a sua imagem no WhatsApp e redes."
+        : "Usando a arte automática com nome, foto e cores do site.",
       group: "basico",
-      resolveHref: paths ? "#seo-og" : undefined,
+      resolveHref: paths ? "#compartilhar" : undefined,
     },
     {
       id: "live",
       label: input.hasPendingChanges
-        ? "Snapshot público atualizado"
+        ? "Últimas mudanças publicadas"
         : "Site publicado",
       ok: input.isLive && !input.hasPendingChanges,
       hint: input.hasPendingChanges
-        ? "Há mudanças no rascunho. Republicar para o público ver a versão nova."
+        ? "Há mudanças no rascunho. O Google só vê a versão nova depois que a equipe MindCare publicar."
         : input.isLive
-          ? undefined
-          : "SEO público só vale depois que a equipe publica o snapshot.",
+          ? "O que está no ar é o que o Google vê."
+          : "O Google só encontra o site depois que a equipe MindCare publicar.",
       group: "basico",
-      resolveHref: paths?.editor,
+      resolveHref: paths?.domains ? paths.editor : undefined,
+      owner: "team",
     },
     {
       id: "domain",
-      label: "Domínio personalizado verificado",
+      label: "Domínio próprio conectado",
       ok: input.hasVerifiedDomain,
       hint: input.hasVerifiedDomain
-        ? undefined
-        : "Sem domínio próprio, o canonical usa a URL da plataforma.",
+        ? "O Google vê o site no seu endereço próprio."
+        : "Conectado pela equipe MindCare. Até lá, o site usa o endereço da plataforma.",
       group: "basico",
       resolveHref: paths?.domains || undefined,
+      owner: "team",
     },
     {
       id: "locality",
@@ -525,13 +567,13 @@ export function buildSeoChecklist(input: {
         ? serviceScope === "online" && hasLocality
           ? "Online no Brasil · cidade usada como base (opcional)."
           : undefined
-        : "Para presencial, informe a cidade. Para online, escolha “Só online” no modo de atendimento.",
+        : "Informe a cidade, ou escolha “Só online” se não atende presencialmente.",
       group: "descoberta",
-      resolveHref: paths ? "#seo-locality" : undefined,
+      resolveHref: paths ? "#onde" : undefined,
     },
     {
       id: "faq",
-      label: "FAQ visível com perguntas",
+      label: "Perguntas frequentes no site",
       ok: faqState.ok,
       hint: faqState.hint,
       group: "descoberta",
@@ -539,43 +581,43 @@ export function buildSeoChecklist(input: {
     },
     {
       id: "social",
-      label: "Perfis sociais no cadastro",
+      label: "Redes sociais no perfil",
       ok: socialCount > 0,
       hint:
         socialCount > 0
           ? undefined
-          : "Instagram/LinkedIn no perfil reforçam a entidade do profissional na web.",
+          : "Instagram ou LinkedIn no perfil ajudam o Google a confirmar quem você é.",
       group: "descoberta",
       resolveHref: paths?.professional || undefined,
     },
     {
       id: "gmb",
-      label: "Google Business (URL)",
+      label: "Perfil no Google Meu Negócio",
       ok: Boolean(fields.google_business_url),
       hint: fields.google_business_url
         ? undefined
-        : "Opcional, mas forte para aparecer em recomendações locais.",
+        : "Opcional, mas ajuda bastante a aparecer no Google Maps e em recomendações locais.",
       group: "descoberta",
-      resolveHref: paths ? "#seo-gmb" : undefined,
+      resolveHref: paths ? "#onde" : undefined,
     },
     {
       id: "posts-excerpt",
-      label: "Posts com resumo",
+      label: "Artigos com resumo",
       ok: posts.length === 0 || postsWithoutExcerpt.length === 0,
       hint:
         postsWithoutExcerpt.length > 0
-          ? `${postsWithoutExcerpt.length} post(s) sem resumo.`
+          ? `${postsWithoutExcerpt.length === 1 ? "1 artigo" : `${postsWithoutExcerpt.length} artigos`} sem resumo.`
           : undefined,
       group: "conteudo",
       resolveHref: paths?.blog,
     },
     {
       id: "posts-cover",
-      label: "Posts com capa",
+      label: "Artigos com imagem de capa",
       ok: posts.length === 0 || postsWithoutCover.length === 0,
       hint:
         postsWithoutCover.length > 0
-          ? `${postsWithoutCover.length} post(s) sem imagem de capa.`
+          ? `${postsWithoutCover.length === 1 ? "1 artigo" : `${postsWithoutCover.length} artigos`} sem imagem de capa.`
           : undefined,
       group: "conteudo",
       resolveHref: paths?.blog,
@@ -592,14 +634,14 @@ function resolveFaqChecklist(
     if (faqSections.length === 0) {
       return {
         ok: false,
-        hint: "Ative a seção FAQ no editor e preencha 3–5 dúvidas reais.",
+        hint: "Ative “Perguntas frequentes” no editor e escreva de 3 a 5 dúvidas reais.",
       };
     }
     const visible = faqSections.filter((section) => section.is_visible);
     if (visible.length === 0) {
       return {
         ok: false,
-        hint: "A seção FAQ existe, mas está oculta. Deixe visível e publique de novo.",
+        hint: "A seção “Perguntas frequentes” está oculta. Deixe visível no editor.",
       };
     }
     const hasItems = visible.some((section) => {
@@ -609,7 +651,7 @@ function resolveFaqChecklist(
     if (!hasItems) {
       return {
         ok: false,
-        hint: "FAQ visível sem perguntas. Adicione respostas curtas e claras.",
+        hint: "A seção “Perguntas frequentes” está sem perguntas. Adicione respostas curtas.",
       };
     }
     return { ok: true };
@@ -619,7 +661,7 @@ function resolveFaqChecklist(
   if (publishedItems.length === 0) {
     return {
       ok: false,
-      hint: "Ative a seção FAQ no editor e preencha 3–5 dúvidas reais.",
+      hint: "Ative “Perguntas frequentes” no editor e escreva de 3 a 5 dúvidas reais.",
     };
   }
   return { ok: true };
@@ -677,14 +719,14 @@ function defaultSeoDescription(input: {
     : `Atendimento clínico com ${name}.`;
 }
 
-function officeCityFromProfessional(value: unknown): string | null {
+export function officeCityFromProfessional(value: unknown): string | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }
   return stringOrNull((value as Record<string, unknown>).city);
 }
 
-function officeRegionFromProfessional(value: unknown): string | null {
+export function officeRegionFromProfessional(value: unknown): string | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return null;
   }

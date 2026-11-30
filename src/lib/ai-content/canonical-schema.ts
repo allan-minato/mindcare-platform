@@ -44,6 +44,14 @@ export const canonicalContentPackageSchema = z.object({
   }),
   positioning: z.object({
     brand_promise: nullableString(2000),
+    /** Conceito próprio do profissional (ex.: uma expressão que ele usa). */
+    signature_concept: z
+      .object({
+        name: nullableString(120),
+        explanation: nullableString(600),
+      })
+      // Gerações antigas não têm o campo.
+      .optional(),
     perception_goals: stringList(300, 12),
     messaging_pillars: z.array(titleBody).max(8),
   }),
@@ -55,6 +63,17 @@ export const canonicalContentPackageSchema = z.object({
     objections: stringList(400, 15),
   }),
   site_copy: z.object({
+    /** Títulos próprios das seções (regra 25). Gerações antigas não têm. */
+    section_titles: z
+      .object({
+        approach: nullableString(120),
+        services: nullableString(120),
+        specialties: nullableString(120),
+        how_it_works: nullableString(120),
+        recognition: nullableString(120),
+        location: nullableString(120),
+      })
+      .optional(),
     hero: z.object({
       headline: nullableString(200),
       support: nullableString(2000),
@@ -141,8 +160,8 @@ export function emptyStringsToNull(
   return trimmed.length > 0 ? trimmed : null;
 }
 
-export const SEO_TITLE_MAX = 70;
-export const SEO_DESCRIPTION_MAX = 160;
+export const SEO_TITLE_MAX = 60;
+export const SEO_DESCRIPTION_MAX = 155;
 
 /**
  * Encaixa um texto de SEO no limite sem deixá-lo cortado no meio:
@@ -150,7 +169,7 @@ export const SEO_DESCRIPTION_MAX = 160;
  * inteira, sem pontuação ou conectivo pendurado no fim.
  */
 const DANGLING_WORD =
-  /^(a|o|as|os|e|ou|de|da|do|das|dos|em|na|no|para|por|com|sem|que|um|uma)$/i;
+  /^(a|o|as|os|e|ou|de|da|do|das|dos|em|na|no|nas|nos|ao|aos|à|às|para|por|pelo|pela|com|sem|que|um|uma|entre|sobre|seu|sua|seus|suas|mais|como)$/i;
 
 function trimAtWord(text: string, max: number): string {
   const words = text.slice(0, max + 1).split(" ");

@@ -5,13 +5,14 @@ import { AiReviewPanel } from "@/app/(admin)/admin/sites/ai-review-panel";
 import {
   PortalPage,
   PortalPageHeader,
-  PortalSection,
 } from "@/components/portal";
 import { requireAdminProfile } from "@/lib/auth/admin";
-import { getRun, previewMappedDraft } from "@/lib/ai-content";
+import { getRun, lastAppliedAt, previewMappedDraft } from "@/lib/ai-content";
 import { getSite } from "@/lib/sites/queries";
+import { AiRunFailed } from "@/components/site-editor/ai-run-failed";
 
 export const instant = false;
+
 
 export const metadata: Metadata = {
   title: "Revisar geração · MindCare",
@@ -36,15 +37,10 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
 
   if (run.status === "failed") {
     return (
-      <PortalPage>
-        <PortalPageHeader
-          backHref={`/admin/sites/${id}/ai`}
-          backLabel="Voltar"
-          kicker="Inteligência artificial"
-          title="Geração falhou"
-          lead={run.error?.message ?? "Não foi possível gerar os conteúdos."}
-        />
-      </PortalPage>
+      <AiRunFailed
+        errorMessage={run.error?.message}
+        studioHref={`/admin/sites/${id}/ai`}
+      />
     );
   }
 
@@ -52,9 +48,9 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
     return (
       <PortalPage>
         <PortalPageHeader
+          compact
           backHref={`/admin/sites/${id}/ai`}
           backLabel="Voltar"
-          kicker="Inteligência artificial"
           title="Gerando…"
           lead="Aguarde a conclusão desta execução e atualize a página."
         />
@@ -70,26 +66,23 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
   return (
     <PortalPage wide>
       <PortalPageHeader
+        compact
         backHref={`/admin/sites/${id}/ai`}
         backLabel="Estúdio de IA"
-        kicker="Inteligência artificial · Revisão"
         title="Revisar sugestões geradas"
         lead="Compare cada módulo sugerido pela IA e escolha exatamente o que deseja aplicar ao rascunho. Nada é publicado automaticamente."
       />
-      <PortalSection
-        title="Conteúdo sugerido"
-        description="Apenas os itens marcados serão copiados para o rascunho do site."
-      >
-        <AiReviewPanel
-          siteId={id}
-          portal="admin"
-          runId={runId}
-          status={run.status}
-          missingFields={run.missing_fields}
-          mapped={preview.mapped}
-          editorHref={`/admin/sites/${id}`}
-        />
-      </PortalSection>
+      <AiReviewPanel
+        siteId={id}
+        portal="admin"
+        runId={runId}
+        status={run.status}
+        missingFields={run.missing_fields}
+        mapped={preview.mapped}
+        review={preview.review}
+        appliedAt={lastAppliedAt(run.field_decisions)}
+        editorHref={`/admin/sites/${id}`}
+      />
     </PortalPage>
   );
 }

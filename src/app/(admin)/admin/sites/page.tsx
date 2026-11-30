@@ -26,7 +26,7 @@ export default async function SitesPage() {
         lead="Acompanhe os rascunhos, versões publicadas, templates e acesse rapidamente o editor ou a IA de cada site."
         actions={
           canWrite ? (
-            <Link href="/admin/sites/new" className="portal-btn portal-btn-sage">
+            <Link href="/admin/sites/new" className="portal-btn portal-btn-primary">
               <IconPlus size={15} />
               <span>Novo site</span>
             </Link>

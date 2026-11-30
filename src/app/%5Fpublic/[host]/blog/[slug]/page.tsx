@@ -9,6 +9,7 @@ import {
   postSeoMetadata,
   publishedCanonicalUrl,
   seoFromDocument,
+  shareImageFor,
 } from "@/lib/sites/seo";
 import { siteIconHref } from "@/lib/sites/theme";
 import { getPublishedByHost } from "@/lib/tenant";
@@ -39,7 +40,7 @@ export async function generateMetadata({
     title: meta.title,
     description: meta.description,
     canonical: publishedCanonicalUrl(published, `/blog/${post.slug}`),
-    ogImage: meta.ogImage,
+    ogImage: meta.coverImage ?? shareImageFor(published),
     googleSiteVerification: siteSeo.googleSiteVerification,
     icon: siteIconHref(published.document),
     type: "article",

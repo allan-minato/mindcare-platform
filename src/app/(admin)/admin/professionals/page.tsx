@@ -28,7 +28,7 @@ export default async function ProfessionalsPage() {
           canWrite ? (
             <Link
               href="/admin/professionals/new"
-              className="portal-btn portal-btn-sage"
+              className="portal-btn portal-btn-primary"
             >
               <IconPlus size={15} />
               <span>Novo profissional</span>

@@ -1,6 +1,13 @@
 "use client";
 
-import { useActionState, useMemo, useState, type ReactNode } from "react";
+import {
+  useActionState,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
+import Link from "next/link";
 
 import {
   updateSiteSections,
@@ -12,12 +19,15 @@ import {
   IconChevronUp,
   IconEye,
   IconEyeOff,
+  IconSparkles,
 } from "@/components/portal/icons";
 import { SiteEditorWorkspace } from "@/components/site-editor/site-editor-workspace";
 import type { LiveEditorSection } from "@/components/site-editor/build-live-document";
 import type { SiteDocument } from "@/lib/sites/document";
 import type { SiteSection } from "@/lib/sites/schema";
-import { moduleLabel } from "@/modules/registry";
+import { moduleDescription, moduleLabel } from "@/modules/registry";
+import { useActionToast } from "@/components/portal/toast";
+import { useUnsavedChanges } from "@/components/portal/use-unsaved-changes";
 
 type SiteSectionsEditorProps = {
   siteId: string;
@@ -26,6 +36,8 @@ type SiteSectionsEditorProps = {
   fullPreviewHref?: string;
   header?: ReactNode;
   aside?: ReactNode;
+  /** Estúdio de IA do site: mostra "Melhorar com IA" em cada seção. */
+  aiHref?: string;
 };
 
 const initialState: SectionsActionState = {};
@@ -48,9 +60,11 @@ export function SiteSectionsEditor({
   fullPreviewHref,
   header,
   aside,
+  aiHref,
 }: SiteSectionsEditorProps) {
   const action = updateSiteSections.bind(null, siteId);
   const [state, formAction, pending] = useActionState(action, initialState);
+  useActionToast(pending, state, "Rascunho salvo");
 
   const mappedInitial = useMemo<LiveEditorSection[]>(
     () =>
@@ -83,6 +97,13 @@ export function SiteSectionsEditor({
   );
   const isDirty = currentSnapshot !== initialSnapshot;
   const visibleCount = sections.filter((s) => s.is_visible).length;
+  const formRef = useRef<HTMLFormElement>(null);
+  // Avisa antes de perder alterações; Ctrl/⌘+S salva o rascunho.
+  const { shortcutLabel, shortcutTitle } = useUnsavedChanges(
+    isDirty,
+    pending,
+    formRef,
+  );
 
   function moveSection(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -136,7 +157,7 @@ export function SiteSectionsEditor({
       header={header}
       aside={aside}
     >
-      <form action={formAction} className="grid gap-5">
+      <form ref={formRef} action={formAction} className="grid gap-5">
         <input type="hidden" name="sections" value={currentSnapshot} />
 
         {state.error ? (
@@ -211,11 +232,16 @@ export function SiteSectionsEditor({
                   >
                     <span className="mc-section-index">{index + 1}</span>
                     <span className="grid min-w-0">
-                      <span className="truncate text-sm font-semibold text-[var(--portal-ink)]">
-                        {moduleLabel(section.module_key)}
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-sm font-semibold text-[var(--portal-ink)]">
+                          {moduleLabel(section.module_key)}
+                        </span>
+                        {section.is_visible ? null : (
+                          <span className="mc-section-hidden-badge">Oculta</span>
+                        )}
                       </span>
-                      <span className="text-xs text-[var(--portal-muted)]">
-                        {section.is_visible ? "Visível no site" : "Oculta"}
+                      <span className="mc-section-desc">
+                        {moduleDescription(section.module_key)}
                       </span>
                     </span>
                   </button>
@@ -258,6 +284,16 @@ export function SiteSectionsEditor({
                       )}
                     </span>
 
+                    {aiHref ? (
+                      <Link
+                        href={`${aiHref}?secao=${section.module_key}#refinar`}
+                        className="mc-icon-btn mc-section-ai"
+                        title="Melhorar esta seção com IA"
+                        aria-label={`Melhorar ${moduleLabel(section.module_key)} com IA`}
+                      >
+                        <IconSparkles size={14} />
+                      </Link>
+                    ) : null}
                     <button
                       type="button"
                       className="mc-icon-btn"
@@ -343,9 +379,13 @@ export function SiteSectionsEditor({
           <button
             type="submit"
             disabled={pending || sections.length === 0}
-            className="portal-btn portal-btn-sage portal-btn-sm"
+            className="portal-btn portal-btn-primary portal-btn-sm"
+            title={`Salvar rascunho (${shortcutTitle})`}
           >
             {pending ? "Salvando…" : "Salvar rascunho"}
+            {pending ? null : (
+              <kbd className="mc-savebar-kbd">{shortcutLabel}</kbd>
+            )}
           </button>
         </div>
       </form>

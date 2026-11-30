@@ -8,10 +8,22 @@ export {
   uploadAiDocument,
   deleteAiDocument,
 } from "@/lib/ai-content/documents";
-export { listRecentRuns, getRun, startGenerationRun } from "@/lib/ai-content/runs";
+export {
+  countRunsToday,
+  listRecentRuns,
+  getRun,
+  startGenerationRun,
+} from "@/lib/ai-content/runs";
+export {
+  formatShortDate,
+  lastAppliedAt,
+  runDisplayStatus,
+  type RunDisplayStatus,
+} from "@/lib/ai-content/run-status";
 export {
   previewMappedDraft,
   applyGenerationRun,
   type ApplySelection,
+  type ReviewContext,
 } from "@/lib/ai-content/apply";
 export { mapCanonicalToSiteDraft } from "@/lib/ai-content/map-to-site-draft";

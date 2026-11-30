@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
 import { StatusChip } from "@/components/portal";
@@ -45,6 +46,7 @@ export function ProfessionalsTable({
   canWrite,
 }: ProfessionalsTableProps) {
   const [query, setQuery] = useState("");
+  const router = useRouter();
   const [statusFilter, setStatusFilter] = useState<"all" | ProfessionalStatus>(
     "all",
   );
@@ -94,7 +96,7 @@ export function ProfessionalsTable({
           {canWrite ? (
             <Link
               href="/admin/professionals/new"
-              className="portal-btn portal-btn-sage mt-2"
+              className="portal-btn portal-btn-primary mt-2"
             >
               <IconPlus size={15} />
               <span>Cadastrar profissional</span>
@@ -190,8 +192,17 @@ export function ProfessionalsTable({
               {filtered.map((professional) => {
                 const active = professional.status === "active";
                 return (
-                  <tr key={professional.id}>
-                    <td>
+                  <tr
+                    key={professional.id}
+                    className="mc-row-link"
+                    onClick={(event) => {
+                      if ((event.target as HTMLElement).closest("a, button")) {
+                        return;
+                      }
+                      router.push(`/admin/professionals/${professional.id}`);
+                    }}
+                  >
+                    <td data-label="Profissional">
                       <div className="flex items-center gap-3">
                         <span className="mc-avatar" aria-hidden="true">
                           {getInitials(professional.full_name)}
@@ -206,7 +217,7 @@ export function ProfessionalsTable({
                         </div>
                       </div>
                     </td>
-                    <td>
+                    <td data-label="Registro">
                       {professional.council && professional.registration_number ? (
                         <span className="font-medium text-[var(--portal-ink-soft)]">
                           {councilLabel(professional.council)}{" "}
@@ -218,16 +229,16 @@ export function ProfessionalsTable({
                         </span>
                       )}
                     </td>
-                    <td>
+                    <td data-label="Status">
                       <StatusChip
                         live={active}
                         label={professionalStatusLabel(professional.status)}
                       />
                     </td>
-                    <td className="text-[var(--portal-muted)] whitespace-nowrap">
+                    <td data-label="Atualizado" className="text-[var(--portal-muted)] whitespace-nowrap">
                       {formatDate(professional.updated_at)}
                     </td>
-                    <td>
+                    <td data-label="Ações">
                       <div className="flex items-center justify-end gap-1.5">
                         {canWrite && professional.status !== "archived" ? (
                           <Link
@@ -239,7 +250,7 @@ export function ProfessionalsTable({
                         ) : null}
                         <Link
                           href={`/admin/professionals/${professional.id}`}
-                          className="portal-btn portal-btn-primary portal-btn-sm"
+                          className="portal-btn portal-btn-ghost portal-btn-sm"
                         >
                           {canWrite ? "Abrir" : "Ver"}
                         </Link>

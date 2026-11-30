@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
-import { ProfessionalForm } from "@/app/(admin)/admin/professionals/professional-form";
 import { updateMyProfessional } from "@/app/(app)/app/actions";
+import { ProfileWorkspace } from "@/app/(app)/app/profile/profile-workspace";
 import { PortalPage, PortalPageHeader } from "@/components/portal";
 import { getMyProfessional } from "@/lib/professionals/queries";
 
@@ -19,19 +19,12 @@ export default async function PortalProfilePage() {
   }
 
   return (
-    <PortalPage>
+    <PortalPage wide>
       <PortalPageHeader
-        backHref="/app"
-        backLabel="Voltar ao início"
-        kicker="Personalização"
         title="Meu perfil"
-        lead="Dados públicos do seu cadastro. Alterações no site publicado só aparecem depois que a equipe republicar."
+        lead="Essas informações aparecem no seu site. Ao lado, você vê como fica enquanto edita."
       />
-      <ProfessionalForm
-        professional={professional}
-        portalMode
-        action={updateMyProfessional}
-      />
+      <ProfileWorkspace professional={professional} action={updateMyProfessional} />
     </PortalPage>
   );
 }

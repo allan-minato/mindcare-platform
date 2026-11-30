@@ -11,6 +11,8 @@ import {
 import { StatusChip } from "@/components/portal";
 import { adminRoleLabel, type AdminRole } from "@/lib/auth/roles";
 import { teamRoles, type TeamMember } from "@/lib/team/schema";
+import { IconUsers } from "@/components/portal/icons";
+import { PortalEmptyState } from "@/components/portal/portal-empty-state";
 
 type TeamPanelProps = {
   members: TeamMember[];
@@ -47,7 +49,12 @@ export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
           </div>
         </div>
         {members.length === 0 ? (
-          <p className="portal-hint">Nenhum membro cadastrado.</p>
+          <PortalEmptyState
+            compact
+            icon={IconUsers}
+            title="Nenhum membro na equipe"
+            description="Convide quem ajuda a cadastrar profissionais e publicar sites."
+          />
         ) : (
           <div className="portal-list">
             {members.map((member) => (
@@ -121,7 +128,7 @@ export function TeamPanel({ members, currentUserId }: TeamPanelProps) {
             <button
               type="submit"
               disabled={invitePending}
-              className="portal-btn portal-btn-sage"
+              className="portal-btn portal-btn-primary"
             >
               {invitePending ? "Enviando convite…" : "Enviar convite"}
             </button>
@@ -209,8 +216,9 @@ function RoleButton({
       <button
         type="submit"
         disabled={pending || active || disabled}
+        aria-pressed={active}
         className={`portal-btn portal-btn-sm ${
-          active ? "portal-btn-primary" : "portal-btn-ghost"
+          active ? "portal-btn-primary mc-role-current" : "portal-btn-ghost"
         }`}
       >
         {adminRoleLabel(role)}
@@ -241,7 +249,7 @@ function ActiveButton({
         type="submit"
         disabled={pending || disabled}
         className={`portal-btn portal-btn-sm ${
-          isActive ? "portal-btn-danger" : "portal-btn-sage"
+          isActive ? "portal-btn-danger" : "portal-btn-primary"
         }`}
       >
         {isActive ? "Desativar" : "Reativar"}

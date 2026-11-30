@@ -272,7 +272,7 @@ function SpecialtiesSection({ section }: SectionProps) {
   return (
     <section id={section.key} className="acolhedor-section">
       <div className="acolhedor-wrap">
-        <p className="acolhedor-kicker">Especialidades</p>
+        <p className="acolhedor-kicker">Áreas de atuação</p>
         {content.title ? (
           <h2 className="acolhedor-title">{content.title}</h2>
         ) : null}
