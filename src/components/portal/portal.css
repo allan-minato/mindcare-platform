@@ -6262,3 +6262,140 @@ a.bento-check-row:hover {
     display: none;
   }
 }
+/* Identidade visual: barra de salvar fixa, igual ao editor de seções. */
+.theme-savebar {
+  margin-top: 0.25rem;
+}
+.theme-savebar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.theme-savebar-discard {
+  border: 0;
+  background: transparent;
+  color: rgba(255, 253, 249, 0.78);
+  font: inherit;
+  font-size: 0.82rem;
+  padding: 0.35rem 0.6rem;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.theme-savebar-discard:hover {
+  color: #fffdf9;
+  background: rgba(255, 253, 249, 0.1);
+}
+
+/* Identidade visual: cores do logo, formato e tom do fundo. */
+.theme-logo-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  padding: 0.7rem 0.8rem;
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-sage-soft);
+}
+.theme-logo-colors-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--portal-ink);
+}
+.theme-logo-colors-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.theme-logo-color {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.6rem 0.3rem 0.35rem;
+  border: 1px solid var(--portal-line-strong);
+  border-radius: 999px;
+  background: var(--portal-paper-elevated);
+  color: var(--portal-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.theme-logo-color:hover {
+  border-color: var(--portal-sage);
+}
+.theme-logo-color.is-active {
+  border-color: var(--portal-sage);
+  box-shadow: 0 0 0 3px var(--portal-sage-soft);
+}
+.theme-logo-color-dot {
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  border: 1px solid rgba(20, 18, 16, 0.14);
+}
+.theme-group-label {
+  display: block;
+  margin-top: 0.2rem;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--portal-muted);
+}
+.theme-shapes,
+.theme-tones {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.6rem;
+}
+.theme-shape {
+  display: grid;
+  justify-items: start;
+  gap: 0.55rem;
+  padding: 0.7rem 0.75rem;
+  border: 1px solid var(--portal-line-strong);
+  border-radius: var(--portal-radius-sm);
+  background: var(--portal-paper-elevated);
+  color: var(--portal-ink);
+  font-size: 0.86rem;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.theme-shape:hover {
+  border-color: var(--portal-sage);
+}
+.theme-shape.is-active {
+  border-color: var(--portal-sage);
+  box-shadow: 0 0 0 3px var(--portal-sage-soft);
+}
+.theme-shape:focus-visible {
+  outline: 2px solid var(--portal-sage);
+  outline-offset: 2px;
+}
+.theme-shape-sample {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.35rem;
+}
+.theme-shape-card {
+  width: 1.9rem;
+  height: 1.5rem;
+  background: var(--portal-line-strong);
+}
+.theme-shape-button {
+  width: 2.3rem;
+  height: 0.8rem;
+  background: var(--portal-ink);
+}
+.theme-tone-color {
+  border-radius: 8px;
+}
+@media (max-width: 420px) {
+  .theme-shapes,
+  .theme-tones {
+    grid-template-columns: 1fr;
+  }
+}
+.theme-shapes + .theme-group-label {
+  margin-top: 0.7rem;
+}

@@ -143,13 +143,14 @@ const minimalistaCss = `
   container-type: inline-size;
   container-name: site;
   --mn-bg: #fafafa;
+  --mn-bg-rgb: 250 250 250;
   --mn-ink: #171717;
   --mn-muted: #737373;
   --mn-line: #e5e5e5;
   --mn-accent: #171717;
   --mn-on-accent: #ffffff;
   --mn-kicker: var(--mn-muted);
-  --site-nav-bg: #ffffff;
+  --site-nav-bg: var(--mn-nav-bg, #ffffff);
   --site-nav-ink: var(--mn-ink);
   --site-nav-muted: var(--mn-muted);
   --site-nav-line: var(--mn-line);
@@ -216,7 +217,7 @@ const minimalistaCss = `
 }
 .minimalista-mobile-bar {
   border-bottom: 1px solid var(--mn-line);
-  background: rgba(250, 250, 250, 0.97);
+  background: rgb(var(--mn-bg-rgb) / 0.97);
 }
 .minimalista-mobile-bar-inner {
   display: flex;
@@ -240,7 +241,7 @@ const minimalistaCss = `
   font-size: 0.82rem;
   font-weight: 600;
   padding: 0.45rem 0.9rem;
-  border-radius: 999px;
+  border-radius: var(--mn-radius-btn, 999px);
 }
 .minimalista-section {
   padding: 5rem 0;
@@ -288,6 +289,7 @@ const minimalistaCss = `
   max-height: 28rem;
   object-fit: cover;
   filter: grayscale(1);
+  border-radius: var(--mn-radius-card, 0);
 }
 .minimalista-list {
   list-style: none;

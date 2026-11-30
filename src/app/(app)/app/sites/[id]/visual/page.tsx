@@ -7,7 +7,6 @@ import { updateSiteTheme } from "@/app/(admin)/admin/sites/theme-actions";
 import {
   PortalPage,
   PortalPageHeader,
-  PortalSection,
   StatusChip,
 } from "@/components/portal";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
@@ -46,7 +45,7 @@ export default async function AppSiteVisualPage({ params }: PageProps) {
       <PortalPageHeader
         compact
         title="Cores, fontes e logo"
-        lead={`${site.name} · deixe o site com a sua cara`}
+        lead="Escolha e veja o site mudar ao lado. Salvar guarda no rascunho; o site no ar muda quando a equipe MindCare publicar."
         meta={
           <StatusChip
             live={live}
@@ -72,30 +71,14 @@ export default async function AppSiteVisualPage({ params }: PageProps) {
         }
       />
 
-      {hasPendingChanges ? (
-        <div className="publish-pending-banner" role="status">
-          <strong>Há mudanças ainda não publicadas.</strong>
-          <span>
-            {" "}
-            A equipe MindCare precisa republicar o site para a identidade
-            visual nova ir ao ar.
-          </span>
-        </div>
-      ) : null}
-
-      <PortalSection
-        title="Personalização"
-        description="Escolha à esquerda e veja o site mudar na prévia. Salvar atualiza o rascunho; o site no ar muda na próxima publicação."
-      >
-        <SiteThemeForm
-          action={saveTheme}
-          initial={parseSiteTheme(site.theme)}
-          templateKey={site.template_key}
-          baseDocument={baseDocument}
-          siteId={site.id}
-          previewHref={`/preview/${id}`}
-        />
-      </PortalSection>
+      <SiteThemeForm
+        action={saveTheme}
+        initial={parseSiteTheme(site.theme)}
+        templateKey={site.template_key}
+        baseDocument={baseDocument}
+        siteId={site.id}
+        previewHref={`/preview/${id}`}
+      />
     </PortalPage>
   );
 }

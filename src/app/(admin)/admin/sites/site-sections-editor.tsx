@@ -2,11 +2,9 @@
 
 import {
   useActionState,
-  useEffect,
   useMemo,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
 } from "react";
 
@@ -27,6 +25,7 @@ import type { SiteDocument } from "@/lib/sites/document";
 import type { SiteSection } from "@/lib/sites/schema";
 import { moduleDescription, moduleLabel } from "@/modules/registry";
 import { useActionToast } from "@/components/portal/toast";
+import { useUnsavedChanges } from "@/components/portal/use-unsaved-changes";
 
 type SiteSectionsEditorProps = {
   siteId: string;
@@ -94,64 +93,12 @@ export function SiteSectionsEditor({
   const isDirty = currentSnapshot !== initialSnapshot;
   const visibleCount = sections.filter((s) => s.is_visible).length;
   const formRef = useRef<HTMLFormElement>(null);
-  const isMac = useSyncExternalStore(
-    () => () => {},
-    () => /Mac|iPhone|iPad/.test(navigator.platform),
-    () => false,
+  // Avisa antes de perder alterações; Ctrl/⌘+S salva o rascunho.
+  const { shortcutLabel, shortcutTitle } = useUnsavedChanges(
+    isDirty,
+    pending,
+    formRef,
   );
-
-  // Não deixa perder alterações: avisa ao fechar a aba e ao clicar em links
-  // internos com o rascunho sujo; Ctrl/⌘+S salva o rascunho.
-  useEffect(() => {
-    if (!isDirty || pending) {
-      return;
-    }
-    function onBeforeUnload(event: BeforeUnloadEvent) {
-      event.preventDefault();
-    }
-    function onLinkClick(event: MouseEvent) {
-      const link = (event.target as HTMLElement | null)?.closest("a[href]");
-      if (
-        !link ||
-        link.getAttribute("target") === "_blank" ||
-        event.metaKey ||
-        event.ctrlKey
-      ) {
-        return;
-      }
-      const href = link.getAttribute("href") ?? "";
-      if (href.startsWith("#")) {
-        return;
-      }
-      if (
-        !window.confirm(
-          "Há alterações não salvas no rascunho. Sair desta página e descartar?",
-        )
-      ) {
-        event.preventDefault();
-        event.stopPropagation();
-      }
-    }
-    window.addEventListener("beforeunload", onBeforeUnload);
-    document.addEventListener("click", onLinkClick, true);
-    return () => {
-      window.removeEventListener("beforeunload", onBeforeUnload);
-      document.removeEventListener("click", onLinkClick, true);
-    };
-  }, [isDirty, pending]);
-
-  useEffect(() => {
-    function onKeyDown(event: KeyboardEvent) {
-      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
-        event.preventDefault();
-        if (isDirty && !pending) {
-          formRef.current?.requestSubmit();
-        }
-      }
-    }
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [isDirty, pending]);
 
   function moveSection(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -418,11 +365,11 @@ export function SiteSectionsEditor({
             type="submit"
             disabled={pending || sections.length === 0}
             className="portal-btn portal-btn-primary portal-btn-sm"
-            title={`Salvar rascunho (${isMac ? "⌘" : "Ctrl"}+S)`}
+            title={`Salvar rascunho (${shortcutTitle})`}
           >
             {pending ? "Salvando…" : "Salvar rascunho"}
             {pending ? null : (
-              <kbd className="mc-savebar-kbd">{isMac ? "⌘S" : "Ctrl S"}</kbd>
+              <kbd className="mc-savebar-kbd">{shortcutLabel}</kbd>
             )}
           </button>
         </div>

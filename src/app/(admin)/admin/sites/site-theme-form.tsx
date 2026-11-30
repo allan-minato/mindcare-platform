@@ -1,25 +1,33 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
 import { type ThemeActionState } from "@/app/(admin)/admin/sites/theme-actions";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
 import type { SiteDocument } from "@/lib/sites/document";
+import { extractLogoColors } from "@/lib/sites/logo-colors";
 import {
+  BACKGROUND_TONES,
   CUSTOM_PALETTE,
   DEFAULT_FONT_PAIR,
+  DEFAULT_SHAPE,
   FONT_PAIR_META,
+  SHAPE_META,
+  SHAPE_VALUES,
   THEME_PALETTES,
   fontPairKeys,
   resolveSiteTheme,
+  shapeKeys,
   type FontPairKey,
   type LogoDisplay,
+  type ShapeKey,
   type SiteTheme,
 } from "@/lib/sites/theme";
 import type { TemplateKey } from "@/lib/templates/registry";
 import { FONT_PAIR_FAMILIES } from "@/templates/fonts";
 import { useActionToast } from "@/components/portal/toast";
+import { useUnsavedChanges } from "@/components/portal/use-unsaved-changes";
 
 type SiteThemeFormProps = {
   action: (
@@ -48,19 +56,85 @@ export function SiteThemeForm({
   const [state, formAction, pending] = useActionState(action, initialState);
   useActionToast(pending, state, "Identidade visual salva no rascunho");
   const palettes = THEME_PALETTES[templateKey];
+  const tones = BACKGROUND_TONES[templateKey];
   const initialResolved = resolveSiteTheme(templateKey, initial);
 
-  const [palette, setPalette] = useState(initialResolved.paletteKey);
-  const [customAccent, setCustomAccent] = useState(
-    initial.accent ?? initialResolved.accent,
-  );
-  const [fontPair, setFontPair] = useState<FontPairKey>(
-    initialResolved.fontPair,
-  );
-  const [logoUrl, setLogoUrl] = useState(initial.logo_url ?? "");
+  // Valores salvos no rascunho: base para saber se há alterações e para
+  // "Descartar". Após salvar, a página revalida e `initial` acompanha.
+  const saved = {
+    palette: initialResolved.paletteKey,
+    customAccent: initial.accent ?? initialResolved.accent,
+    fontPair: initialResolved.fontPair,
+    logoUrl: initial.logo_url ?? "",
+    logoDisplay: initial.logo_display,
+    shape: initialResolved.shape,
+    background: initialResolved.background.key,
+  };
+
+  const [palette, setPalette] = useState(saved.palette);
+  const [customAccent, setCustomAccent] = useState(saved.customAccent);
+  const [fontPair, setFontPair] = useState<FontPairKey>(saved.fontPair);
+  const [logoUrl, setLogoUrl] = useState(saved.logoUrl);
   const [logoDisplay, setLogoDisplay] = useState<LogoDisplay>(
-    initial.logo_display,
+    saved.logoDisplay,
   );
+  const [shape, setShape] = useState<ShapeKey>(saved.shape);
+  const [background, setBackground] = useState(saved.background);
+
+  const isDirty =
+    palette !== saved.palette ||
+    (palette === CUSTOM_PALETTE &&
+      customAccent.toLowerCase() !== saved.customAccent.toLowerCase()) ||
+    fontPair !== saved.fontPair ||
+    logoUrl.trim() !== saved.logoUrl.trim() ||
+    (logoUrl.trim() !== "" && logoDisplay !== saved.logoDisplay) ||
+    shape !== saved.shape ||
+    background !== saved.background;
+
+  function discardChanges() {
+    setPalette(saved.palette);
+    setCustomAccent(saved.customAccent);
+    setFontPair(saved.fontPair);
+    setLogoUrl(saved.logoUrl);
+    setLogoDisplay(saved.logoDisplay);
+    setShape(saved.shape);
+    setBackground(saved.background);
+  }
+
+  const formRef = useRef<HTMLFormElement>(null);
+  const { shortcutLabel, shortcutTitle } = useUnsavedChanges(
+    isDirty,
+    pending,
+    formRef,
+  );
+
+  // Cores sugeridas a partir do logo (lidas no navegador).
+  const [logoColors, setLogoColors] = useState<{ url: string; colors: string[] }>({
+    url: "",
+    colors: [],
+  });
+  const trimmedLogo = logoUrl.trim();
+  useEffect(() => {
+    if (!trimmedLogo) {
+      return;
+    }
+    let cancelled = false;
+    extractLogoColors(trimmedLogo).then((colors) => {
+      if (!cancelled) {
+        setLogoColors({ url: trimmedLogo, colors });
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [trimmedLogo]);
+  const suggestedColors =
+    trimmedLogo && logoColors.url === trimmedLogo ? logoColors.colors : [];
+
+  function applyLogoColor(hex: string) {
+    setPalette(CUSTOM_PALETTE);
+    setCustomAccent(hex);
+  }
 
   const customValid = HEX_COLOR.test(customAccent);
   const draftTheme: SiteTheme = useMemo(
@@ -70,8 +144,19 @@ export function SiteThemeForm({
       font_pair: fontPair,
       logo_url: logoUrl.trim() || null,
       logo_display: logoDisplay,
+      shape,
+      background,
     }),
-    [palette, customAccent, customValid, fontPair, logoUrl, logoDisplay],
+    [
+      palette,
+      customAccent,
+      customValid,
+      fontPair,
+      logoUrl,
+      logoDisplay,
+      shape,
+      background,
+    ],
   );
   const resolved = resolveSiteTheme(templateKey, draftTheme);
 
@@ -87,7 +172,7 @@ export function SiteThemeForm({
 
   return (
     <div className="theme-workspace">
-      <form action={formAction} className="theme-form">
+      <form ref={formRef} action={formAction} className="theme-form">
         {state.error ? (
           <p role="alert" className="portal-error">
             {state.error}
@@ -103,16 +188,113 @@ export function SiteThemeForm({
         <input type="hidden" name="font_pair" value={fontPair} />
         <input type="hidden" name="logo_url" value={logoUrl} />
         <input type="hidden" name="logo_display" value={logoDisplay} />
+        <input type="hidden" name="shape" value={shape} />
+        <input type="hidden" name="background" value={background} />
 
         <fieldset className="seo-fieldset">
           <legend className="seo-legend">
             <span className="seo-legend-step">1</span>
+            Logo
+          </legend>
+          <p className="seo-legend-desc">
+            Opcional. Com o logo, sugerimos as cores da sua marca no passo
+            seguinte. Sem logo, o topo do site mostra o seu nome e a aba do
+            navegador usa as suas iniciais.
+          </p>
+          <ImageUploadField
+            label="Arquivo do logo"
+            value={logoUrl}
+            onChange={setLogoUrl}
+            target={{ kind: "site", siteId }}
+          />
+          <p className="portal-hint theme-logo-hint">
+            Prefira PNG com fundo transparente, na horizontal.
+            {isDarkTemplate
+              ? " Este template tem fundo escuro: use a versão clara do logo."
+              : " Este template tem fundo claro: use a versão escura do logo."}
+          </p>
+
+          {logoUrl ? (
+            <div
+              className="seo-scope-options theme-logo-options"
+              role="radiogroup"
+              aria-label="Como mostrar o logo"
+            >
+              {(
+                [
+                  {
+                    value: "logo_and_name" as const,
+                    label: "Logo e nome",
+                    hint: "Para logos só com símbolo",
+                  },
+                  {
+                    value: "logo" as const,
+                    label: "Só o logo",
+                    hint: "Quando o nome já está no logo",
+                  },
+                ] as const
+              ).map((option) => (
+                <label
+                  key={option.value}
+                  className={`seo-scope-option${
+                    logoDisplay === option.value ? " is-active" : ""
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="logo_display_choice"
+                    value={option.value}
+                    checked={logoDisplay === option.value}
+                    onChange={() => setLogoDisplay(option.value)}
+                  />
+                  <span className="seo-scope-option-label">{option.label}</span>
+                  <span className="seo-scope-option-hint">{option.hint}</span>
+                </label>
+              ))}
+            </div>
+          ) : null}
+        </fieldset>
+
+        <fieldset className="seo-fieldset">
+          <legend className="seo-legend">
+            <span className="seo-legend-step">2</span>
             Cor da marca
           </legend>
           <p className="seo-legend-desc">
-            Aparece em detalhes, títulos pequenos, links e botões. Escolha uma
-            paleta pensada para este template ou use a cor da sua marca.
+            Aparece em detalhes, títulos pequenos, links e botões. Use uma cor
+            do seu logo, uma paleta pensada para este template ou a cor exata
+            da sua marca.
           </p>
+
+          {suggestedColors.length > 0 ? (
+            <div className="theme-logo-colors">
+              <span className="theme-logo-colors-label">Do seu logo</span>
+              <div className="theme-logo-colors-list">
+                {suggestedColors.map((hex) => {
+                  const isActive =
+                    palette === CUSTOM_PALETTE &&
+                    customAccent.toLowerCase() === hex.toLowerCase();
+                  return (
+                    <button
+                      key={hex}
+                      type="button"
+                      className={`theme-logo-color${isActive ? " is-active" : ""}`}
+                      onClick={() => applyLogoColor(hex)}
+                      aria-pressed={isActive}
+                      title={`Usar ${hex}`}
+                    >
+                      <span
+                        className="theme-logo-color-dot"
+                        style={{ background: hex }}
+                        aria-hidden="true"
+                      />
+                      {hex}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
 
           <div className="theme-swatches" role="radiogroup" aria-label="Cor da marca">
             {palettes.map((item, index) => (
@@ -202,7 +384,7 @@ export function SiteThemeForm({
 
         <fieldset className="seo-fieldset">
           <legend className="seo-legend">
-            <span className="seo-legend-step">2</span>
+            <span className="seo-legend-step">3</span>
             Tipografia
           </legend>
           <p className="seo-legend-desc">
@@ -252,79 +434,125 @@ export function SiteThemeForm({
 
         <fieldset className="seo-fieldset">
           <legend className="seo-legend">
-            <span className="seo-legend-step">3</span>
-            Logo
+            <span className="seo-legend-step">4</span>
+            Formato e fundo
           </legend>
           <p className="seo-legend-desc">
-            Opcional. Sem logo, o topo do site mostra o nome do profissional. O
-            logo também vira o ícone da aba do navegador; sem ele, usamos as
-            iniciais na cor da marca.
-          </p>
-          <ImageUploadField
-            label="Arquivo do logo"
-            value={logoUrl}
-            onChange={setLogoUrl}
-            target={{ kind: "site", siteId }}
-          />
-          <p className="portal-hint theme-logo-hint">
-            Prefira PNG com fundo transparente, na horizontal.
-            {isDarkTemplate
-              ? " Este template tem fundo escuro: use a versão clara do logo."
-              : " Este template tem fundo claro: use a versão escura do logo."}
+            O formato muda os cantos de botões, fotos e cartões. O fundo define
+            o tom do site inteiro.
           </p>
 
-          {logoUrl ? (
-            <div
-              className="seo-scope-options theme-logo-options"
-              role="radiogroup"
-              aria-label="Como mostrar o logo"
-            >
-              {(
-                [
-                  {
-                    value: "logo_and_name" as const,
-                    label: "Logo e nome",
-                    hint: "Para logos só com símbolo",
-                  },
-                  {
-                    value: "logo" as const,
-                    label: "Só o logo",
-                    hint: "Quando o nome já está no logo",
-                  },
-                ] as const
-              ).map((option) => (
-                <label
-                  key={option.value}
-                  className={`seo-scope-option${
-                    logoDisplay === option.value ? " is-active" : ""
-                  }`}
+          <span className="theme-group-label">Formato</span>
+          <div className="theme-shapes" role="radiogroup" aria-label="Formato">
+            {shapeKeys.map((key) => {
+              const meta = SHAPE_META[key];
+              const values = SHAPE_VALUES[templateKey][key];
+              const isActive = shape === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  role="radio"
+                  aria-checked={isActive}
+                  className={`theme-shape${isActive ? " is-active" : ""}`}
+                  onClick={() => setShape(key)}
+                  title={meta.description}
                 >
-                  <input
-                    type="radio"
-                    name="logo_display_choice"
-                    value={option.value}
-                    checked={logoDisplay === option.value}
-                    onChange={() => setLogoDisplay(option.value)}
+                  <span className="theme-shape-sample" aria-hidden="true">
+                    <span
+                      className="theme-shape-card"
+                      style={{ borderRadius: cappedRadius(values.card, 10) }}
+                    />
+                    <span
+                      className="theme-shape-button"
+                      style={{ borderRadius: cappedRadius(values.button, 999) }}
+                    />
+                  </span>
+                  <span className="theme-swatch-label">
+                    {meta.label}
+                    {key === DEFAULT_SHAPE[templateKey] ? (
+                      <span className="theme-swatch-hint">padrão</span>
+                    ) : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <span className="theme-group-label">Fundo</span>
+          <div className="theme-tones" role="radiogroup" aria-label="Tom do fundo">
+            {tones.map((tone, index) => {
+              const isActive = background === tone.key;
+              return (
+                <button
+                  key={tone.key}
+                  type="button"
+                  role="radio"
+                  aria-checked={isActive}
+                  className={`theme-swatch${isActive ? " is-active" : ""}`}
+                  onClick={() => setBackground(tone.key)}
+                >
+                  <span
+                    className="theme-swatch-color theme-tone-color"
+                    style={{
+                      background: `linear-gradient(135deg, ${tone.surface} 50%, ${tone.surfaceAlt} 50%)`,
+                    }}
+                    aria-hidden="true"
                   />
-                  <span className="seo-scope-option-label">{option.label}</span>
-                  <span className="seo-scope-option-hint">{option.hint}</span>
-                </label>
-              ))}
-            </div>
-          ) : null}
+                  <span className="theme-swatch-label">
+                    {tone.label}
+                    {index === 0 ? (
+                      <span className="theme-swatch-hint">padrão</span>
+                    ) : null}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </fieldset>
 
-        <div className="theme-submit-row">
-          <button
-            type="submit"
-            disabled={pending || (palette === CUSTOM_PALETTE && !customValid)}
-            className="portal-btn portal-btn-primary disabled:opacity-60"
-          >
-            {pending ? "Salvando…" : "Salvar identidade visual"}
-          </button>
-          {state.error && !pending ? (
-            <span className="portal-error">{state.error}</span>
-          ) : null}
+        <div className="mc-editor-savebar theme-savebar">
+          <div className="mc-editor-savebar-status">
+            <span
+              className={`mc-editor-savebar-dot${
+                isDirty ? " mc-editor-savebar-dot-dirty" : ""
+              }`}
+              aria-hidden="true"
+            />
+            <span>
+              {pending
+                ? "Salvando no rascunho…"
+                : isDirty
+                  ? "Alterações não salvas"
+                  : "Rascunho sincronizado"}
+            </span>
+          </div>
+          <div className="theme-savebar-actions">
+            {isDirty && !pending ? (
+              <button
+                type="button"
+                onClick={discardChanges}
+                className="theme-savebar-discard"
+              >
+                Descartar
+              </button>
+            ) : null}
+            <button
+              type="submit"
+              disabled={
+                pending ||
+                !isDirty ||
+                (palette === CUSTOM_PALETTE && !customValid)
+              }
+              className="portal-btn portal-btn-primary portal-btn-sm"
+              title={`Salvar identidade visual (${shortcutTitle})`}
+            >
+              {pending ? "Salvando…" : "Salvar"}
+              {pending ? null : (
+                <kbd className="mc-savebar-kbd">{shortcutLabel}</kbd>
+              )}
+            </button>
+          </div>
         </div>
       </form>
 
@@ -336,4 +564,13 @@ export function SiteThemeForm({
       </div>
     </div>
   );
+}
+
+/** Raio da miniatura do formato, limitado ao tamanho do desenho. */
+function cappedRadius(value: string, max: number): string {
+  const pixels = Number.parseInt(value, 10);
+  if (!Number.isFinite(pixels) || pixels === 0) {
+    return "0";
+  }
+  return `${Math.min(pixels, max)}px`;
 }
