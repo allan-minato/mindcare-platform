@@ -40,3 +40,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Documentos reais de profissionais (PDFs da IA) nunca devem ser versionados
+docs/samples/
