@@ -74,7 +74,8 @@ export async function getRun(
   return data ? asRun(data) : null;
 }
 
-async function assertRateLimit(siteId: string) {
+/** Gerações (completas e refinamentos) feitas hoje para o site. */
+export async function countRunsToday(siteId: string): Promise<number> {
   const supabase = await createClient();
   const since = new Date();
   since.setUTCHours(0, 0, 0, 0);
@@ -83,8 +84,12 @@ async function assertRateLimit(siteId: string) {
     .select("id", { count: "exact", head: true })
     .eq("site_id", siteId)
     .gte("created_at", since.toISOString());
+  return count ?? 0;
+}
 
-  if ((count ?? 0) >= MAX_GENERATION_RUNS_PER_SITE_PER_DAY) {
+async function assertRateLimit(siteId: string) {
+  const count = await countRunsToday(siteId);
+  if (count >= MAX_GENERATION_RUNS_PER_SITE_PER_DAY) {
     return {
       ok: false as const,
       error: `Limite diário de ${MAX_GENERATION_RUNS_PER_SITE_PER_DAY} gerações atingido para este site.`,

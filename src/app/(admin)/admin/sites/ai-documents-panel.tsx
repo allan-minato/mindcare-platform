@@ -14,7 +14,6 @@ import {
   IconAlertCircle,
   IconCheckCircle,
   IconFileText,
-  IconLock,
   IconSparkles,
   IconTrash,
   IconUpload,
@@ -35,6 +34,8 @@ type AiDocumentsPanelProps = {
   documents: ActiveDocumentsByType;
   readyToGenerate: boolean;
   missingLabels: string[];
+  /** Gerações feitas hoje e o limite diário (completas e refinamentos). */
+  usage?: { used: number; limit: number };
 };
 
 const DOC_HINTS: Record<AiDocumentType, { step: string; desc: string }> = {
@@ -101,6 +102,7 @@ export function AiDocumentsPanel({
   documents,
   readyToGenerate,
   missingLabels,
+  usage,
 }: AiDocumentsPanelProps) {
   const uploadAction = uploadSiteAiDocument.bind(null, siteId, portal);
   const generateAction = generateSiteContent.bind(null, siteId, portal);
@@ -114,11 +116,56 @@ export function AiDocumentsPanel({
   );
   useActionToast(uploadPending, uploadState, (s) => (s as { success?: string }).success ?? "PDF enviado");
   useActionToast(generatePending, generateState, (s) => (s as { success?: string }).success ?? "Proposta gerada");
+  // Com os 3 PDFs prontos, os cards ficam recolhidos até o usuário pedir.
+  const [managing, setManaging] = useState(false);
 
   const readyCount = aiDocumentTypes.filter(
     (type) => documents[type]?.status === "extracted",
   ).length;
   const pct = Math.round((readyCount / aiDocumentTypes.length) * 100);
+  const remaining = usage ? Math.max(0, usage.limit - usage.used) : null;
+  const limitReached = remaining === 0;
+  const showCards = !readyToGenerate || managing;
+
+  const generateBlock = (
+    <div className="ai-generate">
+      <div className="ai-generate-head">
+        <div className="grid gap-1 max-w-2xl">
+          <h3 className="m-0 text-base font-semibold text-[var(--portal-ink)]">
+            {readyToGenerate
+              ? "Tudo pronto para gerar"
+              : "Gerar proposta completa"}
+          </h3>
+          <p className="portal-hint">
+            {readyToGenerate
+              ? "A IA propõe títulos, textos, perguntas frequentes e SEO para todas as seções. Leva cerca de 1 minuto."
+              : `Envie os três PDFs para liberar a geração. Ainda faltam: ${missingLabels.join(", ") || "PDFs válidos"}.`}
+          </p>
+        </div>
+        <form action={generateFormAction} className="ai-generate-action">
+          <button
+            type="submit"
+            className="portal-btn portal-btn-primary"
+            disabled={!readyToGenerate || generatePending || limitReached}
+          >
+            <IconSparkles size={15} />
+            <span>
+              {generatePending ? "Gerando sugestões…" : "Gerar conteúdos com IA"}
+            </span>
+          </button>
+          {usage ? (
+            <span className="ai-usage" data-low={remaining !== null && remaining <= 2 ? "true" : undefined}>
+              {limitReached
+                ? `Limite de ${usage.limit} gerações de hoje atingido`
+                : `${usage.used} de ${usage.limit} gerações hoje`}
+            </span>
+          ) : null}
+        </form>
+      </div>
+
+      <AiProgressPanel active={generatePending} mode="generate" />
+    </div>
+  );
 
   return (
     <div className="flex flex-col gap-5">
@@ -128,88 +175,71 @@ export function AiDocumentsPanel({
         </p>
       )}
 
-      {/* Pipeline Readiness Strip */}
-      <div className="mc-ai-hero-strip">
-        <div className="grid gap-1 flex-1 min-w-[220px]">
-          <div className="flex items-center gap-2">
-            <IconSparkles size={16} className="text-[var(--portal-sage)]" />
-            <span className="text-sm font-semibold text-[var(--portal-ink)]">
-              Preparação dos documentos estratégicos ({readyCount}/3)
-            </span>
-          </div>
-          <p className="portal-hint">
-            {readyToGenerate
-              ? "Os três PDFs foram extraídos com sucesso. Você já pode gerar a proposta completa de conteúdo."
-              : `Ainda faltam: ${missingLabels.join(", ") || "enviar PDFs válidos"}.`}
-          </p>
-        </div>
-        <div className="w-full sm:w-44 grid gap-1.5">
-          <div className="mc-progress-track">
-            <div className="mc-progress-fill" style={{ width: `${pct}%` }} />
-          </div>
-          <span className="text-right text-xs font-semibold tabular-nums text-[var(--portal-sage)]">
-            {pct}% pronto
-          </span>
-        </div>
-      </div>
+      {readyToGenerate ? generateBlock : null}
 
-      {/* 3 Document Cards */}
-      <div className="mc-ai-docs-grid">
-        {aiDocumentTypes.map((type) => (
-          <DocumentSlot
-            key={type}
-            siteId={siteId}
-            portal={portal}
-            type={type}
-            document={documents[type]}
-            uploadFormAction={uploadFormAction}
-            uploadPending={uploadPending}
-            locked={generatePending}
-          />
-        ))}
-      </div>
-
-      {/* Generate Action Panel */}
-      <div className="rounded-2xl border border-[var(--portal-line-strong)] bg-[var(--portal-surface-tint)] p-5 flex flex-col gap-4">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="grid gap-1 max-w-2xl">
-            <h3 className="m-0 text-base font-semibold text-[var(--portal-ink)]">
-              Gerar proposta completa para o site
-            </h3>
+      {readyToGenerate ? (
+        <div className="ai-docs-compact">
+          <div className="ai-docs-compact-list">
+            {aiDocumentTypes.map((type) => (
+              <span key={type} className="ai-docs-compact-item" title={documents[type]?.original_filename ?? undefined}>
+                <IconCheckCircle size={14} />
+                <span className="ai-docs-compact-name">{AI_DOCUMENT_TYPE_LABELS[type]}</span>
+              </span>
+            ))}
+          </div>
+          <button
+            type="button"
+            className="portal-btn portal-btn-ghost portal-btn-sm"
+            onClick={() => setManaging((value) => !value)}
+            aria-expanded={managing}
+            disabled={generatePending}
+          >
+            {managing ? "Fechar documentos" : "Gerenciar documentos"}
+          </button>
+        </div>
+      ) : (
+        <div className="mc-ai-hero-strip">
+          <div className="grid gap-1 flex-1 min-w-[220px]">
+            <div className="flex items-center gap-2">
+              <IconFileText size={16} className="text-[var(--portal-sage)]" />
+              <span className="text-sm font-semibold text-[var(--portal-ink)]">
+                Documentos da mentoria ({readyCount}/3)
+              </span>
+            </div>
             <p className="portal-hint">
-              A IA cruza os três materiais em conjunto para sugerir headlines,
-              seções clínicas, FAQ e SEO. Nada substitui o rascunho nem entra no
-              ar sem sua revisão explícita.
+              PDFs com texto selecionável, até 10 MB cada. Cada um vai no seu
+              campo: a IA lê cada documento pelo papel que ele tem.
             </p>
           </div>
-          <form action={generateFormAction} className="shrink-0">
-            <button
-              type="submit"
-              className="portal-btn portal-btn-primary"
-              disabled={!readyToGenerate || generatePending}
-            >
-              <IconSparkles size={15} />
-              <span>
-                {generatePending
-                  ? "Gerando sugestões…"
-                  : "Gerar conteúdos com IA"}
-              </span>
-            </button>
-          </form>
-        </div>
-
-        <AiProgressPanel active={generatePending} mode="generate" />
-
-        {!generatePending ? (
-          <div className="flex flex-wrap items-center gap-2 border-t border-[var(--portal-line)] pt-3 text-xs text-[var(--portal-muted)]">
-            <IconLock size={14} className="shrink-0 text-[var(--portal-sage)]" />
-            <span>
-              Dados factuais (CRP/CRM, telefone, WhatsApp e endereço) nunca são
-              inventados nem sobrescritos automaticamente. Tempo médio: 30–60s.
+          <div className="w-full sm:w-44 grid gap-1.5">
+            <div className="mc-progress-track">
+              <div className="mc-progress-fill" style={{ width: `${pct}%` }} />
+            </div>
+            <span className="text-right text-xs font-semibold tabular-nums text-[var(--portal-sage)]">
+              {readyCount} de 3 prontos
             </span>
           </div>
-        ) : null}
-      </div>
+        </div>
+      )}
+
+      {showCards ? (
+        <div className="mc-ai-docs-grid">
+          {aiDocumentTypes.map((type) => (
+            <DocumentSlot
+              key={type}
+              siteId={siteId}
+              portal={portal}
+              type={type}
+              document={documents[type]}
+              uploadFormAction={uploadFormAction}
+              uploadPending={uploadPending}
+              locked={generatePending}
+            />
+          ))}
+        </div>
+      ) : null}
+
+      {readyToGenerate ? null : generateBlock}
     </div>
   );
 }

@@ -41,12 +41,6 @@ export function AiImprovePanel({ siteId, portal }: AiImprovePanelProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="portal-hint">
-        Refine qualquer seção já preenchida — funciona com ou sem os 3 PDFs. A
-        sugestão abre em uma tela de revisão para você decidir se aplica ao
-        rascunho.
-      </p>
-
       {state.error ? (
         <p className="portal-error" role="alert">
           {state.error}
@@ -58,7 +52,7 @@ export function AiImprovePanel({ siteId, portal }: AiImprovePanelProps) {
       <form action={formAction} className="grid gap-4">
         <div className="grid gap-4 sm:grid-cols-[minmax(14rem,0.55fr)_1fr] sm:items-start">
           <div className="portal-label">
-            <label htmlFor="ai-improve-module">Módulo do site</label>
+            <label htmlFor="ai-improve-module">Seção do site</label>
             <select
               id="ai-improve-module"
               className="portal-input"
@@ -74,7 +68,7 @@ export function AiImprovePanel({ siteId, portal }: AiImprovePanelProps) {
               ))}
             </select>
             <p className="portal-hint">
-              A IA lê o texto atual deste módulo e aplica sua instrução.
+              A IA lê o texto atual desta seção e aplica o seu pedido.
             </p>
           </div>
 
@@ -124,7 +118,7 @@ export function AiImprovePanel({ siteId, portal }: AiImprovePanelProps) {
             disabled={pending || !instruction.trim()}
           >
             <IconSparkles size={15} />
-            <span>{pending ? "Refinando módulo…" : "Melhorar com IA"}</span>
+            <span>{pending ? "Refinando a seção…" : "Melhorar com IA"}</span>
           </button>
           {instruction ? (
             <button

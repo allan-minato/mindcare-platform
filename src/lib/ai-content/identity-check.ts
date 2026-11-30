@@ -216,7 +216,7 @@ function approachWarnings(pkg: CanonicalContentPackage): string[] {
     ({ pattern }) => pattern.test(copyText) && !pattern.test(education),
   ).map(
     ({ label }) =>
-      `${label} aparece no texto, mas não na formação encontrada nos PDFs. Confirme se você usa essa abordagem hoje; se for só estudo ou interesse, ajuste o texto.`,
+      `${label} aparece no texto, mas não na formação encontrada nos PDFs. Se você usa como recurso, deixe claro que complementa a sua base (ex.: "TCC como base, com recursos de ${label}"); se for só estudo ou interesse, tire do texto.`,
   );
 }
 
