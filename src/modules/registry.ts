@@ -60,10 +60,10 @@ function defineModule<TContent extends z.ZodType, TSettings extends z.ZodType>(
 }
 
 export const moduleRegistry: Record<ModuleKey, ModuleDefinition> = {
-  hero: defineModule("hero", "Hero", heroContentSchema, emptySettingsSchema),
+  hero: defineModule("hero", "Abertura", heroContentSchema, emptySettingsSchema),
   recognition: defineModule(
     "recognition",
-    "Reconhecimento",
+    "Diferenciais",
     recognitionContentSchema,
     emptySettingsSchema,
   ),
@@ -116,7 +116,7 @@ export const moduleRegistry: Record<ModuleKey, ModuleDefinition> = {
     educationContentSchema,
     emptySettingsSchema,
   ),
-  faq: defineModule("faq", "FAQ", faqContentSchema, emptySettingsSchema),
+  faq: defineModule("faq", "Perguntas frequentes", faqContentSchema, emptySettingsSchema),
 };
 
 export function isModuleKey(value: string): value is ModuleKey {
@@ -200,4 +200,24 @@ export function normalizeSectionPayload(
 
 export function moduleLabel(moduleKey: string) {
   return getModuleDefinition(moduleKey)?.label ?? moduleKey;
+}
+
+/** Para que serve cada seção, em linguagem simples (mostrado no editor). */
+const MODULE_DESCRIPTIONS: Record<ModuleKey, string> = {
+  hero: "A primeira coisa que o visitante vê: título, frase de apoio e foto.",
+  recognition: "O que torna seu trabalho diferente, em poucos pontos.",
+  about: "Quem você é, sua trajetória e sua forma de trabalhar.",
+  approach: "Os pilares da sua abordagem terapêutica.",
+  services: "Os atendimentos que você oferece.",
+  specialties: "As demandas e temas com que você trabalha.",
+  how_it_works: "As etapas, do primeiro contato ao acompanhamento.",
+  location: "Onde e como você atende (online e/ou presencial).",
+  audience: "Para quem é o seu atendimento.",
+  contact: "O convite final para entrar em contato.",
+  education: "Sua formação e cursos (fica oculta se não preencher).",
+  faq: "Dúvidas comuns de quem pensa em começar terapia.",
+};
+
+export function moduleDescription(moduleKey: string): string {
+  return isModuleKey(moduleKey) ? MODULE_DESCRIPTIONS[moduleKey] : "";
 }

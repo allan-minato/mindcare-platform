@@ -6227,3 +6227,38 @@ a.bento-check-row:hover {
   font-size: 0.76rem;
   font-weight: 600;
 }
+/* Editor do site: descrição da seção, selo de oculta e atalho de salvar */
+.mc-section-desc {
+  overflow: hidden;
+  color: var(--portal-muted);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mc-section-hidden-badge {
+  flex-shrink: 0;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  background: var(--portal-paper-subtle);
+  color: var(--portal-subtle);
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.mc-savebar-kbd {
+  margin-left: 0.35rem;
+  padding: 0.05rem 0.35rem;
+  border-radius: 5px;
+  background: rgba(255, 253, 249, 0.16);
+  color: rgba(255, 253, 249, 0.8);
+  font-family: inherit;
+  font-size: 0.68rem;
+  font-weight: 600;
+}
+@media (max-width: 720px) {
+  .mc-savebar-kbd {
+    display: none;
+  }
+}

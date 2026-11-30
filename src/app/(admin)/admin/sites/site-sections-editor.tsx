@@ -1,6 +1,14 @@
 "use client";
 
-import { useActionState, useMemo, useState, type ReactNode } from "react";
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 
 import {
   updateSiteSections,
@@ -17,7 +25,7 @@ import { SiteEditorWorkspace } from "@/components/site-editor/site-editor-worksp
 import type { LiveEditorSection } from "@/components/site-editor/build-live-document";
 import type { SiteDocument } from "@/lib/sites/document";
 import type { SiteSection } from "@/lib/sites/schema";
-import { moduleLabel } from "@/modules/registry";
+import { moduleDescription, moduleLabel } from "@/modules/registry";
 import { useActionToast } from "@/components/portal/toast";
 
 type SiteSectionsEditorProps = {
@@ -85,6 +93,65 @@ export function SiteSectionsEditor({
   );
   const isDirty = currentSnapshot !== initialSnapshot;
   const visibleCount = sections.filter((s) => s.is_visible).length;
+  const formRef = useRef<HTMLFormElement>(null);
+  const isMac = useSyncExternalStore(
+    () => () => {},
+    () => /Mac|iPhone|iPad/.test(navigator.platform),
+    () => false,
+  );
+
+  // Não deixa perder alterações: avisa ao fechar a aba e ao clicar em links
+  // internos com o rascunho sujo; Ctrl/⌘+S salva o rascunho.
+  useEffect(() => {
+    if (!isDirty || pending) {
+      return;
+    }
+    function onBeforeUnload(event: BeforeUnloadEvent) {
+      event.preventDefault();
+    }
+    function onLinkClick(event: MouseEvent) {
+      const link = (event.target as HTMLElement | null)?.closest("a[href]");
+      if (
+        !link ||
+        link.getAttribute("target") === "_blank" ||
+        event.metaKey ||
+        event.ctrlKey
+      ) {
+        return;
+      }
+      const href = link.getAttribute("href") ?? "";
+      if (href.startsWith("#")) {
+        return;
+      }
+      if (
+        !window.confirm(
+          "Há alterações não salvas no rascunho. Sair desta página e descartar?",
+        )
+      ) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
+    window.addEventListener("beforeunload", onBeforeUnload);
+    document.addEventListener("click", onLinkClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      document.removeEventListener("click", onLinkClick, true);
+    };
+  }, [isDirty, pending]);
+
+  useEffect(() => {
+    function onKeyDown(event: KeyboardEvent) {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
+        event.preventDefault();
+        if (isDirty && !pending) {
+          formRef.current?.requestSubmit();
+        }
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isDirty, pending]);
 
   function moveSection(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -138,7 +205,7 @@ export function SiteSectionsEditor({
       header={header}
       aside={aside}
     >
-      <form action={formAction} className="grid gap-5">
+      <form ref={formRef} action={formAction} className="grid gap-5">
         <input type="hidden" name="sections" value={currentSnapshot} />
 
         {state.error ? (
@@ -213,11 +280,16 @@ export function SiteSectionsEditor({
                   >
                     <span className="mc-section-index">{index + 1}</span>
                     <span className="grid min-w-0">
-                      <span className="truncate text-sm font-semibold text-[var(--portal-ink)]">
-                        {moduleLabel(section.module_key)}
+                      <span className="flex min-w-0 items-center gap-2">
+                        <span className="truncate text-sm font-semibold text-[var(--portal-ink)]">
+                          {moduleLabel(section.module_key)}
+                        </span>
+                        {section.is_visible ? null : (
+                          <span className="mc-section-hidden-badge">Oculta</span>
+                        )}
                       </span>
-                      <span className="text-xs text-[var(--portal-muted)]">
-                        {section.is_visible ? "Visível no site" : "Oculta"}
+                      <span className="mc-section-desc">
+                        {moduleDescription(section.module_key)}
                       </span>
                     </span>
                   </button>
@@ -346,8 +418,12 @@ export function SiteSectionsEditor({
             type="submit"
             disabled={pending || sections.length === 0}
             className="portal-btn portal-btn-primary portal-btn-sm"
+            title={`Salvar rascunho (${isMac ? "⌘" : "Ctrl"}+S)`}
           >
             {pending ? "Salvando…" : "Salvar rascunho"}
+            {pending ? null : (
+              <kbd className="mc-savebar-kbd">{isMac ? "⌘S" : "Ctrl S"}</kbd>
+            )}
           </button>
         </div>
       </form>

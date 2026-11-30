@@ -28,7 +28,7 @@ export function SectionFields({
       return (
         <div className="grid gap-3.5">
           <TextField
-            label="Headline"
+            label="Título principal"
             value={stringValue(content.headline)}
             onChange={(headline) => onContentChange({ ...content, headline })}
           />
@@ -38,7 +38,7 @@ export function SectionFields({
             onChange={(support) => onContentChange({ ...content, support })}
           />
           <StringListField
-            label="Selos de destaque"
+            label="Destaques curtos (ex.: Online, CRP)"
             values={stringArray(content.badges)}
             onChange={(badges) => onContentChange({ ...content, badges })}
           />
@@ -61,7 +61,7 @@ export function SectionFields({
             onChange={(title) => onContentChange({ ...content, title })}
           />
           <ObjectListField
-            label="Itens de reconhecimento"
+            label="Diferenciais"
             items={objectArray(content.items)}
             fields={[
               { key: "title", label: "Título" },
@@ -86,7 +86,7 @@ export function SectionFields({
             onChange={(body) => onContentChange({ ...content, body })}
           />
           <TextField
-            label="Credencial"
+            label="Registro profissional (ex.: CRP 06/12345)"
             value={stringValue(content.credential)}
             onChange={(credential) =>
               onContentChange({ ...content, credential })
@@ -267,7 +267,7 @@ export function SectionFields({
             onChange={(city) => onContentChange({ ...content, city })}
           />
           <TextAreaField
-            label="Nota complementar"
+            label="Observação (ex.: horários, estacionamento)"
             value={stringValue(content.note)}
             onChange={(note) => onContentChange({ ...content, note })}
           />
