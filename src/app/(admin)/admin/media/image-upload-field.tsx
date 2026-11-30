@@ -7,6 +7,7 @@ import {
   uploadSiteImage,
   type MediaUploadState,
 } from "@/app/(admin)/admin/media/actions";
+import { AvatarImage } from "@/components/portal/avatar-image";
 import { IconImage, IconTrash, IconUpload } from "@/components/portal/icons";
 import {
   ALLOWED_IMAGE_TYPES,
@@ -81,14 +82,12 @@ export function ImageUploadField({
       <span>{label}</span>
       <div className="mc-upload-box">
         <div className="mc-upload-preview">
-          {value ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={value} alt="" className="mc-upload-thumb" />
-          ) : (
-            <div className="mc-upload-thumb flex items-center justify-center text-[var(--portal-subtle)]">
-              <IconImage size={22} />
-            </div>
-          )}
+          <AvatarImage
+            src={value}
+            className="mc-upload-thumb"
+            emptyClassName="flex items-center justify-center text-[var(--portal-subtle)]"
+            fallback={<IconImage size={22} />}
+          />
 
           <div className="grid flex-1 gap-2 min-w-[160px]">
             <div className="flex flex-wrap items-center gap-2">

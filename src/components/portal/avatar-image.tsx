@@ -1,38 +1,42 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { IconUser } from "@/components/portal/icons";
 
 /**
- * Foto de perfil com fallback: se o endereço estiver vazio ou a imagem não
- * carregar (link expirado, arquivo removido), mostra um ícone neutro.
+ * Imagem com fallback: se o endereço estiver vazio ou a imagem não carregar
+ * (link expirado, arquivo removido), mostra um ícone neutro no lugar.
  */
 export function AvatarImage({
   src,
   className,
   emptyClassName,
+  fallback,
 }: {
   src: string | null | undefined;
   className: string;
   emptyClassName: string;
+  /** Ícone do fallback (padrão: pessoa). */
+  fallback?: ReactNode;
 }) {
-  const [failed, setFailed] = useState(false);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const imageRef = useRef<HTMLImageElement>(null);
+  const failed = Boolean(src) && failedSrc === src;
 
   // A imagem pode falhar antes da hidratação, quando o onError ainda não
   // existe: confere o estado dela assim que o componente monta.
   useEffect(() => {
     const image = imageRef.current;
-    if (image && image.complete && image.naturalWidth === 0) {
-      setFailed(true);
+    if (src && image && image.complete && image.naturalWidth === 0) {
+      setFailedSrc(src);
     }
   }, [src]);
 
   if (!src || failed) {
     return (
       <span className={`${className} ${emptyClassName}`} aria-hidden="true">
-        <IconUser size={20} />
+        {fallback ?? <IconUser size={20} />}
       </span>
     );
   }
@@ -44,7 +48,7 @@ export function AvatarImage({
       src={src}
       alt=""
       className={className}
-      onError={() => setFailed(true)}
+      onError={() => setFailedSrc(src)}
     />
   );
 }

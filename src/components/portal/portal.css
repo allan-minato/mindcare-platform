@@ -6012,3 +6012,218 @@ a.bento-check-row:hover {
 .bento-next .bento-ring-label {
   color: var(--portal-sage);
 }
+/* ==========================================================================
+   Portal do profissional — Meu perfil: formulário + cartão ao vivo
+   ========================================================================== */
+.profile-workspace {
+  display: grid;
+  gap: 1.25rem;
+  align-items: start;
+}
+@media (min-width: 1100px) {
+  .profile-workspace {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 360px);
+    gap: 1.5rem;
+  }
+  .profile-aside {
+    position: sticky;
+    top: 4.75rem;
+  }
+}
+.profile-workspace-form {
+  min-width: 0;
+}
+.profile-aside {
+  display: grid;
+  gap: 1rem;
+}
+@media (max-width: 1099px) {
+  /* No celular/tablet o cartão vem antes do formulário */
+  .profile-aside {
+    order: -1;
+  }
+}
+.profile-card,
+.profile-progress {
+  display: grid;
+  gap: 0.85rem;
+  padding: 1.25rem;
+  border: 1px solid rgba(22, 20, 18, 0.07);
+  border-radius: 20px;
+  background: var(--portal-paper-elevated);
+  box-shadow:
+    0 1px 1px rgba(22, 20, 18, 0.03),
+    0 8px 24px -16px rgba(22, 20, 18, 0.18);
+}
+.profile-card {
+  background:
+    radial-gradient(110% 70% at 100% 0%, rgba(31, 87, 66, 0.1), transparent 60%),
+    var(--portal-paper-elevated);
+}
+.profile-card-identity {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+}
+.profile-card-avatar {
+  width: 4rem;
+  height: 4rem;
+  flex-shrink: 0;
+  border-radius: 999px;
+  object-fit: cover;
+  box-shadow: 0 0 0 3px var(--portal-paper-elevated), 0 6px 16px rgba(22, 20, 18, 0.18);
+}
+.profile-card-avatar-empty {
+  display: inline-grid;
+  place-items: center;
+  background: var(--portal-paper-subtle);
+  color: var(--portal-subtle);
+}
+.profile-card-names {
+  min-width: 0;
+}
+.profile-card-name {
+  margin: 0;
+  overflow: hidden;
+  color: var(--portal-ink);
+  font-family: var(--font-portal-heading);
+  font-size: 1.15rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.profile-card-credential {
+  margin: 0.15rem 0 0;
+  color: var(--portal-sage);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+.profile-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+.profile-card-tag {
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  background: var(--portal-paper-subtle);
+  color: var(--portal-ink-soft);
+  font-size: 0.74rem;
+  font-weight: 600;
+}
+.profile-card-bio {
+  display: -webkit-box;
+  margin: 0;
+  overflow: hidden;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  color: var(--portal-ink-soft);
+  font-size: 0.86rem;
+  line-height: 1.55;
+}
+.profile-card-bio[data-empty="true"] {
+  color: var(--portal-subtle);
+  font-style: italic;
+}
+.profile-card-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+.profile-card-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 9px;
+  background: var(--portal-ink);
+  color: var(--portal-on-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.profile-card-button[data-disabled="true"] {
+  opacity: 0.35;
+}
+.profile-card-button-ghost {
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--portal-line-strong);
+  color: var(--portal-ink);
+}
+.profile-card-note {
+  margin: 0;
+  color: var(--portal-subtle);
+  font-size: 0.74rem;
+}
+
+/* Completude */
+.profile-progress-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.profile-progress-title {
+  color: var(--portal-ink);
+  font-size: 0.92rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.profile-progress-count {
+  color: var(--portal-muted);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.profile-checks {
+  display: grid;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.profile-check {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  width: 100%;
+  padding: 0.45rem 0.5rem;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--portal-ink-soft);
+  font-size: 0.84rem;
+  text-align: left;
+  cursor: pointer;
+  transition: background var(--portal-duration-fast) var(--portal-ease);
+}
+.profile-check:hover {
+  background: var(--portal-surface-tint);
+}
+.profile-check:focus-visible {
+  outline: 2px solid var(--portal-sage);
+  outline-offset: 1px;
+}
+.profile-check[data-ok="true"] {
+  color: var(--portal-muted);
+}
+.profile-check-mark {
+  display: inline-grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--portal-line-strong);
+  color: #ffffff;
+}
+.profile-check[data-ok="true"] .profile-check-mark {
+  background: var(--portal-sage);
+  box-shadow: none;
+}
+.profile-check-cta {
+  margin-left: auto;
+  color: var(--portal-sage);
+  font-size: 0.76rem;
+  font-weight: 600;
+}

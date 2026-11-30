@@ -1,8 +1,15 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import {
+  useActionState,
+  useEffect,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
+import { useActionToast } from "@/components/portal/toast";
 import {
   type ProfessionalActionState,
 } from "@/app/(admin)/admin/professionals/actions";
@@ -23,6 +30,8 @@ type ProfessionalFormProps = {
     state: ProfessionalActionState,
     formData: FormData,
   ) => Promise<ProfessionalActionState>;
+  /** Chamado a cada alteração, com os valores atuais (prévia ao vivo). */
+  onValuesChange?: (values: FormData) => void;
 };
 
 const initialState: ProfessionalActionState = {};
@@ -42,9 +51,19 @@ export function ProfessionalForm({
   portalMode = false,
   studio = false,
   action,
+  onValuesChange,
 }: ProfessionalFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const [photoUrl, setPhotoUrl] = useState(professional?.photo_url ?? "");
+  const formRef = useRef<HTMLFormElement>(null);
+  useActionToast(pending, state, portalMode ? "Perfil salvo" : "Cadastro salvo");
+
+  // A foto muda por upload (sem evento de input): avisa a prévia também.
+  useEffect(() => {
+    if (onValuesChange && formRef.current) {
+      onValuesChange(new FormData(formRef.current));
+    }
+  }, [photoUrl, onValuesChange]);
 
   const educationText = (professional?.education ?? []).join("\n");
   const office = professional?.office_address ?? {};
@@ -56,8 +75,14 @@ export function ProfessionalForm({
 
   return (
     <form
+      ref={formRef}
       action={formAction}
       className={elevated ? "portal-form" : "grid gap-8"}
+      onInput={
+        onValuesChange
+          ? (event) => onValuesChange(new FormData(event.currentTarget))
+          : undefined
+      }
     >
       {state.error ? (
         <p

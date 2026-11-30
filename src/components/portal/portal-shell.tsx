@@ -110,7 +110,7 @@ function buildBreadcrumbs(
   mode: "admin" | "app",
 ): Array<{ label: string; href?: string }> {
   const rootHref = mode === "admin" ? "/admin" : "/app";
-  const rootLabel = mode === "admin" ? "Admin" : "Portal";
+  const rootLabel = mode === "admin" ? "Admin" : "Início";
 
   const segments = pathname.split("/").filter(Boolean);
   if (segments.length <= 1) {
