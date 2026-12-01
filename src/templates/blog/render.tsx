@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { AcolhedorBlogList, AcolhedorBlogPost } from "@/templates/acolhedor/blog";
+import { AssinaturaBlogList, AssinaturaBlogPost } from "@/templates/assinatura/blog";
 import {
   MinimalistaBlogList,
   MinimalistaBlogPost,
@@ -46,6 +47,14 @@ export function BlogListRenderer({
           basePath={basePath}
         />
       );
+    case "assinatura":
+      return (
+        <AssinaturaBlogList
+          document={document}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
     case "premium":
       return (
         <PremiumBlogList
@@ -80,6 +89,15 @@ export function BlogPostRenderer({
     case "minimalista":
       return (
         <MinimalistaBlogPost
+          document={document}
+          post={post}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
+    case "assinatura":
+      return (
+        <AssinaturaBlogPost
           document={document}
           post={post}
           banner={previewBanner}

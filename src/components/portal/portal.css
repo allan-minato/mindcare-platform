@@ -9240,6 +9240,14 @@ a.mc-segmented-item {
   --deal: translate(-30%, -45%) rotate(5deg) scale(0.82);
   transform: var(--deal);
 }
+.site-start-model:nth-child(4) {
+  z-index: 0;
+  --deal: translate(-50%, -78%) scale(0.72);
+  transform: var(--deal);
+}
+.site-start-models:hover .site-start-model:nth-child(4) {
+  transform: translate(-50%, -86%) scale(0.72);
+}
 .site-start-models:hover .site-start-model:nth-child(2) {
   transform: translate(-74%, -57%) rotate(-8deg) scale(0.82);
 }

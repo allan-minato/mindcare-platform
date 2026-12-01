@@ -51,6 +51,7 @@ export const DEFAULT_FONT_PAIR: Record<TemplateKey, FontPairKey> = {
   acolhedor: "classica",
   minimalista: "editorial",
   premium: "elegante",
+  assinatura: "contemporanea",
 };
 
 export type ThemePalette = { key: string; label: string; accent: string };
@@ -77,6 +78,13 @@ export const THEME_PALETTES: Record<TemplateKey, readonly ThemePalette[]> = {
     { key: "cobre", label: "Cobre", accent: "#d08f6a" },
     { key: "azul-gelo", label: "Azul gelo", accent: "#9fb8d6" },
   ],
+  assinatura: [
+    { key: "verde-marca", label: "Verde", accent: "#2f6b55" },
+    { key: "azul-marca", label: "Azul", accent: "#2d5c8a" },
+    { key: "vinho", label: "Vinho", accent: "#8a3b52" },
+    { key: "terracota", label: "Terracota", accent: "#b45c3c" },
+    { key: "grafite", label: "Grafite", accent: "#2e2e33" },
+  ],
 };
 
 export const CUSTOM_PALETTE = "custom";
@@ -102,6 +110,7 @@ export const DEFAULT_SHAPE: Record<TemplateKey, ShapeKey> = {
   acolhedor: "suave",
   minimalista: "reto",
   premium: "arredondado",
+  assinatura: "arredondado",
 };
 
 export type ShapeValues = { button: string; card: string; pill: string };
@@ -121,6 +130,11 @@ export const SHAPE_VALUES: Record<TemplateKey, Record<ShapeKey, ShapeValues>> = 
     reto: { button: "0", card: "0", pill: "0" },
     suave: { button: "4px", card: "8px", pill: "4px" },
     arredondado: { button: "999px", card: "0", pill: "999px" },
+  },
+  assinatura: {
+    reto: { button: "0", card: "0", pill: "0" },
+    suave: { button: "8px", card: "14px", pill: "8px" },
+    arredondado: { button: "999px", card: "24px", pill: "999px" },
   },
 };
 
@@ -153,6 +167,11 @@ export const BACKGROUND_TONES: Record<TemplateKey, readonly BackgroundTone[]> = 
     { key: "preto", label: "Preto", surface: "#0a0a0a", surfaceAlt: "#121212" },
     { key: "grafite", label: "Grafite", surface: "#17181a", surfaceAlt: "#212225" },
     { key: "cafe", label: "Café", surface: "#15110d", surfaceAlt: "#201a14" },
+  ],
+  assinatura: [
+    { key: "claro", label: "Claro", surface: "#fbfaf8", surfaceAlt: "#f2efe9" },
+    { key: "branco", label: "Branco", surface: "#ffffff", surfaceAlt: "#f5f5f4" },
+    { key: "nevoa", label: "Névoa", surface: "#f5f7f6", surfaceAlt: "#e9eeec" },
   ],
 };
 
@@ -266,6 +285,35 @@ export const STYLE_PRESETS: Record<TemplateKey, readonly StylePreset[]> = {
       font_pair: "classica",
       shape: "suave",
       background: "cafe",
+    },
+  ],
+  assinatura: [
+    {
+      key: "marca",
+      label: "Marca",
+      description: "Verde, serifa marcante e curvas",
+      palette: "verde-marca",
+      font_pair: "contemporanea",
+      shape: "arredondado",
+      background: "claro",
+    },
+    {
+      key: "institucional",
+      label: "Institucional",
+      description: "Azul, fundo branco e cantos suaves",
+      palette: "azul-marca",
+      font_pair: "editorial",
+      shape: "suave",
+      background: "branco",
+    },
+    {
+      key: "autoral",
+      label: "Autoral",
+      description: "Vinho, névoa e serifa clássica",
+      palette: "vinho",
+      font_pair: "classica",
+      shape: "arredondado",
+      background: "nevoa",
     },
   ],
 };
@@ -472,6 +520,7 @@ const TEMPLATE_INKS: Record<TemplateKey, { dark: string; light: string }> = {
   acolhedor: { dark: "#121212", light: "#fafafa" },
   minimalista: { dark: "#171717", light: "#ffffff" },
   premium: { dark: "#0a0a0a", light: "#f3ebe0" },
+  assinatura: { dark: "#18181b", light: "#ffffff" },
 };
 
 export type ResolvedSiteTheme = {
@@ -566,7 +615,7 @@ export function resolveDocumentTheme(document: SiteDocument): ResolvedSiteTheme 
 
 const HONORIFICS = /^(dr|dra|psi|prof|profa)\.?$/i;
 
-function initialsFor(name: string): string {
+export function initialsFor(name: string): string {
   const words = name
     .split(/\s+/)
     .map((word) => word.replace(/[^\p{L}]/gu, ""))

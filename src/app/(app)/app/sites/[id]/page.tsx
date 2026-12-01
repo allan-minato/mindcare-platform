@@ -14,6 +14,7 @@ import { SiteSectionsEditor } from "@/app/(admin)/admin/sites/site-sections-edit
 import { saveMyTemplate } from "@/app/(app)/app/sites/[id]/modelo/actions";
 import { listRecentRuns } from "@/lib/ai-content";
 import { recommendTemplate } from "@/lib/templates/recommend";
+import { parseSiteTheme } from "@/lib/sites/theme";
 import { templateKeys } from "@/lib/templates/registry";
 import { PortalPage, StatusChip } from "@/components/portal";
 import { SiteEditorHeader } from "@/components/site-editor/site-editor-header";
@@ -28,6 +29,7 @@ const TEMPLATE_DESCRIPTIONS: Record<(typeof templateKeys)[number], string> = {
   acolhedor: "Tons quentes e tipografia editorial.",
   minimalista: "Limpo, direto e moderno.",
   premium: "Fundo escuro e composição sofisticada.",
+  assinatura: "Logo em destaque e cores da sua marca.",
 };
 
 export const metadata: Metadata = {
@@ -148,7 +150,9 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
   const latestPackage =
     runs.find((run) => run.action === "generate" && run.canonical_package)?.canonical_package ??
     null;
-  const recommendation = latestPackage ? recommendTemplate(latestPackage) : null;
+  const recommendation = recommendTemplate(latestPackage, {
+    hasLogo: Boolean(parseSiteTheme(site.theme).logo_url),
+  });
   const theme = (site.theme ?? {}) as Record<string, unknown>;
   const templateSwitcher = {
     current: site.template_key,

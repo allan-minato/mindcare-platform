@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import type { SiteDocument } from "@/lib/sites/document";
 import { AcolhedorTemplate } from "@/templates/acolhedor/index";
+import { AssinaturaTemplate } from "@/templates/assinatura/index";
 import { MinimalistaTemplate } from "@/templates/minimalista/index";
 import { PremiumTemplate } from "@/templates/premium/index";
 import { PREVIEW_BANNER_CLASS } from "@/templates/shared";
@@ -31,6 +32,14 @@ export function TemplateRenderer({
     case "minimalista":
       return (
         <MinimalistaTemplate
+          document={document}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
+    case "assinatura":
+      return (
+        <AssinaturaTemplate
           document={document}
           banner={previewBanner}
           basePath={basePath}

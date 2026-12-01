@@ -61,6 +61,20 @@ const SIGNALS: Record<TemplateKey, Signal[]> = {
     { stem: "sóbri", label: "sóbrio" },
     { stem: "sobri", label: "sóbrio" },
   ],
+  assinatura: [
+    { stem: "marca", label: "marcante" },
+    { stem: "identidade", label: "autoral" },
+    { stem: "autor", label: "autoral" },
+    { stem: "posicion", label: "bem posicionado" },
+    { stem: "consisten", label: "consistente" },
+    { stem: "reconhec", label: "reconhecível" },
+    { stem: "memorá", label: "memorável" },
+    { stem: "memora", label: "memorável" },
+    { stem: "assinatura", label: "marcante" },
+    { stem: "personalidade", label: "com personalidade" },
+    { stem: "único", label: "único" },
+    { stem: "unico", label: "único" },
+  ],
 };
 
 export type TemplateRecommendation = {
@@ -77,13 +91,19 @@ function normalize(text: string) {
 
 export function recommendTemplate(
   pkg: Pick<CanonicalContentPackage, "voice" | "positioning"> | null | undefined,
+  options: { hasLogo?: boolean } = {},
 ): TemplateRecommendation {
+  const logoPick: TemplateRecommendation = {
+    key: "assinatura",
+    reason: "Você já tem um logo: este modelo dá destaque a ele em todo o site.",
+    matched: [],
+  };
   const fallback: TemplateRecommendation = {
     key: "acolhedor",
     reason: "É o modelo mais usado em consultórios: tons quentes e leitura tranquila.",
     matched: [],
   };
-  if (!pkg) return fallback;
+  if (!pkg) return options.hasLogo ? logoPick : fallback;
 
   // O tom de voz pesa mais; estilo e percepção desejada completam.
   const weighted: Array<{ text: string; weight: number }> = [
@@ -107,9 +127,16 @@ export function recommendTemplate(
     return { key, score, matched: [...matched] };
   });
 
+  // Quem já tem logo ganha um empurrão para o modelo que valoriza a marca.
+  if (options.hasLogo) {
+    const signature = scores.find((item) => item.key === "assinatura");
+    if (signature) signature.score += 3;
+  }
+
   scores.sort((a, b) => b.score - a.score);
   const best = scores[0];
   if (!best || best.score === 0) return fallback;
+  if (best.key === "assinatura" && best.matched.length === 0) return logoPick;
 
   const words = best.matched.slice(0, 3);
   const list =

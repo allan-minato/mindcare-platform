@@ -8,6 +8,7 @@ import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { listRecentRuns } from "@/lib/ai-content";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
+import { parseSiteTheme } from "@/lib/sites/theme";
 import { recommendTemplate } from "@/lib/templates/recommend";
 import { templateKeys, templateLabel } from "@/lib/templates/registry";
 
@@ -26,6 +27,7 @@ const TEMPLATE_DESCRIPTIONS: Record<(typeof templateKeys)[number], string> = {
   acolhedor: "Tons quentes, tipografia editorial e leitura tranquila.",
   minimalista: "Limpo e direto, com hierarquia clara e tipografia moderna.",
   premium: "Fundo escuro, composição sofisticada e tipografia refinada.",
+  assinatura: "A sua marca no centro: logo em destaque e cores da sua identidade.",
 };
 
 /**
@@ -53,7 +55,9 @@ export default async function ChooseModelPage({ params, searchParams }: PageProp
   }
 
   const latest = runs.find((run) => run.action === "generate" && run.canonical_package);
-  const recommendation = recommendTemplate(latest?.canonical_package ?? null);
+  const recommendation = recommendTemplate(latest?.canonical_package ?? null, {
+    hasLogo: Boolean(parseSiteTheme(site.theme).logo_url),
+  });
   const appliedCount = typeof aplicado === "string" ? aplicado : "";
 
   return (

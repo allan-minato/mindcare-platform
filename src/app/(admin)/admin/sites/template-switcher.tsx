@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 import { IconChevronDown, IconLock, IconSparkles } from "@/components/portal/icons";
-import type { TemplateKey } from "@/lib/templates/registry";
+import { templateArticle, type TemplateKey } from "@/lib/templates/registry";
 
 export type TemplateSwitcherConfig = {
   current: TemplateKey;
@@ -147,8 +147,9 @@ export function TemplateSwitcher({
           ) : null}
           {preview !== config.current && config.hasCustomTheme ? (
             <p className="template-switch-warn">
-              As cores e a fonte que você escolheu valem para o {currentName}. No{" "}
-              {previewName}, o site começa com o visual padrão dele.
+              As cores e a fonte que você escolheu valem para {templateArticle(config.current)}{" "}
+              {currentName}. {templateArticle(preview) === "a" ? "Na" : "No"} {previewName}, o
+              site começa com o visual padrão do modelo. O logo continua.
             </p>
           ) : null}
           {error ? (
@@ -166,7 +167,7 @@ export function TemplateSwitcher({
               disabled={saving || preview === config.current}
               onClick={save}
             >
-              {saving ? "Salvando…" : `Usar o ${previewName}`}
+              {saving ? "Salvando…" : `Usar ${templateArticle(preview)} ${previewName}`}
             </button>
           </div>
         </div>

@@ -105,8 +105,12 @@ export function SiteSectionsEditor({
             site: {
               ...baseDocument.site,
               template: { ...baseDocument.site.template, key: previewTemplate },
-              // As cores escolhidas são do modelo atual; o teste usa o padrão.
-              theme: {},
+              // O logo acompanha; cores e fontes escolhidas são do modelo atual.
+              theme: {
+                logo_url: (baseDocument.site.theme as Record<string, unknown>)?.logo_url ?? null,
+                logo_display:
+                  (baseDocument.site.theme as Record<string, unknown>)?.logo_display ?? null,
+              },
             },
           },
     [baseDocument, previewTemplate],

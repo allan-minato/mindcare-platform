@@ -27,6 +27,7 @@ const TEMPLATE_DESCRIPTIONS: Record<(typeof templateKeys)[number], string> = {
   acolhedor: "Elegante e humano, tons neutros e quentes, tipografia editorial.",
   minimalista: "Limpo e direto, hierarquia objetiva e tipografia moderna.",
   premium: "Sofisticado e escuro, composição exclusiva e tipografia refinada.",
+  assinatura: "A sua marca no centro: logo em destaque e cores da sua identidade.",
 };
 
 export const instant = false;

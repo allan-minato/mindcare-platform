@@ -28,6 +28,12 @@ function colorVars(theme: ResolvedSiteTheme): string[] {
         `--pr-accent-rgb: ${theme.accentRgb}`,
         `--pr-on-accent: ${theme.onAccent}`,
       ];
+    case "assinatura":
+      return [
+        `--as-accent: ${theme.accentText}`,
+        `--as-accent-rgb: ${theme.accentRgb}`,
+        `--as-on-accent: ${theme.onAccent}`,
+      ];
   }
 }
 
@@ -47,6 +53,12 @@ function shapeVars(theme: ResolvedSiteTheme): string[] {
         `--pr-radius-btn: ${button}`,
         `--pr-radius-card: ${card}`,
         `--pr-radius-pill: ${pill}`,
+      ];
+    case "assinatura":
+      return [
+        `--as-radius-btn: ${button}`,
+        `--as-radius-card: ${card}`,
+        `--as-radius-pill: ${pill}`,
       ];
   }
 }
@@ -74,6 +86,12 @@ function backgroundVars(theme: ResolvedSiteTheme): string[] {
         `--pr-bg: ${surface}`,
         `--pr-bg-rgb: ${rgbChannels(surface)}`,
         `--pr-surface: ${surfaceAlt}`,
+      ];
+    case "assinatura":
+      return [
+        `--as-bg: ${surface}`,
+        `--as-bg-rgb: ${rgbChannels(surface)}`,
+        `--as-surface: ${surfaceAlt}`,
       ];
   }
 }

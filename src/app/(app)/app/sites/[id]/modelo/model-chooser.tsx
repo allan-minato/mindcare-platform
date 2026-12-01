@@ -6,11 +6,17 @@ import type { ChooseModelState } from "@/app/(app)/app/sites/[id]/modelo/actions
 import { IconArrowRight, IconSparkles } from "@/components/portal/icons";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
 import type { SiteDocument } from "@/lib/sites/document";
-import type { TemplateKey } from "@/lib/templates/registry";
+import { templateArticle, type TemplateKey } from "@/lib/templates/registry";
 
 type Option = { key: TemplateKey; name: string; description: string };
 
 const initialState: ChooseModelState = {};
+
+/** Em outro modelo, fica só o que é da marca (logo); cores e fontes são do modelo. */
+function brandOnlyTheme(document: SiteDocument): Record<string, unknown> {
+  const theme = (document.site.theme ?? {}) as Record<string, unknown>;
+  return { logo_url: theme.logo_url ?? null, logo_display: theme.logo_display ?? null };
+}
 
 export function ModelChooser({
   current,
@@ -33,15 +39,15 @@ export function ModelChooser({
   // Abre no recomendado: a pessoa já vê a sugestão com o próprio texto.
   const [selected, setSelected] = useState<TemplateKey>(recommended);
 
-  // Mesma página, outro modelo. As cores personalizadas valem só para o
-  // modelo atual; nos outros a prévia mostra o visual padrão deles.
+  // Mesma página, outro modelo. O logo acompanha; as cores personalizadas
+  // valem só para o modelo atual, e nos outros vale o visual padrão deles.
   const previewDocument = useMemo<SiteDocument>(
     () => ({
       ...baseDocument,
       site: {
         ...baseDocument.site,
         template: { ...baseDocument.site.template, key: selected },
-        theme: selected === current ? baseDocument.site.theme : {},
+        theme: selected === current ? baseDocument.site.theme : brandOnlyTheme(baseDocument),
       },
     }),
     [baseDocument, selected, current],
@@ -103,7 +109,9 @@ export function ModelChooser({
             disabled={pending}
           >
             <span className="ai-launch-btn-shine" aria-hidden="true" />
-            <span>{pending ? "Salvando…" : `Usar o ${selectedName} e continuar`}</span>
+            <span>
+              {pending ? "Salvando…" : `Usar ${templateArticle(selected)} ${selectedName} e continuar`}
+            </span>
             <IconArrowRight size={16} />
           </button>
           <span className="portal-hint">
