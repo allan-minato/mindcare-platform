@@ -15,6 +15,10 @@ import {
 } from "@/app/(admin)/admin/sites/actions";
 import { SectionFields } from "@/app/(admin)/admin/sites/section-fields";
 import {
+  TemplateSwitcher,
+  type TemplateSwitcherConfig,
+} from "@/app/(admin)/admin/sites/template-switcher";
+import {
   IconChevronDown,
   IconChevronUp,
   IconEye,
@@ -38,6 +42,8 @@ type SiteSectionsEditorProps = {
   aside?: ReactNode;
   /** Estúdio de IA do site: mostra "Melhorar com IA" em cada seção. */
   aiHref?: string;
+  /** Troca de modelo no próprio editor (portal do profissional). */
+  templateSwitcher?: TemplateSwitcherConfig;
 };
 
 const initialState: SectionsActionState = {};
@@ -61,6 +67,7 @@ export function SiteSectionsEditor({
   header,
   aside,
   aiHref,
+  templateSwitcher,
 }: SiteSectionsEditorProps) {
   const action = updateSiteSections.bind(null, siteId);
   const [state, formAction, pending] = useActionState(action, initialState);
@@ -80,6 +87,30 @@ export function SiteSectionsEditor({
   );
 
   const [sections, setSections] = useState<LiveEditorSection[]>(mappedInitial);
+
+  // Modelo mostrado na prévia: o atual, ou um que a pessoa está testando.
+  const savedTemplate = templateSwitcher?.current ?? baseDocument.site.template.key;
+  const [previewTemplate, setPreviewTemplate] = useState(savedTemplate);
+  const [lastSavedTemplate, setLastSavedTemplate] = useState(savedTemplate);
+  if (lastSavedTemplate !== savedTemplate) {
+    setLastSavedTemplate(savedTemplate);
+    setPreviewTemplate(savedTemplate);
+  }
+  const previewBaseDocument = useMemo<SiteDocument>(
+    () =>
+      previewTemplate === baseDocument.site.template.key
+        ? baseDocument
+        : {
+            ...baseDocument,
+            site: {
+              ...baseDocument.site,
+              template: { ...baseDocument.site.template, key: previewTemplate },
+              // As cores escolhidas são do modelo atual; o teste usa o padrão.
+              theme: {},
+            },
+          },
+    [baseDocument, previewTemplate],
+  );
   const [focusSectionKey, setFocusSectionKey] = useState<string | null>(
     mappedInitial[0]?.section_key ?? null,
   );
@@ -150,7 +181,7 @@ export function SiteSectionsEditor({
 
   return (
     <SiteEditorWorkspace
-      baseDocument={baseDocument}
+      baseDocument={previewBaseDocument}
       sections={sections}
       fullPreviewHref={fullPreviewHref}
       focusSectionKey={focusSectionKey}
@@ -176,13 +207,22 @@ export function SiteSectionsEditor({
               na prévia ao vivo.
             </p>
           </div>
-          <button
-            type="button"
-            onClick={toggleExpandAll}
-            className="portal-btn portal-btn-ghost portal-btn-sm"
-          >
-            {allExpanded ? "Recolher todas" : "Expandir todas"}
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {templateSwitcher ? (
+              <TemplateSwitcher
+                config={templateSwitcher}
+                preview={previewTemplate}
+                onPreview={setPreviewTemplate}
+              />
+            ) : null}
+            <button
+              type="button"
+              onClick={toggleExpandAll}
+              className="portal-btn portal-btn-ghost portal-btn-sm"
+            >
+              {allExpanded ? "Recolher todas" : "Expandir todas"}
+            </button>
+          </div>
         </div>
 
         {/* Quick Section Outline Bar */}

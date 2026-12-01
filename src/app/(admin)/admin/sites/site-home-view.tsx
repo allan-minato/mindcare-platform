@@ -123,6 +123,7 @@ export function HomeAiView({
         siteId={site.id}
         portal={portal}
         publishedUpToDate={Boolean(site.live_publication_id) && !site.has_pending_changes}
+        neverPublished={!site.live_publication_id && site.published_version == null}
         sections={site.home_page?.sections ?? []}
         initialModule={initialModule}
       />

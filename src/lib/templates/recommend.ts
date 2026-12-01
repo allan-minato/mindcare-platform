@@ -1,0 +1,122 @@
+import type { CanonicalContentPackage } from "@/lib/ai-content/canonical-schema";
+import type { TemplateKey } from "@/lib/templates/registry";
+
+/**
+ * Recomenda o modelo do site a partir do que a geração já leu dos PDFs
+ * (tom de voz, notas de estilo, como a marca quer ser percebida).
+ * Regra fixa, sem chamar a IA de novo: custo zero e resultado explicável.
+ */
+
+type Signal = { stem: string; label: string };
+
+const SIGNALS: Record<TemplateKey, Signal[]> = {
+  acolhedor: [
+    { stem: "acolh", label: "acolhedor" },
+    { stem: "human", label: "humano" },
+    { stem: "afet", label: "afetivo" },
+    { stem: "calor", label: "caloroso" },
+    { stem: "calid", label: "caloroso" },
+    { stem: "cuidad", label: "cuidadoso" },
+    { stem: "gentil", label: "gentil" },
+    { stem: "sensív", label: "sensível" },
+    { stem: "sensiv", label: "sensível" },
+    { stem: "empát", label: "empático" },
+    { stem: "empat", label: "empático" },
+    { stem: "próxim", label: "próximo" },
+    { stem: "proxim", label: "próximo" },
+    { stem: "leve", label: "leve" },
+    { stem: "delicad", label: "delicado" },
+    { stem: "segur", label: "seguro" },
+  ],
+  minimalista: [
+    { stem: "objetiv", label: "objetivo" },
+    { stem: "clar", label: "claro" },
+    { stem: "diret", label: "direto" },
+    { stem: "prátic", label: "prático" },
+    { stem: "pratic", label: "prático" },
+    { stem: "modern", label: "moderno" },
+    { stem: "simples", label: "simples" },
+    { stem: "técnic", label: "técnico" },
+    { stem: "tecnic", label: "técnico" },
+    { stem: "científ", label: "científico" },
+    { stem: "cientif", label: "científico" },
+    { stem: "evidênc", label: "baseado em evidências" },
+    { stem: "evidenc", label: "baseado em evidências" },
+    { stem: "didát", label: "didático" },
+    { stem: "didat", label: "didático" },
+    { stem: "racional", label: "racional" },
+  ],
+  premium: [
+    { stem: "sofistic", label: "sofisticado" },
+    { stem: "exclusiv", label: "exclusivo" },
+    { stem: "elegan", label: "elegante" },
+    { stem: "refin", label: "refinado" },
+    { stem: "premium", label: "premium" },
+    { stem: "luxo", label: "luxuoso" },
+    { stem: "alto padr", label: "alto padrão" },
+    { stem: "executiv", label: "executivo" },
+    { stem: "requint", label: "requintado" },
+    { stem: "autorid", label: "autoridade" },
+    { stem: "discre", label: "discreto" },
+    { stem: "sóbri", label: "sóbrio" },
+    { stem: "sobri", label: "sóbrio" },
+  ],
+};
+
+export type TemplateRecommendation = {
+  key: TemplateKey;
+  /** Frase curta do porquê, para mostrar ao profissional. */
+  reason: string;
+  /** Palavras dos documentos que pesaram na escolha. */
+  matched: string[];
+};
+
+function normalize(text: string) {
+  return text.toLowerCase();
+}
+
+export function recommendTemplate(
+  pkg: Pick<CanonicalContentPackage, "voice" | "positioning"> | null | undefined,
+): TemplateRecommendation {
+  const fallback: TemplateRecommendation = {
+    key: "acolhedor",
+    reason: "É o modelo mais usado em consultórios: tons quentes e leitura tranquila.",
+    matched: [],
+  };
+  if (!pkg) return fallback;
+
+  // O tom de voz pesa mais; estilo e percepção desejada completam.
+  const weighted: Array<{ text: string; weight: number }> = [
+    ...pkg.voice.tone_keywords.map((text) => ({ text, weight: 3 })),
+    { text: pkg.voice.style_notes ?? "", weight: 1 },
+    ...pkg.positioning.perception_goals.map((text) => ({ text, weight: 2 })),
+    { text: pkg.positioning.brand_promise ?? "", weight: 1 },
+  ].map((item) => ({ ...item, text: normalize(item.text) }));
+
+  const scores = (Object.keys(SIGNALS) as TemplateKey[]).map((key) => {
+    const matched = new Set<string>();
+    let score = 0;
+    for (const signal of SIGNALS[key]) {
+      for (const item of weighted) {
+        if (item.text.includes(signal.stem)) {
+          score += item.weight;
+          matched.add(signal.label);
+        }
+      }
+    }
+    return { key, score, matched: [...matched] };
+  });
+
+  scores.sort((a, b) => b.score - a.score);
+  const best = scores[0];
+  if (!best || best.score === 0) return fallback;
+
+  const words = best.matched.slice(0, 3);
+  const list =
+    words.length > 1 ? `${words.slice(0, -1).join(", ")} e ${words[words.length - 1]}` : words[0];
+  return {
+    key: best.key,
+    reason: `Seus documentos descrevem uma marca de tom ${list}.`,
+    matched: best.matched,
+  };
+}

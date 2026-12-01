@@ -44,6 +44,8 @@ type AiStudioProps = {
   portal: "admin" | "app";
   /** Site no ar e sem mudanças esperando publicação. */
   publishedUpToDate: boolean;
+  /** Site nunca publicado: o próprio profissional ainda escolhe o modelo. */
+  neverPublished?: boolean;
   /** Seções do rascunho, para o refinamento mostrar o texto atual. */
   sections: SiteSection[];
   /** Seção já escolhida no refinamento (?secao= vindo do editor). */
@@ -262,6 +264,7 @@ export async function AiStudio({
   siteId,
   portal,
   publishedUpToDate,
+  neverPublished = false,
   sections,
   initialModule,
 }: AiStudioProps) {
@@ -295,14 +298,15 @@ export async function AiStudio({
         ? 2
         : !publishedUpToDate
           ? 3
-          : 4;
+          : 5;
   const stateFor = (index: number): StepState =>
     index < stage ? "done" : index === stage ? "current" : "todo";
   const progress = [
     { label: "Documentos", state: stateFor(0) },
     { label: "Gerar", state: stateFor(1) },
     { label: "Revisar e aplicar", state: stateFor(2) },
-    { label: "Publicação pela equipe", state: stateFor(3) },
+    { label: "Modelo e textos", state: stateFor(3) },
+    { label: "Publicação pela equipe", state: stateFor(4) },
   ];
 
   const reviewHref = (runId: string) => `${base}/${siteId}/ai/${runId}`;
@@ -361,10 +365,14 @@ export async function AiStudio({
   } else if (!publishedUpToDate) {
     nextStep = {
       eyebrow: "Quase lá",
-      title: "Aguardando publicação pela equipe",
-      description: "A proposta já está no rascunho. Revise os textos no editor; a equipe MindCare publica o site.",
-      primary: { label: "Ver o conteúdo", href: `${base}/${siteId}?vista=conteudo` },
-      secondary: { label: "Escolher o visual", href: `${base}/${siteId}/visual` },
+      title: "Escolha o modelo e ajuste os textos",
+      description:
+        "A proposta já está no site. Confira o modelo, revise os textos no editor e, quando estiver tudo certo, a equipe MindCare publica.",
+      primary: { label: "Ajustar os textos", href: `${base}/${siteId}?vista=conteudo` },
+      secondary:
+        portal === "app" && neverPublished
+          ? { label: "Escolher o modelo", href: `${base}/${siteId}/modelo` }
+          : { label: "Cores e logo", href: `${base}/${siteId}/visual` },
     };
   } else {
     nextStep = {

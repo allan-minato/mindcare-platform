@@ -9,7 +9,12 @@ import {
   siteHasDraftText,
   resolveHomeView,
 } from "@/app/(admin)/admin/sites/site-home-view";
+import { AppliedBanner } from "@/app/(admin)/admin/sites/applied-banner";
 import { SiteSectionsEditor } from "@/app/(admin)/admin/sites/site-sections-editor";
+import { saveMyTemplate } from "@/app/(app)/app/sites/[id]/modelo/actions";
+import { listRecentRuns } from "@/lib/ai-content";
+import { recommendTemplate } from "@/lib/templates/recommend";
+import { templateKeys } from "@/lib/templates/registry";
 import { PortalPage, StatusChip } from "@/components/portal";
 import { SiteEditorHeader } from "@/components/site-editor/site-editor-header";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
@@ -19,19 +24,30 @@ import { templateLabel } from "@/lib/templates/registry";
 
 export const instant = false;
 
+const TEMPLATE_DESCRIPTIONS: Record<(typeof templateKeys)[number], string> = {
+  acolhedor: "Tons quentes e tipografia editorial.",
+  minimalista: "Limpo, direto e moderno.",
+  premium: "Fundo escuro e composição sofisticada.",
+};
+
 export const metadata: Metadata = {
   title: "Site · MindCare",
 };
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ vista?: string | string[]; secao?: string | string[] }>;
+  searchParams: Promise<{
+    vista?: string | string[];
+    secao?: string | string[];
+    aplicado?: string | string[];
+  }>;
 };
 
 export default async function PortalSitePage({ params, searchParams }: PageProps) {
   const profile = await requireProfessionalProfile();
   const { id } = await params;
-  const { vista, secao } = await searchParams;
+  const { vista, secao, aplicado } = await searchParams;
+  const appliedCount = typeof aplicado === "string" ? Number.parseInt(aplicado, 10) : NaN;
   const [site, baseDocument] = await Promise.all([
     getSite(id),
     getPreviewDocument(id),
@@ -63,8 +79,6 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
       meta={
         firstTime ? undefined : (
           <>
-            {templateLabel(site.template_key)}
-            {" · "}
             <span className="site-editor-slug">/{site.slug}</span>
           </>
         )
@@ -129,6 +143,27 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
     );
   }
 
+  // Troca de modelo no editor: livre até a primeira publicação.
+  const runs = await listRecentRuns(site.id, 10);
+  const latestPackage =
+    runs.find((run) => run.action === "generate" && run.canonical_package)?.canonical_package ??
+    null;
+  const recommendation = latestPackage ? recommendTemplate(latestPackage) : null;
+  const theme = (site.theme ?? {}) as Record<string, unknown>;
+  const templateSwitcher = {
+    current: site.template_key,
+    recommended: recommendation?.key,
+    reason: recommendation?.reason,
+    options: templateKeys.map((key) => ({
+      key,
+      name: templateLabel(key),
+      description: TEMPLATE_DESCRIPTIONS[key],
+    })),
+    locked: live || site.published_version != null,
+    hasCustomTheme: Boolean(theme.palette || theme.font_pair || theme.accent),
+    save: saveMyTemplate.bind(null, site.id),
+  };
+
   return (
     <main className="flex min-h-0 w-full flex-1 flex-col">
       <SiteSectionsEditor
@@ -137,10 +172,12 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
         baseDocument={baseDocument}
         fullPreviewHref={previewHref}
         aiHref={homeViewHref(base, "ia")}
+        templateSwitcher={templateSwitcher}
         header={
           <>
             {header}
             {viewSwitch}
+            {Number.isFinite(appliedCount) ? <AppliedBanner count={appliedCount} /> : null}
           </>
         }
       />

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 
 import {
@@ -16,6 +16,7 @@ import {
   IconCheck,
   IconCheckCircle,
   IconChevronDown,
+  IconSparkles,
   IconUser,
 } from "@/components/portal/icons";
 import type { ReviewContext } from "@/lib/ai-content/apply";
@@ -194,6 +195,7 @@ function CompareField({
 
 function ReviewCard({
   id,
+  index,
   title,
   description,
   checked,
@@ -203,9 +205,13 @@ function ReviewCard({
   badge,
   notes,
   collapsible,
+  keepBodyWhenOff = false,
+  offNote = "Esta parte não será usada. O texto de hoje continua como está.",
   children,
 }: {
   id?: string;
+  /** Número da parte no passo a passo (1, 2, 3…). */
+  index?: number;
   title: string;
   description?: string;
   checked: boolean;
@@ -217,6 +223,10 @@ function ReviewCard({
   notes?: string[];
   /** Só quando há comparação lado a lado: o texto começa recolhido. */
   collapsible: boolean;
+  /** Mostra a sugestão mesmo desmarcada (ex.: perfil, que vem desmarcado). */
+  keepBodyWhenOff?: boolean;
+  /** Texto mostrado quando a parte fica de fora. */
+  offNote?: string;
   children: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
@@ -228,7 +238,15 @@ function ReviewCard({
     >
       <div className="ai-review-card-head">
         <div className="ai-review-card-check">
-          <span className="ai-review-card-title">{title}</span>
+          {index !== undefined ? (
+            <span className="ai-review-card-index" aria-hidden="true">
+              {checked ? index : "–"}
+            </span>
+          ) : null}
+          <div className="ai-review-card-heading">
+            <span className="ai-review-card-title">{title}</span>
+            {description ? <span className="ai-review-card-desc">{description}</span> : null}
+          </div>
           {badge}
         </div>
         <label className="ai-review-use">
@@ -246,8 +264,12 @@ function ReviewCard({
           <span className="sr-only">Usar {title}</span>
         </label>
       </div>
-      {description ? <p className="ai-review-card-desc">{description}</p> : null}
-      {notes?.length ? (
+      {!checked && !keepBodyWhenOff ? (
+        <p className="ai-review-skipped-note">
+          {offNote}
+        </p>
+      ) : null}
+      {checked && notes?.length ? (
         <ul className="ai-review-notes" aria-label={`Pontos para conferir em ${title}`}>
           {notes.map((note) => (
             <li key={note}>
@@ -259,10 +281,11 @@ function ReviewCard({
       ) : null}
       <div
         className={`ai-review-card-body${!collapsible || expanded ? " is-expanded" : ""}`}
+        hidden={!checked && !keepBodyWhenOff}
       >
         {children}
       </div>
-      {collapsible ? (
+      {collapsible && (checked || keepBodyWhenOff) ? (
         <button
           type="button"
           className="ai-review-toggle"
@@ -280,19 +303,50 @@ function ReviewCard({
  * Resumo do topo. Documentos de outra pessoa continuam com destaque; os
  * outros avisos aparecem dentro de cada parte, e aqui viram atalhos até ela.
  */
+const REVIEW_STEPS = [
+  "Documentos",
+  "Gerar",
+  "Revisar e aplicar",
+  "Modelo e textos",
+  "Publicação pela equipe",
+];
+
 function ReviewSummary({
   identity,
   noteTargets,
   missing,
+  applied,
 }: {
   identity: string[];
   noteTargets: Array<{ id: string; label: string; count: number }>;
   missing: string[];
+  applied: boolean;
 }) {
   const noteTotal = noteTargets.reduce((sum, item) => sum + item.count, 0);
+  const currentStep = applied ? 3 : 2;
 
   return (
     <div className="ai-review-summary mc-card-rise">
+      <ol className="ai-progress-steps" aria-label="Etapas">
+        {REVIEW_STEPS.map((label, index) => {
+          const state = index < currentStep ? "done" : index === currentStep ? "current" : "todo";
+          return (
+            <li
+              key={label}
+              data-state={state}
+              style={{ "--step-delay": `${index * 90}ms` } as CSSProperties}
+            >
+              <span className="ai-progress-bar" aria-hidden="true">
+                <span />
+              </span>
+              <span className="ai-progress-label">
+                {state === "done" ? <IconCheck size={11} /> : null}
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
       {identity.length > 0 ? (
         <section className="ai-checks-group" data-tone="danger">
           <span className="ai-checks-group-title">Documentos de outra pessoa?</span>
@@ -422,6 +476,18 @@ export function AiReviewPanel({
   }
 
   const notesFor = (key: string) => review.sectionNotes[key] ?? [];
+  const outline = [
+    ...mapped.sections.map((section) => ({
+      id: `revisar-${section.module_key}`,
+      label: moduleLabel(section.module_key as ModuleKey),
+      checked: Boolean(selectedModules[section.module_key]),
+      notes: notesFor(section.module_key).length,
+    })),
+    ...(mapped.seo
+      ? [{ id: "revisar-seo", label: "Google (SEO)", checked: applySeo, notes: notesFor("seo").length }]
+      : []),
+  ];
+  const totalParts = outline.length + (mapped.professional ? 1 : 0);
   const noteTargets = [
     ...mapped.sections.map((section) => ({
       id: `revisar-${section.module_key}`,
@@ -464,6 +530,7 @@ export function AiReviewPanel({
         identity={review.identityWarnings}
         noteTargets={noteTargets}
         missing={[...new Set(missingFields.map(missingLabel))]}
+        applied={applied}
       />
 
       <div className="ai-review-controls">
@@ -496,13 +563,43 @@ export function AiReviewPanel({
         ) : null}
       </div>
 
-      <form action={formAction} className="flex flex-col gap-3.5">
-        {mapped.sections.map((section) => {
+      <form action={formAction} className="ai-review-layout">
+        <nav className="ai-review-outline" aria-label="Partes da proposta">
+          <span className="ai-review-outline-title">Partes do site</span>
+          <ol>
+            {outline.map((item, index) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className="ai-review-outline-link"
+                  data-off={item.checked ? undefined : "true"}
+                >
+                  <span className="ai-review-outline-mark" aria-hidden="true">
+                    {item.checked ? <IconCheck size={11} /> : index + 1}
+                  </span>
+                  <span className="ai-review-outline-label">{item.label}</span>
+                  {item.notes > 0 && item.checked ? (
+                    <span className="ai-review-outline-warn" title={`${item.notes} para conferir`}>
+                      {item.notes}
+                    </span>
+                  ) : null}
+                </a>
+              </li>
+            ))}
+          </ol>
+          <span className="ai-review-outline-foot">
+            {outline.filter((item) => item.checked).length} de {outline.length} em uso
+          </span>
+        </nav>
+
+        <div className="ai-review-parts">
+        {mapped.sections.map((section, sectionIndex) => {
           const current = hasCurrentText ? review.currentSections[section.module_key] : undefined;
           return (
             <ReviewCard
               key={section.module_key}
               id={`revisar-${section.module_key}`}
+              index={sectionIndex + 1}
               title={moduleLabel(section.module_key as ModuleKey)}
               description={moduleDescription(section.module_key)}
               checked={Boolean(selectedModules[section.module_key])}
@@ -516,6 +613,11 @@ export function AiReviewPanel({
               checkboxValue={section.module_key}
               notes={notesFor(section.module_key)}
               collapsible={hasCurrentText}
+              offNote={
+                hasCurrentText
+                  ? undefined
+                  : "Esta parte não será usada. Ela fica vazia, e você pode escrever depois no editor."
+              }
             >
               {fieldKeys(section.content).map((key) => (
                 <CompareField
@@ -532,6 +634,7 @@ export function AiReviewPanel({
         {mapped.seo ? (
           <ReviewCard
             id="revisar-seo"
+            index={mapped.sections.length + 1}
             title="Como aparece no Google (SEO)"
             description="Título e descrição do resultado de busca."
             checked={applySeo}
@@ -574,6 +677,7 @@ export function AiReviewPanel({
               onToggle={setApplyProfile}
               checkboxName="apply_professional"
               collapsible={false}
+              keepBodyWhenOff
             >
               {mapped.professional.bio ? (
                 <CompareField
@@ -601,44 +705,67 @@ export function AiReviewPanel({
           </div>
         ) : null}
 
-        <div className="ai-review-applybar">
-          <span className="ai-review-applybar-count">
-            <strong key={totalSelected} className="mc-pop">
-              {totalSelected} {totalSelected === 1 ? "parte" : "partes"}
-            </strong>{" "}
-            {applied
-              ? "na última aplicação"
-              : totalSelected === 1
-                ? "será usada no seu site"
-                : "serão usadas no seu site"}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-            {applied ? (
-              <Link href={editorHref} className="portal-btn portal-btn-primary">
-                <span>Ver e ajustar os textos</span>
-                <IconArrowRight size={14} />
-              </Link>
-            ) : (
-              <Link href={studioHref} className="portal-btn portal-btn-ghost">
-                <IconArrowLeft size={14} />
-                <span>Voltar</span>
-              </Link>
-            )}
-            <button
-              type="submit"
-              className={`portal-btn ${applied ? "portal-btn-ghost" : "portal-btn-primary"}`}
-              disabled={pending || totalSelected === 0}
+        <div className="ai-review-applybar" data-applied={applied ? "true" : undefined}>
+          <div className="ai-review-applybar-info">
+            <span
+              className="ai-review-applybar-ring"
+              style={{ "--ring": `${Math.round((totalSelected / Math.max(totalParts, 1)) * 100)}` } as CSSProperties}
+              aria-hidden="true"
             >
-              <IconCheck size={15} />
-              <span>
-                {pending
-                  ? "Aplicando…"
-                  : applied
-                    ? "Aplicar de novo"
-                    : "Aplicar ao meu site"}
+              <span key={totalSelected} className="mc-pop">
+                {totalSelected}
               </span>
-            </button>
+            </span>
+            <span className="ai-review-applybar-count">
+              <strong>
+                {totalSelected} {totalSelected === 1 ? "parte" : "partes"}
+              </strong>
+              <span>
+                {applied
+                  ? "na última aplicação"
+                  : totalSelected === 1
+                    ? "será usada no seu site"
+                    : "serão usadas no seu site"}
+              </span>
+            </span>
           </div>
+          <div className="ai-review-applybar-actions">
+            {applied ? (
+              <>
+                <button
+                  type="submit"
+                  className="portal-btn portal-btn-ghost"
+                  disabled={pending || totalSelected === 0}
+                >
+                  {pending ? "Aplicando…" : "Aplicar de novo"}
+                </button>
+                <Link href={editorHref} className="ai-launch-btn ai-review-apply-btn">
+                  <span className="ai-launch-btn-shine" aria-hidden="true" />
+                  <span>Ver e ajustar os textos</span>
+                  <IconArrowRight size={16} />
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href={studioHref} className="portal-btn portal-btn-ghost">
+                  <IconArrowLeft size={14} />
+                  <span>Voltar</span>
+                </Link>
+                <button
+                  type="submit"
+                  className="ai-launch-btn ai-review-apply-btn"
+                  data-busy={pending ? "true" : undefined}
+                  disabled={pending || totalSelected === 0}
+                >
+                  <span className="ai-launch-btn-halo" aria-hidden="true" />
+                  <span className="ai-launch-btn-shine" aria-hidden="true" />
+                  <IconSparkles size={17} className="ai-launch-btn-icon" />
+                  <span>{pending ? "Aplicando ao seu site…" : "Aplicar ao meu site"}</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
         </div>
       </form>
     </div>

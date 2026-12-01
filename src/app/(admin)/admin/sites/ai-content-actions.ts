@@ -7,6 +7,7 @@ import { requireSiteEditor } from "@/lib/auth/site-access";
 import {
   applyGenerationRun,
   deleteAiDocument,
+  hasAppliedGeneration,
   isAiDocumentType,
   startGenerationRun,
   uploadAiDocument,
@@ -215,14 +216,37 @@ export async function applySiteGeneration(
     return { error: "Selecione ao menos um conteúdo para aplicar." };
   }
 
+  // Primeira aplicação no portal, com o site nunca publicado: a próxima etapa
+  // é escolher o modelo (já com o texto), antes de ajustar os textos.
+  let goToModel = false;
+  if (portal === "app") {
+    const supabase = await createClient();
+    const [{ data: siteRow }, appliedBefore] = await Promise.all([
+      supabase
+        .from("sites")
+        .select("live_publication_id")
+        .eq("id", siteId)
+        .maybeSingle(),
+      hasAppliedGeneration(siteId),
+    ]);
+    goToModel = !appliedBefore && !siteRow?.live_publication_id;
+  }
+
   const result = await applyGenerationRun({ siteId, runId, selection });
   if (!result.ok) {
     return { error: result.error };
   }
 
   revalidateAiPaths(siteId, portal);
-  return {
-    success:
-      "Conteúdos aplicados ao rascunho. Revise no editor antes de publicar.",
-  };
+  // Depois de aplicar, a pessoa vai direto para o editor, que confirma o que
+  // entrou. Ficar na revisão dava a impressão de que nada tinha acontecido.
+  const appliedCount =
+    selection.modules.length +
+    (selection.applySeo ? 1 : 0) +
+    (selection.applyProfessionalSuggestions ? 1 : 0);
+  const base = portal === "admin" ? "/admin/sites" : "/app/sites";
+  if (goToModel) {
+    redirect(`${base}/${siteId}/modelo?aplicado=${appliedCount}`);
+  }
+  redirect(`${base}/${siteId}?vista=conteudo&aplicado=${appliedCount}`);
 }

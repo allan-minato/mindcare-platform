@@ -9,6 +9,7 @@ import {
   homeViewHref,
   resolveHomeView,
 } from "@/app/(admin)/admin/sites/site-home-view";
+import { AppliedBanner } from "@/app/(admin)/admin/sites/applied-banner";
 import { SiteSectionsEditor } from "@/app/(admin)/admin/sites/site-sections-editor";
 import { PortalPage, StatusChip } from "@/components/portal";
 import { SiteEditorHeader } from "@/components/site-editor/site-editor-header";
@@ -27,14 +28,19 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ vista?: string | string[]; secao?: string | string[] }>;
+  searchParams: Promise<{
+    vista?: string | string[];
+    secao?: string | string[];
+    aplicado?: string | string[];
+  }>;
 };
 
 export default async function SiteDetailPage({ params, searchParams }: PageProps) {
   const admin = await requireAdminProfile();
   const canPublish = hasMinRole(admin.role, "admin");
   const { id } = await params;
-  const { vista, secao } = await searchParams;
+  const { vista, secao, aplicado } = await searchParams;
+  const appliedCount = typeof aplicado === "string" ? Number.parseInt(aplicado, 10) : NaN;
   const [site, baseDocument] = await Promise.all([
     getSite(id),
     getPreviewDocument(id),
@@ -158,6 +164,7 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
           <>
             {header}
             {viewSwitch}
+            {Number.isFinite(appliedCount) ? <AppliedBanner count={appliedCount} /> : null}
           </>
         }
       />
