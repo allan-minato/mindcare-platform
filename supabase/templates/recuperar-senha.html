@@ -1,0 +1,20 @@
+<!-- Supabase › Authentication › Emails › "Reset password"
+     Assunto: Crie uma senha nova no MindCare -->
+<div style="font-family: Manrope, Arial, sans-serif; color: #161412; max-width: 520px; margin: 0 auto; padding: 32px 24px;">
+  <p style="font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: #1f5742; margin: 0 0 12px;">MindCare</p>
+  <h1 style="font-size: 24px; margin: 0 0 16px;">Crie uma senha nova</h1>
+  <p style="font-size: 15px; line-height: 1.6; margin: 0 0 24px;">
+    Recebemos um pedido para trocar a senha da sua conta. Use o botão abaixo
+    para escolher a nova senha.
+  </p>
+  <p style="margin: 0 0 24px;">
+    <a href="{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&type=recovery&next=/ativar-conta"
+       style="display: inline-block; background: #161412; color: #ffffff; text-decoration: none; padding: 12px 22px; border-radius: 999px; font-weight: 600; font-size: 15px;">
+      Criar senha nova
+    </a>
+  </p>
+  <p style="font-size: 13px; line-height: 1.6; color: #6b6660; margin: 0;">
+    O link funciona uma vez só e vale por tempo limitado. Se você não pediu a
+    troca, ignore este e-mail: a sua senha continua a mesma.
+  </p>
+</div>

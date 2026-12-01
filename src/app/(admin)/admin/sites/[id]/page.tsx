@@ -3,6 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SitePublishControls } from "@/app/(admin)/admin/sites/site-publish-controls";
+import {
+  HomeAiView,
+  HomeViewSwitch,
+  homeViewHref,
+  resolveHomeView,
+} from "@/app/(admin)/admin/sites/site-home-view";
 import { SiteSectionsEditor } from "@/app/(admin)/admin/sites/site-sections-editor";
 import { PortalPage, StatusChip } from "@/components/portal";
 import { SiteEditorHeader } from "@/components/site-editor/site-editor-header";
@@ -21,12 +27,14 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ vista?: string | string[]; secao?: string | string[] }>;
 };
 
-export default async function SiteDetailPage({ params }: PageProps) {
+export default async function SiteDetailPage({ params, searchParams }: PageProps) {
   const admin = await requireAdminProfile();
   const canPublish = hasMinRole(admin.role, "admin");
   const { id } = await params;
+  const { vista, secao } = await searchParams;
   const [site, baseDocument] = await Promise.all([
     getSite(id),
     getPreviewDocument(id),
@@ -37,6 +45,11 @@ export default async function SiteDetailPage({ params }: PageProps) {
   }
 
   const sections = site.home_page?.sections ?? [];
+  const base = `/admin/sites/${site.id}`;
+  const { view, setupPending } = await resolveHomeView(site.id, vista);
+  const viewSwitch = (
+    <HomeViewSwitch base={base} view={view} setupPending={setupPending} />
+  );
   const isLive = Boolean(site.live_publication_id);
   const hasPendingChanges = site.has_pending_changes;
   const statusLabel = isLive
@@ -117,6 +130,22 @@ export default async function SiteDetailPage({ params }: PageProps) {
     );
   }
 
+  if (view === "ia") {
+    return (
+      <PortalPage wide>
+        {header}
+        {viewSwitch}
+        <HomeAiView
+          site={site}
+          portal="admin"
+          base={base}
+          setupPending={setupPending}
+          initialModule={typeof secao === "string" ? secao : undefined}
+        />
+      </PortalPage>
+    );
+  }
+
   return (
     <main className="flex min-h-0 w-full flex-1 flex-col">
       <SiteSectionsEditor
@@ -124,8 +153,13 @@ export default async function SiteDetailPage({ params }: PageProps) {
         sections={sections}
         baseDocument={baseDocument}
         fullPreviewHref={previewHref}
-        aiHref={`/admin/sites/${site.id}/ai`}
-        header={header}
+        aiHref={homeViewHref(base, "ia")}
+        header={
+          <>
+            {header}
+            {viewSwitch}
+          </>
+        }
       />
     </main>
   );

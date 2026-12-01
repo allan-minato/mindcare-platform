@@ -44,7 +44,7 @@ export const SITE_AREA_META: Record<
     icon: IconImage,
   },
   ai: {
-    label: "Criar com IA",
+    label: "IA e documentos",
     hint: "PDFs e propostas de conteúdo",
     icon: IconSparkles,
   },
@@ -61,7 +61,8 @@ export function resolveSiteArea(
     return "visual";
   }
   if (pathname.startsWith(`${root}/ai`)) {
-    return "ai";
+    // A revisão das propostas faz parte da Página inicial.
+    return "editor";
   }
   if (pathname.startsWith(`${root}/seo`)) {
     return "seo";
@@ -84,7 +85,6 @@ export function siteWorkspaceItems(
   const items: Array<{ area: SiteWorkspaceArea; href: string }> = [
     { area: "editor", href: root },
     { area: "visual", href: `${root}/visual` },
-    { area: "ai", href: `${root}/ai` },
     { area: "seo", href: `${root}/seo` },
     { area: "blog", href: `${root}/blog` },
   ];

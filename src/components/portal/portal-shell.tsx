@@ -152,8 +152,8 @@ function buildBreadcrumbs(
         if (sub === "ai") {
           crumbs.push(
             segments[4]
-              ? { label: "Criar com IA", href: `${siteRoot}/ai` }
-              : { label: "Criar com IA" },
+              ? { label: "IA e documentos", href: `${siteRoot}?vista=ia` }
+              : { label: "IA e documentos" },
           );
           if (segments[4]) crumbs.push({ label: "Revisar sugestões" });
         } else if (sub === "seo") {
@@ -693,17 +693,19 @@ function SiteSidebarNav({
         </div>
       </div>
 
-      <div className="mc-nav-group">
-        <a
-          href={`/preview/${site.id}`}
-          target="_blank"
-          rel="noreferrer"
-          className="mc-nav-item"
-        >
-          <IconExternalLink size={17} />
-          <span className="mc-nav-item-label">Ver prévia do site</span>
-        </a>
-      </div>
+      {site.showPreview === false ? null : (
+        <div className="mc-nav-group">
+          <a
+            href={`/preview/${site.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="mc-nav-item"
+          >
+            <IconExternalLink size={17} />
+            <span className="mc-nav-item-label">Ver prévia do site</span>
+          </a>
+        </div>
+      )}
     </div>
   );
 }

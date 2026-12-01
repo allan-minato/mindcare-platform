@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import { SiteWorkspaceNav } from "@/components/portal";
 import { RegisterSiteNav } from "@/components/portal/site-nav-context";
+import { sitePreviewWorthShowing } from "@/app/(admin)/admin/sites/site-home-view";
 import { getSiteSummary } from "@/lib/sites/queries";
 
 type LayoutProps = {
@@ -15,6 +16,7 @@ export default async function AppSiteWorkspaceLayout({
 }: LayoutProps) {
   const { id } = await params;
   const site = await getSiteSummary(id);
+  const showPreview = site ? await sitePreviewWorthShowing(site.id, site.isLive) : false;
 
   return (
     <div className="portal-site-workspace">
@@ -28,6 +30,7 @@ export default async function AppSiteWorkspaceLayout({
             backHref: "/app",
             backLabel: "Voltar ao início",
             showDomains: false,
+            showPreview,
           }}
         />
       ) : null}

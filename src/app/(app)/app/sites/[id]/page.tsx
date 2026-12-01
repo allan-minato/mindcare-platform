@@ -2,6 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import {
+  HomeAiView,
+  HomeViewSwitch,
+  homeViewHref,
+  siteHasDraftText,
+  resolveHomeView,
+} from "@/app/(admin)/admin/sites/site-home-view";
 import { SiteSectionsEditor } from "@/app/(admin)/admin/sites/site-sections-editor";
 import { PortalPage, StatusChip } from "@/components/portal";
 import { SiteEditorHeader } from "@/components/site-editor/site-editor-header";
@@ -18,11 +25,13 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ vista?: string | string[]; secao?: string | string[] }>;
 };
 
-export default async function PortalSitePage({ params }: PageProps) {
+export default async function PortalSitePage({ params, searchParams }: PageProps) {
   const profile = await requireProfessionalProfile();
   const { id } = await params;
+  const { vista, secao } = await searchParams;
   const [site, baseDocument] = await Promise.all([
     getSite(id),
     getPreviewDocument(id),
@@ -33,6 +42,16 @@ export default async function PortalSitePage({ params }: PageProps) {
   }
 
   const sections = site.home_page?.sections ?? [];
+  const base = `/app/sites/${site.id}`;
+  const resolved = await resolveHomeView(site.id, vista);
+  const { setupPending } = resolved;
+  // Primeira vez: o site começa obrigatoriamente pelos PDFs. Sem alternar
+  // para o editor até existir texto (proposta aplicada ou escrito antes).
+  const firstTime = setupPending && !siteHasDraftText(site);
+  const view = firstTime ? "ia" : resolved.view;
+  const viewSwitch = firstTime ? null : (
+    <HomeViewSwitch base={base} view={view} setupPending={setupPending} />
+  );
   const previewHref = `/preview/${site.id}`;
   const live = Boolean(site.live_publication_id);
   const hasPendingChanges = site.has_pending_changes;
@@ -47,7 +66,11 @@ export default async function PortalSitePage({ params }: PageProps) {
           <span className="site-editor-slug">/{site.slug}</span>
         </>
       }
-      note="Edite textos, ordem e visibilidade com prévia ao vivo. Para colocar no ar, a equipe MindCare publica o site."
+      note={
+        firstTime
+          ? "Seu site começa pelos 3 documentos da mentoria: envie os PDFs e a IA escreve a primeira versão. Depois você revisa e ajusta tudo aqui. Se precisar de ajuda, a equipe MindCare pode enviar os documentos por você."
+          : "Edite os textos com prévia ao vivo ou use a IA para refinar. Para colocar no ar, a equipe MindCare publica o site."
+      }
       status={
         <StatusChip
           live={live}
@@ -62,14 +85,17 @@ export default async function PortalSitePage({ params }: PageProps) {
         />
       }
       actions={
-        <Link
-          href={previewHref}
-          target="_blank"
-          rel="noreferrer"
-          className="portal-btn portal-btn-ghost"
-        >
-          Ver prévia
-        </Link>
+        // Antes da 1ª proposta aplicada, a prévia mostra um site quase vazio.
+        firstTime ? undefined : (
+          <Link
+            href={previewHref}
+            target="_blank"
+            rel="noreferrer"
+            className="portal-btn portal-btn-ghost"
+          >
+            Ver prévia
+          </Link>
+        )
       }
     />
   );
@@ -83,6 +109,23 @@ export default async function PortalSitePage({ params }: PageProps) {
     );
   }
 
+  if (view === "ia") {
+    return (
+      <PortalPage wide>
+        {header}
+        {viewSwitch}
+        <HomeAiView
+          site={site}
+          portal="app"
+          base={base}
+          // No portal, a explicação já está no topo e não há atalho para pular os PDFs.
+          setupPending={false}
+          initialModule={typeof secao === "string" ? secao : undefined}
+        />
+      </PortalPage>
+    );
+  }
+
   return (
     <main className="flex min-h-0 w-full flex-1 flex-col">
       <SiteSectionsEditor
@@ -90,8 +133,13 @@ export default async function PortalSitePage({ params }: PageProps) {
         sections={sections}
         baseDocument={baseDocument}
         fullPreviewHref={previewHref}
-        aiHref={`/app/sites/${site.id}/ai`}
-        header={header}
+        aiHref={homeViewHref(base, "ia")}
+        header={
+          <>
+            {header}
+            {viewSwitch}
+          </>
+        }
       />
     </main>
   );

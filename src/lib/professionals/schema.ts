@@ -249,6 +249,98 @@ export function parseProfessionalForm(formData: FormData) {
   });
 }
 
+/**
+ * Cadastro mínimo para o profissional começar o site. Quem foi liberado só
+ * com o e-mail entra com o nome provisório igual ao e-mail (tem "@").
+ */
+export function isProfileSetupComplete(
+  professional: Pick<
+    Professional,
+    "full_name" | "council" | "registration_number" | "specialty"
+  > | null,
+): boolean {
+  if (!professional) {
+    return false;
+  }
+  return Boolean(
+    professional.full_name?.trim() &&
+      !professional.full_name.includes("@") &&
+      professional.council &&
+      professional.registration_number?.trim() &&
+      professional.specialty?.trim(),
+  );
+}
+
+export const profileSetupSchema = z
+  .object({
+    full_name: z
+      .string()
+      .trim()
+      .min(3, "Informe o seu nome completo.")
+      .max(200, "Nome completo com no máximo 200 caracteres.")
+      .refine((value) => !value.includes("@"), { message: "Informe o seu nome, não o e-mail." }),
+    professional_name: z
+      .string()
+      .transform(emptyToNull)
+      .refine((value) => value === null || value.length <= 200, {
+        message: "Nome no site com no máximo 200 caracteres.",
+      }),
+    council: z.enum(professionalCouncils, { message: "Escolha CRP ou CRM." }),
+    registration_number: z
+      .string()
+      .trim()
+      .min(1, "Informe o número do registro.")
+      .max(40, "Registro com no máximo 40 caracteres."),
+    specialty_registration: z
+      .string()
+      .transform(emptyToNull)
+      .refine((value) => value === null || value.length <= 40, {
+        message: "RQE com no máximo 40 caracteres.",
+      }),
+    specialty: z
+      .string()
+      .trim()
+      .min(2, "Informe a sua área ou especialidade.")
+      .max(200, "Especialidade com no máximo 200 caracteres."),
+    attendance_modes: z
+      .array(z.enum(attendanceModes))
+      .min(1, "Escolha pelo menos uma forma de atendimento."),
+    city: z.string().transform(emptyToNull),
+    state: z
+      .string()
+      .transform((value) => emptyToNull(value)?.toUpperCase() ?? null)
+      .refine((value) => value === null || /^[A-Z]{2}$/.test(value), {
+        message: "Use a sigla do estado, como SP.",
+      }),
+    whatsapp: optionalDigits,
+  })
+  .superRefine((data, ctx) => {
+    if (data.attendance_modes.includes("in_person") && !data.city) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["city"],
+        message: "Informe a cidade do consultório.",
+      });
+    }
+  });
+
+export type ProfileSetupValues = z.infer<typeof profileSetupSchema>;
+
+export function parseProfileSetupForm(formData: FormData) {
+  return profileSetupSchema.safeParse({
+    full_name: String(formData.get("full_name") ?? ""),
+    professional_name: String(formData.get("professional_name") ?? ""),
+    council: String(formData.get("council") ?? ""),
+    registration_number: String(formData.get("registration_number") ?? ""),
+    specialty_registration: String(formData.get("specialty_registration") ?? ""),
+    specialty: String(formData.get("specialty") ?? ""),
+    attendance_modes: formData.getAll("attendance_modes").map(String),
+    city: String(formData.get("city") ?? ""),
+    state: String(formData.get("state") ?? ""),
+    whatsapp: String(formData.get("whatsapp") ?? ""),
+  });
+}
+
 export function professionalStatusLabel(status: ProfessionalStatus) {
   switch (status) {
     case "active":

@@ -10,6 +10,7 @@ export {
 } from "@/lib/ai-content/documents";
 export {
   countRunsToday,
+  hasAppliedGeneration,
   listRecentRuns,
   getRun,
   startGenerationRun,

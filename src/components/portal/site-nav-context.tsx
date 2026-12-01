@@ -20,6 +20,8 @@ export type SiteNavSummary = {
   backHref: string;
   backLabel: string;
   showDomains: boolean;
+  /** Mostrar "Ver prévia do site" (escondido enquanto o rascunho está vazio). */
+  showPreview?: boolean;
 };
 
 type SiteNavContextValue = {
@@ -46,14 +48,15 @@ export function RegisterSiteNav({ site }: { site: SiteNavSummary }) {
   const context = useContext(SiteNavContext);
   const setSite = context?.setSite;
   const { id, name, isLive, basePath, backHref, backLabel, showDomains } = site;
+  const showPreview = site.showPreview ?? true;
 
   useEffect(() => {
     if (!setSite) {
       return;
     }
-    setSite({ id, name, isLive, basePath, backHref, backLabel, showDomains });
+    setSite({ id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview });
     return () => setSite(null);
-  }, [setSite, id, name, isLive, basePath, backHref, backLabel, showDomains]);
+  }, [setSite, id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview]);
 
   return null;
 }

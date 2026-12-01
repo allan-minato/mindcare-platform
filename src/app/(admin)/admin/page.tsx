@@ -275,7 +275,7 @@ export default async function AdminPage() {
                         Editor
                       </Link>
                       <Link
-                        href={`/admin/sites/${site.id}/ai`}
+                        href={`/admin/sites/${site.id}?vista=ia`}
                         className="portal-btn portal-btn-ghost portal-btn-sm"
                         title="Criar ou melhorar com IA"
                       >

@@ -5,6 +5,8 @@ import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 type InviteBody = {
   professional_id?: string;
   email?: string;
+  /** Reenvia o convite de quem ainda não ativou a conta. */
+  resend?: boolean;
 };
 
 const corsHeaders = {
@@ -119,9 +121,55 @@ Deno.serve(async (req) => {
 
   const { data: linkByProfessional } = await adminClient
     .from("professional_users")
-    .select("auth_user_id")
+    .select("auth_user_id, email")
     .eq("professional_id", professionalId)
     .maybeSingle();
+
+  const redirectTo = Deno.env.get("SITE_URL")
+    ? `${Deno.env.get("SITE_URL")}/ativar-conta`
+    : undefined;
+
+  if (body.resend === true) {
+    if (!linkByProfessional) {
+      return json({ error: "Este profissional ainda não foi convidado." }, 400);
+    }
+    const { data: authUser } = await adminClient.auth.admin.getUserById(
+      linkByProfessional.auth_user_id,
+    );
+    const alreadyActive = Boolean(
+      authUser?.user?.user_metadata?.password_set_at ||
+        authUser?.user?.last_sign_in_at,
+    );
+    if (alreadyActive) {
+      return json(
+        {
+          error:
+            "Esta pessoa já ativou a conta. Se esqueceu a senha, ela pode usar \"Esqueci minha senha\" na tela de entrar.",
+        },
+        409,
+      );
+    }
+    const { error: resendError } = await adminClient.auth.admin.inviteUserByEmail(
+      linkByProfessional.email,
+      {
+        data: {
+          full_name: professional.full_name,
+          professional_id: professionalId,
+        },
+        redirectTo,
+      },
+    );
+    if (resendError) {
+      if (/rate limit|too many/i.test(resendError.message)) {
+        return json(
+          { error: "Muitos convites em pouco tempo. Tente de novo em instantes." },
+          429,
+        );
+      }
+      return json({ error: "Não foi possível reenviar o convite." }, 400);
+    }
+    return json({ resent: true, email: linkByProfessional.email });
+  }
 
   if (linkByProfessional) {
     return json(
@@ -149,9 +197,7 @@ Deno.serve(async (req) => {
         full_name: professional.full_name,
         professional_id: professionalId,
       },
-      redirectTo: Deno.env.get("SITE_URL")
-        ? `${Deno.env.get("SITE_URL")}/login`
-        : undefined,
+      redirectTo,
     });
 
   if (inviteError || !invited.user) {

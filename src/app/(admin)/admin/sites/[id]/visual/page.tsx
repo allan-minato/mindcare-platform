@@ -120,7 +120,7 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
           siteId={site.id}
           previewHref={`/preview/${id}`}
           suggestAction={suggestTheme}
-          aiHref={`/admin/sites/${id}/ai`}
+          aiHref={`/admin/sites/${id}?vista=ia`}
         />
       </PortalSection>
     </PortalPage>

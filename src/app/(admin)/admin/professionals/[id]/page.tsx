@@ -14,6 +14,7 @@ import {
   getProfessional,
   getProfessionalPortalAccess,
 } from "@/lib/professionals/queries";
+import { isProfileSetupComplete } from "@/lib/professionals/schema";
 
 export const instant = false;
 
@@ -23,10 +24,12 @@ export const metadata: Metadata = {
 
 type PageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ convite?: string }>;
 };
 
-export default async function ProfessionalDetailPage({ params }: PageProps) {
+export default async function ProfessionalDetailPage({ params, searchParams }: PageProps) {
   const { id } = await params;
+  const { convite } = await searchParams;
   const admin = await requireAdminProfile();
   const canWrite = hasMinRole(admin.role, "admin");
   const professional = await getProfessional(id);
@@ -39,6 +42,8 @@ export default async function ProfessionalDetailPage({ params }: PageProps) {
     ? await getProfessionalPortalAccess(professional.id)
     : null;
 
+  // Liberado só com o e-mail: o nome provisório é o próprio e-mail.
+  const setupPending = !isProfileSetupComplete(professional);
   const action = updateProfessional.bind(null, professional.id);
   const archive = setProfessionalStatus.bind(null, professional.id, "archived");
   const reactivate = setProfessionalStatus.bind(null, professional.id, "active");
@@ -49,7 +54,7 @@ export default async function ProfessionalDetailPage({ params }: PageProps) {
         backHref="/admin/professionals"
         backLabel="Voltar"
         kicker="Cadastro"
-        title={professional.full_name}
+        title={setupPending ? "Aguardando primeiro acesso" : professional.full_name}
         lead={
           canWrite
             ? undefined
@@ -84,11 +89,24 @@ export default async function ProfessionalDetailPage({ params }: PageProps) {
         }
       />
 
+      {convite === "enviado" ? (
+        <p role="status" className="portal-success-banner">
+          Acesso liberado. O convite foi enviado para {professional.email}.
+        </p>
+      ) : null}
+      {convite === "falhou" ? (
+        <p role="alert" className="portal-error">
+          O cadastro foi criado, mas o convite não foi enviado. Tente de novo em
+          &quot;Convidar acesso&quot; abaixo.
+        </p>
+      ) : null}
+
       {canWrite ? (
         <InviteAccessPanel
           professionalId={professional.id}
           defaultEmail={professional.email}
           access={portalAccess}
+          setupPending={setupPending}
         />
       ) : null}
 

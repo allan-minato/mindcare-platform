@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { SiteStartShowcase } from "@/app/(app)/app/site-start-showcase";
+import { isProfileSetupComplete } from "@/lib/professionals/schema";
+import { hasAppliedGeneration } from "@/lib/ai-content";
+import { siteHasDraftText } from "@/app/(admin)/admin/sites/site-home-view";
 import type { ComponentType, CSSProperties } from "react";
 
 import { PortalPage, PortalPageHeader } from "@/components/portal";
@@ -18,7 +24,6 @@ import {
   type IconProps,
 } from "@/components/portal/icons";
 import { AvatarImage } from "@/components/portal/avatar-image";
-import { PortalEmptyState } from "@/components/portal/portal-empty-state";
 import { SiteThumb } from "@/components/site-editor/site-thumb";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getMyProfessional } from "@/lib/professionals/queries";
@@ -93,12 +98,22 @@ function ProgressRing({
   );
 }
 
-export default async function PortalHomePage() {
+type PageProps = {
+  searchParams: Promise<{ cadastro?: string }>;
+};
+
+export default async function PortalHomePage({ searchParams }: PageProps) {
+  const { cadastro } = await searchParams;
   const profile = await requireProfessionalProfile();
   const [professional, sites] = await Promise.all([
     getMyProfessional(),
     listMySites(profile.professionalId),
   ]);
+
+  // Primeiro acesso: antes do site, o cadastro mínimo.
+  if (!isProfileSetupComplete(professional)) {
+    redirect("/app/boas-vindas");
+  }
 
   const firstName = profile.fullName.split(/\s+/)[0] || profile.fullName;
   // Um site por profissional no portal: o que está no ar; entre iguais, o
@@ -110,9 +125,13 @@ export default async function PortalHomePage() {
         Number(Boolean(a.live_publication_id)),
     )[0] ?? null;
 
-  const [site, posts] = primary
-    ? await Promise.all([getSite(primary.id), listSitePosts(primary.id)])
-    : [null, []];
+  const [site, posts, hasContent] = primary
+    ? await Promise.all([
+        getSite(primary.id),
+        listSitePosts(primary.id),
+        hasAppliedGeneration(primary.id),
+      ])
+    : [null, [], false];
 
   // Perfil: dados que alimentam o site público.
   const profileChecks = [
@@ -133,20 +152,14 @@ export default async function PortalHomePage() {
       <PortalPage wide className="pro-home">
         <PortalPageHeader
           title={`Olá, ${firstName}`}
-          lead="Seu site está sendo preparado pela equipe MindCare."
+          lead="Que bom ter você aqui. Vamos montar o seu site juntos."
         />
-        <section className="bento-card">
-          <PortalEmptyState
-            icon={IconGlobe}
-            title="Seu site ainda está sendo criado"
-            description="A equipe MindCare monta o site a partir dos seus documentos. Enquanto isso, complete seu perfil: essas informações já aparecem na página."
-            action={
-              <Link href="/app/profile" className="portal-btn portal-btn-primary">
-                Completar meu perfil
-              </Link>
-            }
-          />
-        </section>
+        <SiteStartShowcase
+          name={professional?.professional_name?.trim() || professional?.full_name || profile.fullName}
+          photoUrl={professional?.photo_url ?? null}
+          firstName={firstName}
+          justCompleted={cadastro === "ok"}
+        />
       </PortalPage>
     );
   }
@@ -303,14 +316,17 @@ export default async function PortalHomePage() {
               <IconLayout size={15} />
               <span>Editar meu site</span>
             </Link>
-            <Link
-              href={`/preview/${site.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="portal-btn portal-btn-ghost"
-            >
-              Ver como está ficando
-            </Link>
+            {/* Antes da 1ª proposta aplicada, a prévia mostra um site quase vazio. */}
+            {hasContent || siteHasDraftText(site) ? (
+              <Link
+                href={`/preview/${site.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="portal-btn portal-btn-ghost"
+              >
+                Ver como está ficando
+              </Link>
+            ) : null}
           </div>
         </section>
 
@@ -422,7 +438,7 @@ export default async function PortalHomePage() {
           </p>
         </Link>
 
-        <Link href={`${siteRoot}/ai`} className="bento-card bento-tile bento-tile-ai">
+        <Link href={`${siteRoot}?vista=ia`} className="bento-card bento-tile bento-tile-ai">
           <TileHead icon={IconSparkles} label="Textos com IA" />
           <p className="bento-tile-lead">
             Sugestões de texto a partir dos seus 3 PDFs. Você revisa antes de

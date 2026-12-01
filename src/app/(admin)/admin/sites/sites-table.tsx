@@ -238,7 +238,7 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
                     </span>
                     <span className="site-card-actions">
                       <Link
-                        href={`/admin/sites/${site.id}/ai`}
+                        href={`/admin/sites/${site.id}?vista=ia`}
                         className="mc-icon-btn"
                         title="Criar ou melhorar com IA"
                         aria-label={`Criar ou melhorar ${site.name} com IA`}
@@ -349,7 +349,7 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
                     <td data-label="Ações">
                       <div className="flex items-center justify-end gap-1.5">
                         <Link
-                          href={`/admin/sites/${site.id}/ai`}
+                          href={`/admin/sites/${site.id}?vista=ia`}
                           className="mc-icon-btn"
                           title="Criar ou melhorar com IA"
                           aria-label={`Criar ou melhorar ${site.name} com IA`}

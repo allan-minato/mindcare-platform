@@ -286,7 +286,7 @@ export function SiteSectionsEditor({
 
                     {aiHref ? (
                       <Link
-                        href={`${aiHref}?secao=${section.module_key}#refinar`}
+                        href={`${aiHref}${aiHref.includes("?") ? "&" : "?"}secao=${section.module_key}#refinar`}
                         className="mc-icon-btn mc-section-ai"
                         title="Melhorar esta seção com IA"
                         aria-label={`Melhorar ${moduleLabel(section.module_key)} com IA`}

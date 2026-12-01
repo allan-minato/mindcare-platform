@@ -203,7 +203,7 @@ export function ThemeShortcuts({
               {aiHref ? (
                 <>
                   {" "}
-                  <Link href={aiHref}>Enviar em Criar com IA</Link>
+                  <Link href={aiHref}>Enviar os documentos</Link>
                 </>
               ) : null}
             </span>

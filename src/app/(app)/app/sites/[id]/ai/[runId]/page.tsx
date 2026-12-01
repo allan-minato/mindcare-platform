@@ -40,7 +40,7 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
     return (
       <AiRunFailed
         errorMessage={run.error?.message}
-        studioHref={`/app/sites/${id}/ai`}
+        studioHref={`/app/sites/${id}?vista=ia`}
       />
     );
   }
@@ -50,7 +50,7 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
       <PortalPage>
         <PortalPageHeader
           compact
-          backHref={`/app/sites/${id}/ai`}
+          backHref={`/app/sites/${id}?vista=ia`}
           backLabel="Voltar"
           title="Gerando…"
           lead="Aguarde a conclusão desta execução e atualize a página."
@@ -68,8 +68,8 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
     <PortalPage wide>
       <PortalPageHeader
         compact
-        backHref={`/app/sites/${id}/ai`}
-        backLabel="Estúdio de IA"
+        backHref={`/app/sites/${id}?vista=ia`}
+        backLabel="IA e documentos"
         title="Revisar sugestões geradas"
         lead="Compare cada módulo sugerido pela IA e escolha exatamente o que deseja aplicar ao rascunho. Nada é publicado automaticamente."
       />

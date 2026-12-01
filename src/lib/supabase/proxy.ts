@@ -98,6 +98,8 @@ function shouldRewriteToPublicSite(path: string, hostHeader: string): boolean {
     path.startsWith("/admin") ||
     path.startsWith("/app") ||
     path.startsWith("/login") ||
+    path.startsWith("/ativar-conta") ||
+    path.startsWith("/auth/") ||
     path.startsWith("/preview") ||
     path.startsWith("/s/") ||
     path === "/s" ||

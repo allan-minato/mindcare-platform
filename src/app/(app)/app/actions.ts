@@ -1,10 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import {
   parseProfessionalForm,
+  parseProfileSetupForm,
   toWritePayload,
 } from "@/lib/professionals/schema";
 import { createClient } from "@/lib/supabase/server";
@@ -44,6 +46,82 @@ export async function updateMyProfessional(
   }
 
   redirect("/app/profile");
+}
+
+/** Primeiro acesso: grava o cadastro mínimo e segue para o Início. */
+export async function completeMyProfile(
+  _state: PortalProfessionalActionState,
+  formData: FormData,
+): Promise<PortalProfessionalActionState> {
+  const profile = await requireProfessionalProfile();
+  const parsed = parseProfileSetupForm(formData);
+  if (!parsed.success) {
+    return {
+      error: "Revise os campos destacados.",
+      fieldErrors: flattenFieldErrors(parsed.error.flatten().fieldErrors),
+    };
+  }
+
+  const supabase = await createClient();
+  const { data: current } = await supabase
+    .from("professionals")
+    .select("office_address, email")
+    .eq("id", profile.professionalId)
+    .maybeSingle();
+
+  const values = parsed.data;
+  // Mantém rua/CEP que a equipe já tenha preenchido.
+  const office = {
+    ...((current?.office_address as Record<string, string> | null) ?? {}),
+  };
+  if (values.city) office.city = values.city;
+  else delete office.city;
+  if (values.state) office.state = values.state;
+  else delete office.state;
+
+  const { error } = await supabase
+    .from("professionals")
+    .update({
+      full_name: values.full_name,
+      professional_name: values.professional_name,
+      council: values.council,
+      registration_number: values.registration_number,
+      specialty_registration:
+        values.council === "crm" ? values.specialty_registration : null,
+      specialty: values.specialty,
+      attendance_modes: values.attendance_modes,
+      office_address: office,
+      whatsapp: values.whatsapp,
+      email: current?.email ?? profile.email,
+    })
+    .eq("id", profile.professionalId);
+
+  if (error) {
+    return { error: "Não foi possível salvar o cadastro. Tente de novo." };
+  }
+
+  revalidatePath("/app", "layout");
+  redirect("/app?cadastro=ok");
+}
+
+export type StartMySiteState = { error?: string };
+
+/** Primeiro acesso: cria o site do profissional (um só) e abre os documentos. */
+export async function startMySite(
+  _state: StartMySiteState,
+  formData: FormData,
+): Promise<StartMySiteState> {
+  void formData;
+  await requireProfessionalProfile();
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("create_my_site");
+
+  if (error || typeof data !== "string") {
+    return { error: "Não foi possível começar o site agora. Tente de novo em instantes." };
+  }
+
+  revalidatePath("/app", "layout");
+  redirect(`/app/sites/${data}?vista=ia`);
 }
 
 function flattenFieldErrors(

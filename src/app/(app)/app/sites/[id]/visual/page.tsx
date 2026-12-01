@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SiteThemeForm } from "@/app/(admin)/admin/sites/site-theme-form";
+import { chooseMyTemplate } from "@/app/(app)/app/sites/[id]/visual/template-actions";
+import { TemplatePicker } from "@/app/(app)/app/sites/[id]/visual/template-picker";
 import {
   suggestSiteTheme,
   updateSiteTheme,
@@ -18,6 +20,14 @@ import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
 import { parseSiteTheme } from "@/lib/sites/theme";
 import { hasThemeSourceDocuments } from "@/lib/sites/theme-suggestion";
+import { SiteThumb } from "@/components/site-editor/site-thumb";
+import { templateKeys, templateLabel } from "@/lib/templates/registry";
+
+const TEMPLATE_DESCRIPTIONS: Record<(typeof templateKeys)[number], string> = {
+  acolhedor: "Elegante e humano, tons neutros e quentes, tipografia editorial.",
+  minimalista: "Limpo e direto, hierarquia objetiva e tipografia moderna.",
+  premium: "Sofisticado e escuro, composição exclusiva e tipografia refinada.",
+};
 
 export const instant = false;
 
@@ -43,6 +53,8 @@ export default async function AppSiteVisualPage({ params }: PageProps) {
   }
 
   const live = Boolean(site.live_publication_id);
+  // Antes da 1ª publicação o próprio profissional escolhe o modelo.
+  const neverPublished = !live && site.published_version == null;
   const hasPendingChanges = site.has_pending_changes;
   const saveTheme = updateSiteTheme.bind(null, site.id, "app");
   const suggestTheme = hasThemeSourceDocuments(aiDocuments)
@@ -53,7 +65,7 @@ export default async function AppSiteVisualPage({ params }: PageProps) {
     <PortalPage wide className="theme-page">
       <PortalPageHeader
         compact
-        title="Cores, fontes e logo"
+        title={neverPublished ? "Modelo, cores e logo" : "Cores, fontes e logo"}
         lead="Escolha e veja o site mudar ao lado. Salvar guarda no rascunho; o site no ar muda quando a equipe MindCare publicar."
         meta={
           <StatusChip
@@ -80,7 +92,27 @@ export default async function AppSiteVisualPage({ params }: PageProps) {
         }
       />
 
+      {neverPublished ? (
+        <TemplatePicker
+          current={site.template_key}
+          action={chooseMyTemplate.bind(null, site.id)}
+          options={templateKeys.map((key) => ({
+            key,
+            name: templateLabel(key),
+            description: TEMPLATE_DESCRIPTIONS[key],
+            thumb: (
+              <SiteThumb
+                templateKey={key}
+                theme={site.theme as Record<string, unknown>}
+                name={site.professional_name}
+              />
+            ),
+          }))}
+        />
+      ) : null}
+
       <SiteThemeForm
+        key={site.template_key}
         action={saveTheme}
         initial={parseSiteTheme(site.theme)}
         templateKey={site.template_key}
@@ -88,7 +120,7 @@ export default async function AppSiteVisualPage({ params }: PageProps) {
         siteId={site.id}
         previewHref={`/preview/${id}`}
         suggestAction={suggestTheme}
-        aiHref={`/app/sites/${id}/ai`}
+        aiHref={`/app/sites/${id}?vista=ia`}
       />
     </PortalPage>
   );
