@@ -121,7 +121,13 @@ export function MinimalistaShell({
       <main>{children}</main>
       <footer className="minimalista-footer">
         <div className="minimalista-wrap minimalista-footer-inner">
-          <p className="minimalista-footer-name">{name}</p>
+          <div className="minimalista-footer-brand">
+            {theme.logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={theme.logoUrl} alt="" aria-hidden="true" className="minimalista-logo-mono" />
+            ) : null}
+            <p className="minimalista-footer-name">{name}</p>
+          </div>
           {council ? <p className="minimalista-muted">{council}</p> : null}
           {footerNav.length > 0 ? (
             <nav className="minimalista-footer-nav" aria-label="Rodapé">
@@ -131,6 +137,13 @@ export function MinimalistaShell({
                 </a>
               ))}
             </nav>
+          ) : null}
+          {theme.logoUrl ? (
+            // Marca de fim, como o ■ no fim de um artigo.
+            <span className="minimalista-endmark" aria-hidden="true">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={theme.logoUrl} alt="" />
+            </span>
           ) : null}
         </div>
       </footer>
@@ -359,5 +372,50 @@ const minimalistaCss = `
   .minimalista-cta { display: inline; }
   .minimalista-mobile-bar { display: none; }
   .site-mobile-nav { display: none; }
+}
+
+/* Logo discreto, em tons de cinza */
+.minimalista-logo-mono {
+  display: block;
+  height: 2rem;
+  width: auto;
+  max-width: 6rem;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.8;
+}
+.minimalista-contact-head {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.minimalista-footer-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.minimalista-footer-brand .minimalista-logo-mono {
+  height: 1.6rem;
+}
+.minimalista-endmark {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 2.25rem;
+}
+.minimalista-endmark::before,
+.minimalista-endmark::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: var(--mn-line);
+}
+.minimalista-endmark img {
+  height: 1.1rem;
+  width: auto;
+  max-width: 3rem;
+  object-fit: contain;
+  filter: grayscale(1);
+  opacity: 0.55;
 }
 `;

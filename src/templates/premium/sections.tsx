@@ -1,3 +1,4 @@
+import { resolveDocumentTheme } from "@/lib/sites/theme";
 import type { ReactNode } from "react";
 
 import {
@@ -319,9 +320,19 @@ function ContactSection({ section, document }: TemplateSectionProps) {
   const content = contactContentSchema.parse(section.content ?? {});
   const whatsapp = whatsappHref(document.professional.whatsapp);
   const email = document.professional.email?.trim();
+  const logoUrl = resolveDocumentTheme(document).logoUrl;
   return (
     <section id={section.key} className="premium-section">
       <div className="premium-wrap">
+        {logoUrl ? (
+          <div className="premium-crest premium-crest-left" aria-hidden="true">
+            <span className="premium-crest-plate">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={logoUrl} alt="" />
+            </span>
+            <span className="premium-crest-line" />
+          </div>
+        ) : null}
         <h2 className="premium-title">
           {content.title.trim() || "Contato"}
         </h2>

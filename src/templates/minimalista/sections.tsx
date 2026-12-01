@@ -1,3 +1,4 @@
+import { resolveDocumentTheme } from "@/lib/sites/theme";
 import type { ReactNode } from "react";
 
 import {
@@ -248,12 +249,19 @@ function ContactSection({ section, document }: TemplateSectionProps) {
   const content = contactContentSchema.parse(section.content ?? {});
   const whatsapp = whatsappHref(document.professional.whatsapp);
   const email = document.professional.email?.trim();
+  const logoUrl = resolveDocumentTheme(document).logoUrl;
   return (
     <section id={section.key} className="minimalista-section">
       <div className="minimalista-wrap">
-        <h2 className="minimalista-title">
-          {content.title.trim() || "Contato"}
-        </h2>
+        <div className="minimalista-contact-head">
+          {logoUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={logoUrl} alt="" aria-hidden="true" className="minimalista-logo-mono" />
+          ) : null}
+          <h2 className="minimalista-title">
+            {content.title.trim() || "Contato"}
+          </h2>
+        </div>
         {content.city ? (
           <p className="minimalista-lead">{content.city}</p>
         ) : null}

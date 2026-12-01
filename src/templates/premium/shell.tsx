@@ -124,6 +124,17 @@ export function PremiumShell({
       </div>
       <main>{children}</main>
       <footer className="premium-footer">
+        {theme.logoUrl ? (
+          // Brasão centralizado, entre filetes dourados.
+          <div className="premium-wrap premium-crest premium-crest-center" aria-hidden="true">
+            <span className="premium-crest-line" />
+            <span className="premium-crest-plate">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={theme.logoUrl} alt="" />
+            </span>
+            <span className="premium-crest-line" />
+          </div>
+        ) : null}
         <div className="premium-wrap premium-footer-inner">
           <p className="premium-footer-name">{name}</p>
           {council ? <p className="premium-muted">{council}</p> : null}
@@ -213,6 +224,14 @@ const premiumCss = `
   align-items: center;
   gap: 0.75rem;
   min-width: 0;
+}
+/* Logo do menu numa placa clara: logos escuros somem no fundo preto. */
+.premium-brand .site-logo {
+  box-sizing: border-box;
+  padding: 0.3rem 0.55rem;
+  border-radius: var(--pr-radius-card, 4px);
+  background: #f3ebe0;
+  box-shadow: 0 0 0 1px rgb(var(--pr-accent-rgb) / 0.55);
 }
 .premium-nav {
   display: none;
@@ -657,5 +676,43 @@ const premiumCss = `
   }
   .premium-grid-2 { grid-template-columns: 1fr 1fr; }
   .premium-grid-3 { grid-template-columns: repeat(3, 1fr); }
+}
+
+/* Logo como brasão: placa clara com filetes dourados */
+.premium-crest {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+.premium-crest-left {
+  margin-bottom: 1.75rem;
+  max-width: 22rem;
+}
+.premium-crest-center {
+  margin-bottom: 2.25rem;
+}
+.premium-crest-line {
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgb(var(--pr-accent-rgb) / 0.6), transparent);
+}
+.premium-crest-left .premium-crest-line {
+  background: linear-gradient(90deg, rgb(var(--pr-accent-rgb) / 0.6), transparent);
+}
+.premium-crest-plate {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  padding: 0.75rem 1rem;
+  border-radius: var(--pr-radius-card, 4px);
+  background: #f3ebe0;
+  box-shadow: 0 0 0 1px rgb(var(--pr-accent-rgb) / 0.7), 0 0 0 5px rgb(var(--pr-accent-rgb) / 0.12);
+}
+.premium-crest-plate img {
+  display: block;
+  height: 2.6rem;
+  width: auto;
+  max-width: 8rem;
+  object-fit: contain;
 }
 `;

@@ -143,6 +143,12 @@ export function AcolhedorShell({
         <div className="acolhedor-wrap">
           <div className="acolhedor-footer-grid">
             <div className="acolhedor-footer-brand">
+              {theme.logoUrl ? (
+                <span className="acolhedor-medallion acolhedor-medallion-sm" aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={theme.logoUrl} alt="" />
+                </span>
+              ) : null}
               <p className="acolhedor-footer-name">{name}</p>
               <p className="acolhedor-footer-blurb">{brandBlurb}</p>
             </div>
@@ -1027,5 +1033,54 @@ const acolhedorCss = `
     gap: 3rem;
     align-items: start;
   }
+}
+
+/* Logo: assinatura do Sobre e medalhão no contato e no rodapé */
+.acolhedor-signoff {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 2rem;
+}
+.acolhedor-signoff-line {
+  width: 2.5rem;
+  height: 1px;
+  background: var(--ac-gold);
+}
+.acolhedor-signoff-logo {
+  height: 2.6rem;
+  width: auto;
+  max-width: 7rem;
+  object-fit: contain;
+}
+.acolhedor-signoff-name {
+  font-family: var(--font-acolhedor-display), Georgia, serif;
+  font-style: italic;
+  font-size: 1.25rem;
+  color: var(--ac-gold-deep);
+}
+.acolhedor-medallion {
+  display: inline-grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin-bottom: 1.4rem;
+  border-radius: 999px;
+  background: var(--ac-paper);
+  box-shadow: 0 0 0 1px rgb(var(--ac-gold-rgb) / 0.6), 0 0 0 6px rgb(var(--ac-gold-rgb) / 0.12);
+}
+.acolhedor-medallion img {
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+}
+.acolhedor-cta .acolhedor-medallion {
+  display: grid;
+  margin: 0 auto 1.4rem;
+}
+.acolhedor-medallion-sm {
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.4rem;
 }
 `;
