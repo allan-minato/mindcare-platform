@@ -1,6 +1,6 @@
-import { resolveDocumentTheme } from "@/lib/sites/theme";
 import type { ReactNode } from "react";
 
+import { resolveDocumentTheme } from "@/lib/sites/theme";
 import {
   aboutContentSchema,
   approachContentSchema,
@@ -14,12 +14,16 @@ import {
   recognitionContentSchema,
   servicesContentSchema,
   specialtiesContentSchema,
-  specialtiesSettingsSchema,
 } from "@/modules/schemas";
 import type { ModuleKey } from "@/modules/registry";
 import {
   attendanceModeLabel,
+  attendanceSummary,
+  formatCouncil,
+  formatPhoneDisplay,
   heroDefaults,
+  homeSections,
+  sectionHasNavContent,
   whatsappHref,
   type TemplateSectionProps,
 } from "@/templates/shared";
@@ -35,10 +39,7 @@ export function renderMinimalistaSection(
   return <Component key={section.key} section={section} document={document} />;
 }
 
-const sectionComponents: Record<
-  ModuleKey,
-  (props: TemplateSectionProps) => ReactNode
-> = {
+const sectionComponents: Record<ModuleKey, (props: TemplateSectionProps) => ReactNode> = {
   hero: HeroSection,
   recognition: RecognitionSection,
   about: AboutSection,
@@ -53,39 +54,100 @@ const sectionComponents: Record<
   faq: FaqSection,
 };
 
+/** Bloco padrão: rótulo numerado à esquerda, conteúdo à direita. */
+function Block({
+  id,
+  label,
+  title,
+  alt = false,
+  children,
+}: {
+  id: string;
+  label: string;
+  title?: string;
+  alt?: boolean;
+  children?: ReactNode;
+}) {
+  return (
+    <section id={id} className={`mn-sec${alt ? " mn-sec-alt" : ""}`}>
+      <div className="mn-wrap mn-sec-grid">
+        <div>
+          <p className="mn-sec-label">{label}</p>
+        </div>
+        <div>
+          {title ? <h2 className="minimalista-title">{title}</h2> : null}
+          {children}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Rows({ items }: { items: Array<{ title: string; body?: string }> }) {
+  return (
+    <ol className="mn-rows">
+      {items.map((item, index) => (
+        <li key={`${item.title}-${index}`}>
+          <span className="mn-row-num">{String(index + 1).padStart(2, "0")}</span>
+          <p className="mn-row-title">{item.title}</p>
+          {item.body ? <p className="mn-row-body">{item.body}</p> : <span />}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 function HeroSection({ section, document }: TemplateSectionProps) {
   const content = heroContentSchema.parse(section.content ?? {});
   const hero = heroDefaults(document, content.headline, content.support);
   const image = content.image_url || hero.photoUrl;
+  const specialty = document.professional.specialty?.trim();
+  const council = formatCouncil(document.professional);
+  const attendance = attendanceSummary(document.professional);
+  const meta = [specialty, council, attendance].filter(Boolean) as string[];
+  const about = homeSections(document).find(
+    (item) => item.module === "about" && sectionHasNavContent(item),
+  );
 
   return (
-    <section id={section.key} className="minimalista-hero">
-      <div className="minimalista-wrap">
-        <p className="minimalista-kicker">Atendimento clínico</p>
-        <h1 className="minimalista-title">{hero.headline}</h1>
-        <p className="minimalista-lead">{hero.support}</p>
-        {content.badges.length > 0 ? (
-          <div className="minimalista-tags">
-            {content.badges.map((badge) => (
-              <span key={badge} className="minimalista-tag">
-                {badge}
-              </span>
-            ))}
+    <section id={section.key} className="mn-hero">
+      <div className="mn-wrap mn-hero-grid" data-has-image={image ? "true" : undefined}>
+        <div>
+          {meta.length > 0 ? (
+            <p className="mn-hero-meta">
+              {meta.map((item) => (
+                <span key={item}>{item}</span>
+              ))}
+            </p>
+          ) : null}
+          <h1 className="mn-hero-title">{hero.headline}</h1>
+          <p className="minimalista-lead">{hero.support}</p>
+          <div className="mn-actions">
+            {hero.whatsapp ? (
+              <a href={hero.whatsapp} className="mn-btn" target="_blank" rel="noreferrer">
+                Agendar consulta
+              </a>
+            ) : null}
+            {about ? (
+              <a href={`#${about.key}`} className="mn-link">
+                Conhecer o trabalho →
+              </a>
+            ) : null}
           </div>
-        ) : null}
-        {hero.whatsapp ? (
-          <a
-            href={hero.whatsapp}
-            className="minimalista-link"
-            target="_blank"
-            rel="noreferrer"
-          >
-            Agendar pelo WhatsApp
-          </a>
-        ) : null}
+          {content.badges.length > 0 ? (
+            <ul className="mn-hero-badges">
+              {content.badges.map((badge) => (
+                <li key={badge}>{badge}</li>
+              ))}
+            </ul>
+          ) : null}
+        </div>
         {image ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={image} alt={hero.name} className="minimalista-hero-media" />
+          <figure className="mn-hero-media">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={image} alt={hero.name} />
+            <figcaption>{hero.name}</figcaption>
+          </figure>
         ) : null}
       </div>
     </section>
@@ -96,23 +158,9 @@ function RecognitionSection({ section }: TemplateSectionProps) {
   const content = recognitionContentSchema.parse(section.content ?? {});
   if (!content.title && content.items.length === 0) return null;
   return (
-    <section id={section.key} className="minimalista-section">
-      <div className="minimalista-wrap">
-        {content.title ? (
-          <h2 className="minimalista-title">{content.title}</h2>
-        ) : null}
-        <ul className="minimalista-list">
-          {content.items.map((item) => (
-            <li key={`${item.title}-${item.detail}`}>
-              <p className="minimalista-item-title">{item.title}</p>
-              {item.detail ? (
-                <p className="minimalista-item-body">{item.detail}</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+    <Block id={section.key} label="Diferenciais" title={content.title}>
+      <Rows items={content.items.map((item) => ({ title: item.title, body: item.detail }))} />
+    </Block>
   );
 }
 
@@ -120,169 +168,158 @@ function AboutSection({ section }: TemplateSectionProps) {
   const content = aboutContentSchema.parse(section.content ?? {});
   if (!content.title && !content.body && !content.image_url) return null;
   return (
-    <section id={section.key} className="minimalista-section">
-      <div className="minimalista-wrap">
-        {content.title ? (
-          <h2 className="minimalista-title">{content.title}</h2>
-        ) : null}
-        {content.body ? (
-          <p className="minimalista-body">{content.body}</p>
-        ) : null}
-        {content.credential ? (
-          <p className="minimalista-muted" style={{ marginTop: "1rem" }}>
-            {content.credential}
-          </p>
-        ) : null}
+    <Block id={section.key} label="Sobre" title={content.title} alt>
+      <div className="mn-about" data-has-image={content.image_url ? "true" : undefined}>
+        <div>
+          {content.body ? <p className="minimalista-body">{content.body}</p> : null}
+          {content.credential ? (
+            <p className="minimalista-muted mn-credential">{content.credential}</p>
+          ) : null}
+        </div>
         {content.image_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={content.image_url}
             alt={content.title?.trim() || "Sobre o profissional"}
-            className="minimalista-hero-media"
+            className="mn-about-media"
           />
         ) : null}
       </div>
-    </section>
+    </Block>
   );
 }
 
 function ApproachSection({ section }: TemplateSectionProps) {
   const content = approachContentSchema.parse(section.content ?? {});
+  if (!content.title && content.pillars.length === 0) return null;
   return (
-    <TitleItems
-      id={section.key}
-      title={content.title}
-      items={content.pillars}
-    />
+    <Block id={section.key} label="Abordagem" title={content.title}>
+      <Rows items={content.pillars} />
+    </Block>
   );
 }
 
 function ServicesSection({ section }: TemplateSectionProps) {
   const content = servicesContentSchema.parse(section.content ?? {});
+  if (!content.title && content.items.length === 0) return null;
   return (
-    <TitleItems id={section.key} title={content.title} items={content.items} />
+    <Block id={section.key} label="Serviços" title={content.title} alt>
+      <ul className="mn-cards">
+        {content.items.map((item) => (
+          <li key={`${item.title}-${item.body}`}>
+            <p className="mn-row-title">{item.title}</p>
+            {item.body ? <p className="mn-row-body">{item.body}</p> : null}
+          </li>
+        ))}
+      </ul>
+    </Block>
   );
 }
 
 function SpecialtiesSection({ section }: TemplateSectionProps) {
   const content = specialtiesContentSchema.parse(section.content ?? {});
-  specialtiesSettingsSchema.parse(section.settings ?? {});
   if (!content.title && content.items.length === 0) return null;
   return (
-    <section id={section.key} className="minimalista-section">
-      <div className="minimalista-wrap">
-        {content.title ? (
-          <h2 className="minimalista-title">{content.title}</h2>
-        ) : null}
-        <div className="minimalista-tags">
-          {content.items.map((item) => (
-            <span key={item} className="minimalista-tag">
-              {item}
-            </span>
-          ))}
-        </div>
+    <Block id={section.key} label="Áreas de atuação" title={content.title}>
+      <div className="minimalista-tags">
+        {content.items.map((item) => (
+          <span key={item} className="minimalista-tag">
+            {item}
+          </span>
+        ))}
       </div>
-    </section>
+    </Block>
   );
 }
 
 function HowItWorksSection({ section }: TemplateSectionProps) {
   const content = howItWorksContentSchema.parse(section.content ?? {});
+  if (!content.title && content.steps.length === 0) return null;
   return (
-    <TitleItems
-      id={section.key}
-      title={content.title}
-      items={content.steps.map((item, index) => ({
-        title: `${index + 1}. ${item.title}`,
-        body: item.body,
-      }))}
-    />
+    <Block id={section.key} label="Como funciona" title={content.title} alt>
+      <ol className="mn-steps">
+        {content.steps.map((step, index) => (
+          <li key={`${step.title}-${index}`}>
+            <span className="mn-step-num">{index + 1}</span>
+            <p className="mn-row-title">{step.title}</p>
+            {step.body ? <p className="mn-row-body">{step.body}</p> : null}
+          </li>
+        ))}
+      </ol>
+    </Block>
   );
 }
 
 function LocationSection({ section }: TemplateSectionProps) {
   const content = locationContentSchema.parse(section.content ?? {});
-  if (!content.title && !content.body && content.modes.length === 0) {
-    return null;
-  }
+  if (!content.title && !content.body && content.modes.length === 0) return null;
   return (
-    <section id={section.key} className="minimalista-section">
-      <div className="minimalista-wrap">
-        {content.title ? (
-          <h2 className="minimalista-title">{content.title}</h2>
-        ) : null}
-        {content.body ? (
-          <p className="minimalista-body">{content.body}</p>
-        ) : null}
-        {content.modes.length > 0 ? (
-          <div className="minimalista-tags">
-            {content.modes.map((mode) => (
-              <span key={mode} className="minimalista-tag">
-                {attendanceModeLabel(mode)}
-              </span>
-            ))}
-          </div>
-        ) : null}
-      </div>
-    </section>
+    <Block id={section.key} label="Atendimento" title={content.title}>
+      {content.body ? <p className="minimalista-body">{content.body}</p> : null}
+      {content.modes.length > 0 ? (
+        <div className="minimalista-tags">
+          {content.modes.map((mode) => (
+            <span key={mode} className="minimalista-tag">
+              {attendanceModeLabel(mode)}
+            </span>
+          ))}
+        </div>
+      ) : null}
+    </Block>
   );
 }
 
+/** Para quem: o texto vira uma frase de destaque grande. */
 function AudienceSection({ section }: TemplateSectionProps) {
   const content = audienceContentSchema.parse(section.content ?? {});
   if (!content.title && !content.body) return null;
   return (
-    <section id={section.key} className="minimalista-section">
-      <div className="minimalista-wrap">
-        {content.title ? (
-          <h2 className="minimalista-title">{content.title}</h2>
-        ) : null}
-        {content.body ? (
-          <p className="minimalista-body">{content.body}</p>
-        ) : null}
-      </div>
-    </section>
+    <Block id={section.key} label={content.title || "Para quem"}>
+      {content.body ? (
+        <p className={`mn-statement${content.body.length > 220 ? " mn-statement-long" : ""}`}>
+          {content.body}
+        </p>
+      ) : null}
+    </Block>
   );
 }
 
+/** Contato: fechamento forte, em fundo escuro. */
 function ContactSection({ section, document }: TemplateSectionProps) {
   const content = contactContentSchema.parse(section.content ?? {});
   const whatsapp = whatsappHref(document.professional.whatsapp);
+  const phone = formatPhoneDisplay(document.professional.whatsapp);
   const email = document.professional.email?.trim();
   const logoUrl = resolveDocumentTheme(document).logoUrl;
   return (
-    <section id={section.key} className="minimalista-section">
-      <div className="minimalista-wrap">
-        <div className="minimalista-contact-head">
-          {logoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={logoUrl} alt="" aria-hidden="true" className="minimalista-logo-mono" />
-          ) : null}
-          <h2 className="minimalista-title">
-            {content.title.trim() || "Contato"}
-          </h2>
+    <section id={section.key} className="mn-contact">
+      <div className="mn-wrap mn-sec-grid">
+        <div>
+          <p className="mn-sec-label">Contato</p>
         </div>
-        {content.city ? (
-          <p className="minimalista-lead">{content.city}</p>
-        ) : null}
-        {content.note ? (
-          <p className="minimalista-body">{content.note}</p>
-        ) : null}
-        {whatsapp ? (
-          <a
-            href={whatsapp}
-            className="minimalista-link"
-            target="_blank"
-            rel="noreferrer"
-          >
-            WhatsApp
-          </a>
-        ) : null}
-        {email ? (
-          <p className="minimalista-muted" style={{ marginTop: "1rem" }}>
-            <a href={`mailto:${email}`}>{email}</a>
-          </p>
-        ) : null}
+        <div>
+          <div className="minimalista-contact-head">
+            {logoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={logoUrl} alt="" aria-hidden="true" className="minimalista-logo-mono" />
+            ) : null}
+          </div>
+          <h2 className="mn-contact-title">{content.title.trim() || "Vamos conversar"}</h2>
+          {content.city ? <p className="minimalista-muted mn-contact-city">{content.city}</p> : null}
+          {content.note ? <p className="minimalista-body">{content.note}</p> : null}
+          <div className="mn-actions">
+            {whatsapp ? (
+              <a href={whatsapp} className="mn-btn" target="_blank" rel="noreferrer">
+                WhatsApp{phone ? ` · ${phone}` : ""}
+              </a>
+            ) : null}
+            {email ? (
+              <a href={`mailto:${email}`} className="mn-link">
+                {email}
+              </a>
+            ) : null}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -292,20 +329,9 @@ function EducationSection({ section }: TemplateSectionProps) {
   const content = educationContentSchema.parse(section.content ?? {});
   if (!content.title && content.items.length === 0) return null;
   return (
-    <section id={section.key} className="minimalista-section">
-      <div className="minimalista-wrap">
-        {content.title ? (
-          <h2 className="minimalista-title">{content.title}</h2>
-        ) : null}
-        <ul className="minimalista-list">
-          {content.items.map((item) => (
-            <li key={item}>
-              <p className="minimalista-item-title">{item}</p>
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
+    <Block id={section.key} label="Formação" title={content.title}>
+      <Rows items={content.items.map((item) => ({ title: item }))} />
+    </Block>
   );
 }
 
@@ -313,49 +339,43 @@ function FaqSection({ section }: TemplateSectionProps) {
   const content = faqContentSchema.parse(section.content ?? {});
   if (!content.title && content.items.length === 0) return null;
   return (
-    <section id={section.key} className="minimalista-section">
-      <div className="minimalista-wrap">
-        {content.title ? (
-          <h2 className="minimalista-title">{content.title}</h2>
-        ) : null}
-        <ul className="minimalista-list">
-          {content.items.map((item) => (
-            <li key={item.question}>
-              <p className="minimalista-item-title">{item.question}</p>
-              <p className="minimalista-item-body">{item.answer}</p>
-            </li>
-          ))}
-        </ul>
+    <Block id={section.key} label="Perguntas frequentes" title={content.title}>
+      <div className="mn-faq">
+        {content.items.map((item) => (
+          <details key={item.question}>
+            <summary>{item.question}</summary>
+            <p>{item.answer}</p>
+          </details>
+        ))}
       </div>
-    </section>
+    </Block>
   );
 }
 
-function TitleItems({
-  id,
-  title,
-  items,
-}: {
-  id: string;
-  title: string;
-  items: Array<{ title: string; body: string }>;
-}) {
-  if (!title && items.length === 0) return null;
-  return (
-    <section id={id} className="minimalista-section">
-      <div className="minimalista-wrap">
-        {title ? <h2 className="minimalista-title">{title}</h2> : null}
-        <ul className="minimalista-list">
-          {items.map((item) => (
-            <li key={`${item.title}-${item.body}`}>
-              <p className="minimalista-item-title">{item.title}</p>
-              {item.body ? (
-                <p className="minimalista-item-body">{item.body}</p>
-              ) : null}
-            </li>
-          ))}
-        </ul>
-      </div>
-    </section>
-  );
+export const minimalistaSectionsCss = `
+.mn-about {
+  display: grid;
+  gap: 2.5rem;
+  align-items: start;
 }
+.mn-about-media {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: var(--mn-radius-card, 0);
+}
+.mn-credential {
+  margin: 1.5rem 0 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--mn-line);
+  font-size: 0.88rem;
+}
+.mn-contact-city {
+  margin: 1.25rem 0 0;
+  font-size: 1.05rem;
+}
+@container site (min-width: 768px) {
+  .mn-about[data-has-image="true"] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr); }
+}
+`;
