@@ -7,6 +7,7 @@ import {
 import {
   conceptWarnings,
   identityWarnings,
+  sectionReviewNotes,
   sensitiveCopyWarnings,
   type ProfileIdentity,
 } from "@/lib/ai-content/identity-check";
@@ -31,6 +32,8 @@ export type ReviewContext = {
   identityWarnings: string[];
   conceptWarnings: string[];
   sensitiveWarnings: string[];
+  /** Avisos agrupados pela seção onde aparecem (chave do módulo ou "seo"). */
+  sectionNotes: Record<string, string[]>;
 };
 
 async function loadReviewContext(
@@ -87,6 +90,7 @@ async function loadReviewContext(
       pkg && professional ? identityWarnings(pkg, professional) : [],
     conceptWarnings: pkg ? conceptWarnings(pkg) : [],
     sensitiveWarnings: pkg ? sensitiveCopyWarnings(pkg) : [],
+    sectionNotes: pkg ? sectionReviewNotes(pkg) : {},
   };
 }
 

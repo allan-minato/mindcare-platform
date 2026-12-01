@@ -69,8 +69,8 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
         compact
         backHref={`/admin/sites/${id}?vista=ia`}
         backLabel="IA e documentos"
-        title="Revisar sugestões geradas"
-        lead="Compare cada módulo sugerido pela IA e escolha exatamente o que deseja aplicar ao rascunho. Nada é publicado automaticamente."
+        title="Revisar a proposta da IA"
+        lead="Leia cada parte, desmarque o que não quiser usar e aplique. Depois você ajusta tudo no editor, e nada vai ao ar sem a publicação da equipe."
       />
       <AiReviewPanel
         siteId={id}
@@ -81,7 +81,8 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
         mapped={preview.mapped}
         review={preview.review}
         appliedAt={lastAppliedAt(run.field_decisions)}
-        editorHref={`/admin/sites/${id}`}
+        editorHref={`/admin/sites/${id}?vista=conteudo`}
+        studioHref={`/admin/sites/${id}?vista=ia`}
       />
     </PortalPage>
   );

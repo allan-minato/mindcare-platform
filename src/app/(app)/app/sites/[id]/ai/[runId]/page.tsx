@@ -7,7 +7,12 @@ import {
   PortalPageHeader,
 } from "@/components/portal";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
-import { getRun, lastAppliedAt, previewMappedDraft } from "@/lib/ai-content";
+import {
+  getRun,
+  hasAppliedGeneration,
+  lastAppliedAt,
+  previewMappedDraft,
+} from "@/lib/ai-content";
 import { getSite } from "@/lib/sites/queries";
 import { AiRunFailed } from "@/components/site-editor/ai-run-failed";
 
@@ -59,7 +64,12 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
     );
   }
 
-  const preview = await previewMappedDraft(id, runId);
+  const [preview, appliedBefore] = await Promise.all([
+    previewMappedDraft(id, runId),
+    hasAppliedGeneration(id),
+  ]);
+  // Primeira proposta (nada aplicado ainda, ou é esta mesma) ganha o título de boas-vindas.
+  const firstVersion = !appliedBefore || Boolean(lastAppliedAt(run.field_decisions));
   if (!preview.ok) {
     notFound();
   }
@@ -70,8 +80,8 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
         compact
         backHref={`/app/sites/${id}?vista=ia`}
         backLabel="IA e documentos"
-        title="Revisar sugestões geradas"
-        lead="Compare cada módulo sugerido pela IA e escolha exatamente o que deseja aplicar ao rascunho. Nada é publicado automaticamente."
+        title={firstVersion ? "Sua primeira versão está pronta" : "Revisar a nova proposta"}
+        lead="Leia cada parte, desmarque o que não quiser usar e aplique. Depois você ajusta tudo no editor, e nada vai ao ar sem a publicação da equipe."
       />
       <AiReviewPanel
         siteId={id}
@@ -82,7 +92,8 @@ export default async function AppSiteAiRunPage({ params }: PageProps) {
         mapped={preview.mapped}
         review={preview.review}
         appliedAt={lastAppliedAt(run.field_decisions)}
-        editorHref={`/app/sites/${id}`}
+        editorHref={`/app/sites/${id}?vista=conteudo`}
+        studioHref={`/app/sites/${id}?vista=ia`}
       />
     </PortalPage>
   );

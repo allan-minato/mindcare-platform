@@ -233,6 +233,81 @@ export function sensitiveCopyWarnings(pkg: CanonicalContentPackage): string[] {
   return warnings.slice(0, 8);
 }
 
+/** Nome da parte (como em collectTexts) → chave da seção na revisão. */
+const PLACE_TO_KEY: Record<string, string> = {
+  Abertura: "hero",
+  Sobre: "about",
+  Abordagem: "approach",
+  Serviços: "services",
+  "Para quem": "audience",
+  Diferenciais: "recognition",
+  "Perguntas frequentes": "faq",
+  SEO: "seo",
+};
+
+/**
+ * Os mesmos avisos de ética, abordagem e conceito, mas agrupados pela seção
+ * onde aparecem: na revisão, cada aviso fica dentro do card que ele afeta.
+ */
+export function sectionReviewNotes(pkg: CanonicalContentPackage): Record<string, string[]> {
+  const notes: Record<string, string[]> = {};
+  const add = (key: string | undefined, text: string) => {
+    if (!key) return;
+    notes[key] = [...(notes[key] ?? []), text];
+  };
+
+  const texts = collectTexts(pkg);
+  const heroBadges = pkg.site_copy.hero.badges.join(" ");
+
+  // Abordagem citada sem formação nos PDFs (regra 27): avisa onde ela aparece.
+  const education = [
+    ...pkg.professional_facts.education,
+    ...pkg.site_copy.education_items,
+    ...(pkg.site_copy.professional_suggestions.education ?? []),
+  ].join(" ");
+  for (const { label, pattern } of APPROACHES) {
+    if (pattern.test(education)) continue;
+    const places = texts
+      .filter((item) => pattern.test(item.place === "Abertura" ? `${item.text} ${heroBadges}` : item.text))
+      .map((item) => item.place);
+    if (places.length === 0 && pattern.test(heroBadges)) places.push("Abertura");
+    for (const place of places) {
+      add(
+        PLACE_TO_KEY[place],
+        `"${label}" aparece aqui, mas não na formação dos seus PDFs. Se você usa como recurso, deixe claro (ex.: "TCC como base, com recursos de ${label}"); se for só estudo ou interesse, tire do texto.`,
+      );
+    }
+  }
+
+  // Trechos que costumam ferir a ética profissional.
+  for (const { place, text } of texts) {
+    for (const { pattern, reason } of SENSITIVE_PATTERNS) {
+      const match = pattern.exec(text);
+      if (match) {
+        add(
+          PLACE_TO_KEY[place],
+          `Cuidado com ${reason}: "${excerpt(text, match.index, match[0].length)}". Ajuste o trecho depois de aplicar ou deixe esta parte de fora.`,
+        );
+      }
+    }
+  }
+
+  // Conceito característico que deveria estar na Abertura e no Sobre.
+  const concept = pkg.positioning.signature_concept?.name?.trim();
+  if (concept) {
+    const tokens = conceptTokens(concept);
+    const { hero, about } = pkg.site_copy;
+    if (!mentions(`${hero.headline ?? ""} ${hero.support ?? ""}`, tokens)) {
+      add("hero", `O seu conceito "${concept}" não aparece aqui. Vale incluí-lo depois de aplicar.`);
+    }
+    if (!mentions(`${about.title ?? ""} ${about.body ?? ""}`, tokens)) {
+      add("about", `O seu conceito "${concept}" não aparece aqui. Vale incluí-lo depois de aplicar.`);
+    }
+  }
+
+  return notes;
+}
+
 /**
  * O mesmo verificador de ética aplicado a um texto livre (ex.: artigo do
  * blog). Devolve o motivo e o trecho, para o profissional revisar.

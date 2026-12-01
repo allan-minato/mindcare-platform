@@ -58,17 +58,20 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
 
   const header = (
     <SiteEditorHeader
-      title={site.name}
+      // Primeira vez: sem nome técnico, modelo ou endereço provisório.
+      title={firstTime ? "Vamos criar o seu site" : site.name}
       meta={
-        <>
-          {templateLabel(site.template_key)}
-          {" · "}
-          <span className="site-editor-slug">/{site.slug}</span>
-        </>
+        firstTime ? undefined : (
+          <>
+            {templateLabel(site.template_key)}
+            {" · "}
+            <span className="site-editor-slug">/{site.slug}</span>
+          </>
+        )
       }
       note={
         firstTime
-          ? "Seu site começa pelos 3 documentos da mentoria: envie os PDFs e a IA escreve a primeira versão. Depois você revisa e ajusta tudo aqui. Se precisar de ajuda, a equipe MindCare pode enviar os documentos por você."
+          ? "Se precisar de ajuda, a equipe MindCare pode enviar os documentos por você."
           : "Edite os textos com prévia ao vivo ou use a IA para refinar. Para colocar no ar, a equipe MindCare publica o site."
       }
       status={
