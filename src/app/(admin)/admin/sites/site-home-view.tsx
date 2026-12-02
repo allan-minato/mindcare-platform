@@ -8,7 +8,7 @@ import type { SiteDetail } from "@/lib/sites/schema";
 
 /**
  * A Página inicial tem duas vistas: o editor de conteúdo e a parte de IA
- * (documentos da mentoria, gerar, revisar, refinar). Enquanto nenhuma
+ * (documentos da mentoria, gerar, revisar e aplicar). Enquanto nenhuma
  * proposta da IA foi aplicada, ela abre pela IA: os PDFs são o ponto de
  * partida esperado. Depois, abre pelo editor.
  */
@@ -95,19 +95,17 @@ export function HomeViewSwitch({
   );
 }
 
-/** Vista de IA: passo a passo com os PDFs, proposta, marca e refinamento. */
+/** Vista de IA: passo a passo com os PDFs, proposta e marca. */
 export function HomeAiView({
   site,
   portal,
   base,
   setupPending,
-  initialModule,
 }: {
   site: SiteDetail;
   portal: "admin" | "app";
   base: string;
   setupPending: boolean;
-  initialModule?: string;
 }) {
   return (
     <>
@@ -124,8 +122,6 @@ export function HomeAiView({
         portal={portal}
         publishedUpToDate={Boolean(site.live_publication_id) && !site.has_pending_changes}
         neverPublished={!site.live_publication_id && site.published_version == null}
-        sections={site.home_page?.sections ?? []}
-        initialModule={initialModule}
       />
     </>
   );

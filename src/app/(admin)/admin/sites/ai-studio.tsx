@@ -2,10 +2,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { AiDocumentsPanel } from "@/app/(admin)/admin/sites/ai-documents-panel";
-import {
-  AiImprovePanel,
-  type ImproveSectionOption,
-} from "@/app/(admin)/admin/sites/ai-improve-panel";
 import { StatusChip } from "@/components/portal";
 import { SegmentedTabs } from "@/components/portal/segmented-tabs";
 import {
@@ -36,7 +32,6 @@ import {
   conceptWarnings,
   sensitiveCopyWarnings,
 } from "@/lib/ai-content/identity-check";
-import type { SiteSection } from "@/lib/sites/schema";
 import { moduleLabel, type ModuleKey } from "@/modules/registry";
 
 type AiStudioProps = {
@@ -46,35 +41,7 @@ type AiStudioProps = {
   publishedUpToDate: boolean;
   /** Site nunca publicado: o próprio profissional ainda escolhe o modelo. */
   neverPublished?: boolean;
-  /** Seções do rascunho, para o refinamento mostrar o texto atual. */
-  sections: SiteSection[];
-  /** Seção já escolhida no refinamento (?secao= vindo do editor). */
-  initialModule?: string;
 };
-
-/** Primeiros textos da seção, para a pessoa reconhecer o que vai refinar. */
-function sectionPreview(content: Record<string, unknown>): string {
-  const parts: string[] = [];
-  for (const key of ["headline", "title", "support", "body", "note"]) {
-    const value = content[key];
-    if (typeof value === "string" && value.trim()) parts.push(value.trim());
-  }
-  for (const key of ["items", "pillars", "steps", "badges"]) {
-    const value = content[key];
-    if (Array.isArray(value)) {
-      for (const item of value.slice(0, 4)) {
-        if (typeof item === "string") parts.push(item);
-        else if (item && typeof item === "object") {
-          const obj = item as Record<string, unknown>;
-          const label = obj.title ?? obj.question;
-          if (typeof label === "string") parts.push(label);
-        }
-      }
-    }
-  }
-  const text = parts.join(" · ");
-  return text.length > 260 ? `${text.slice(0, 259).trimEnd()}…` : text;
-}
 
 /** Uma linha que resume a geração no histórico. */
 function runSummary(run: ContentGenerationRun): string | null {
@@ -265,8 +232,6 @@ export async function AiStudio({
   portal,
   publishedUpToDate,
   neverPublished = false,
-  sections,
-  initialModule,
 }: AiStudioProps) {
   const base = portal === "admin" ? "/admin/sites" : "/app/sites";
   const [documents, runs, usedToday] = await Promise.all([
@@ -282,11 +247,6 @@ export async function AiStudio({
     (run): run is ContentGenerationRun & { canonical_package: CanonicalContentPackage } =>
       run.action === "generate" && Boolean(run.canonical_package),
   );
-  const improveOptions: ImproveSectionOption[] = sections.map((section) => ({
-    moduleKey: section.module_key,
-    label: moduleLabel(section.module_key as ModuleKey),
-    preview: sectionPreview(section.content as Record<string, unknown>),
-  }));
   const latestReviewable = withStatus.find(({ status }) => status.reviewable);
   // A etapa segue a proposta mais recente: se há uma nova esperando revisão,
   // é ela que conta, mesmo que uma anterior já tenha sido aplicada.
@@ -312,14 +272,12 @@ export async function AiStudio({
   const reviewHref = (runId: string) => `${base}/${siteId}/ai/${runId}`;
 
   // Passo a passo: cada aba só abre depois do passo anterior.
-  const anyApplied = withStatus.some(({ status }) => status.applied);
   const tabLocks = {
     marca: latestUnderstanding
       ? undefined
       : ready
         ? "Liberado depois de gerar a proposta"
         : "Primeiro envie os 3 documentos e gere a proposta",
-    refinar: anyApplied ? undefined : "Liberado depois de aplicar a primeira proposta",
     historico: runs.length > 0 ? undefined : "Aparece depois da primeira geração",
   };
   let nextStep: NextStep;
@@ -378,8 +336,8 @@ export async function AiStudio({
     nextStep = {
       eyebrow: "Tudo em dia",
       title: "Seu site está no ar com o conteúdo aplicado",
-      description: "Quer ajustar algo? Refine uma seção ou gere uma nova proposta.",
-      primary: { label: "Refinar uma seção", href: "#refinar" },
+      description: "Quer ajustar algo? Edite os textos com as suas palavras e acompanhe na prévia ao vivo.",
+      primary: { label: "Editar os textos", href: `${base}/${siteId}?vista=conteudo` },
     };
   }
 
@@ -422,7 +380,7 @@ export async function AiStudio({
 
       <SegmentedTabs
         label="Áreas de IA e documentos"
-        initial={initialModule && !tabLocks.refinar ? "refinar" : "gerar"}
+        initial="gerar"
         tabs={[
           {
             key: "gerar",
@@ -453,21 +411,6 @@ export async function AiStudio({
                 Depois da primeira geração, aqui aparece o que a IA entendeu da
                 sua marca: conceito, tom de voz e o que evitar.
               </p>
-            ),
-          },
-          {
-            key: "refinar",
-            label: "Refinar",
-            locked: tabLocks.refinar,
-            content: (
-              <div id="refinar" className="scroll-mt-24">
-                <AiImprovePanel
-                  siteId={siteId}
-                  portal={portal}
-                  sections={improveOptions}
-                  initialModule={initialModule}
-                />
-              </div>
             ),
           },
           {

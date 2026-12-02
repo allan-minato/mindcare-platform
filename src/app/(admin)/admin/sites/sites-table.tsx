@@ -240,8 +240,8 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
                       <Link
                         href={`/admin/sites/${site.id}?vista=ia`}
                         className="mc-icon-btn"
-                        title="Criar ou melhorar com IA"
-                        aria-label={`Criar ou melhorar ${site.name} com IA`}
+                        title="Criar com IA"
+                        aria-label={`Criar ${site.name} com IA`}
                       >
                         <IconSparkles size={14} />
                       </Link>
@@ -351,8 +351,8 @@ export function SitesTable({ sites, canWrite }: SitesTableProps) {
                         <Link
                           href={`/admin/sites/${site.id}?vista=ia`}
                           className="mc-icon-btn"
-                          title="Criar ou melhorar com IA"
-                          aria-label={`Criar ou melhorar ${site.name} com IA`}
+                          title="Criar com IA"
+                          aria-label={`Criar ${site.name} com IA`}
                         >
                           <IconSparkles size={14} />
                         </Link>

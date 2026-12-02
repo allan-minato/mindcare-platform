@@ -277,7 +277,7 @@ export default async function AdminPage() {
                       <Link
                         href={`/admin/sites/${site.id}?vista=ia`}
                         className="portal-btn portal-btn-ghost portal-btn-sm"
-                        title="Criar ou melhorar com IA"
+                        title="Criar com IA"
                       >
                         <IconSparkles size={13} />
                         <span>IA</span>

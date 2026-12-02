@@ -5,7 +5,6 @@ import { notFound } from "next/navigation";
 import {
   HomeAiView,
   HomeViewSwitch,
-  homeViewHref,
   siteHasDraftText,
   resolveHomeView,
 } from "@/app/(admin)/admin/sites/site-home-view";
@@ -42,7 +41,6 @@ type PageProps = {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
     vista?: string | string[];
-    secao?: string | string[];
     aplicado?: string | string[];
   }>;
 };
@@ -50,7 +48,7 @@ type PageProps = {
 export default async function PortalSitePage({ params, searchParams }: PageProps) {
   const profile = await requireProfessionalProfile();
   const { id } = await params;
-  const { vista, secao, aplicado } = await searchParams;
+  const { vista, aplicado } = await searchParams;
   const appliedCount = typeof aplicado === "string" ? Number.parseInt(aplicado, 10) : NaN;
   const [site, baseDocument] = await Promise.all([
     getSite(id),
@@ -90,7 +88,7 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
       note={
         firstTime
           ? "Se precisar de ajuda, a equipe MindCare pode enviar os documentos por você."
-          : "Edite os textos com prévia ao vivo ou use a IA para refinar. Para colocar no ar, a equipe MindCare publica o site."
+          : "Edite os textos com as suas palavras e acompanhe na prévia ao vivo. Para colocar no ar, a equipe MindCare publica o site."
       }
       status={
         <StatusChip
@@ -141,7 +139,6 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
           base={base}
           // No portal, a explicação já está no topo e não há atalho para pular os PDFs.
           setupPending={false}
-          initialModule={typeof secao === "string" ? secao : undefined}
         />
       </PortalPage>
     );
@@ -180,7 +177,6 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
         sections={sections}
         baseDocument={baseDocument}
         fullPreviewHref={previewHref}
-        aiHref={homeViewHref(base, "ia")}
         templateSwitcher={templateSwitcher}
         textOverlap={textOverlap}
         header={

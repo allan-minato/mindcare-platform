@@ -7012,12 +7012,6 @@ a.bento-check-row:hover {
   font-size: 0.78rem;
   color: var(--portal-muted);
 }
-.mc-section-ai {
-  color: var(--portal-sage);
-}
-.mc-section-ai:hover {
-  background: var(--portal-sage-soft);
-}
 
 /* ==========================================================================
    Estilo "iPhone" com a paleta do portal: card de próximo passo, controle

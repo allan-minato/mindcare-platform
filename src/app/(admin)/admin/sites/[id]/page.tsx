@@ -6,7 +6,6 @@ import { SitePublishControls } from "@/app/(admin)/admin/sites/site-publish-cont
 import {
   HomeAiView,
   HomeViewSwitch,
-  homeViewHref,
   resolveHomeView,
 } from "@/app/(admin)/admin/sites/site-home-view";
 import { AppliedBanner } from "@/app/(admin)/admin/sites/applied-banner";
@@ -30,7 +29,6 @@ type PageProps = {
   params: Promise<{ id: string }>;
   searchParams: Promise<{
     vista?: string | string[];
-    secao?: string | string[];
     aplicado?: string | string[];
   }>;
 };
@@ -39,7 +37,7 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
   const admin = await requireAdminProfile();
   const canPublish = hasMinRole(admin.role, "admin");
   const { id } = await params;
-  const { vista, secao, aplicado } = await searchParams;
+  const { vista, aplicado } = await searchParams;
   const appliedCount = typeof aplicado === "string" ? Number.parseInt(aplicado, 10) : NaN;
   const [site, baseDocument] = await Promise.all([
     getSite(id),
@@ -146,7 +144,6 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
           portal="admin"
           base={base}
           setupPending={setupPending}
-          initialModule={typeof secao === "string" ? secao : undefined}
         />
       </PortalPage>
     );
@@ -159,7 +156,6 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
         sections={sections}
         baseDocument={baseDocument}
         fullPreviewHref={previewHref}
-        aiHref={homeViewHref(base, "ia")}
         header={
           <>
             {header}

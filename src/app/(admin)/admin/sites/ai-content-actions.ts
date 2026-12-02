@@ -125,68 +125,6 @@ export async function generateSiteContent(
   );
 }
 
-export async function improveSiteModule(
-  siteId: string,
-  portal: "admin" | "app",
-  _state: AiContentActionState,
-  formData: FormData,
-): Promise<AiContentActionState> {
-  await requireSiteEditor(siteId);
-  const userId = await currentUserId();
-  if (!userId) {
-    return { error: "Sessão expirada. Entre novamente." };
-  }
-
-  const moduleKey = String(formData.get("module_key") ?? "");
-  if (!isModuleKey(moduleKey)) {
-    return { error: "Módulo inválido." };
-  }
-
-  const instruction = String(formData.get("instruction") ?? "").trim();
-  if (!instruction) {
-    return { error: "Descreva como deseja melhorar este conteúdo." };
-  }
-
-  const supabase = await createClient();
-  const { data: page } = await supabase
-    .from("site_pages")
-    .select("id")
-    .eq("site_id", siteId)
-    .eq("path", "/")
-    .maybeSingle();
-
-  let currentContent: unknown = null;
-  if (page) {
-    const { data: section } = await supabase
-      .from("site_sections")
-      .select("content")
-      .eq("page_id", page.id)
-      .eq("module_key", moduleKey)
-      .maybeSingle();
-    currentContent = section?.content ?? null;
-  }
-
-  const result = await startGenerationRun({
-    siteId,
-    userId,
-    action: "improve",
-    scope: { level: "module", module_key: moduleKey },
-    userInstruction: instruction,
-    currentContent,
-  });
-
-  if (!result.ok) {
-    return { error: result.error };
-  }
-
-  revalidateAiPaths(siteId, portal);
-  redirect(
-    portal === "admin"
-      ? `/admin/sites/${siteId}/ai/${result.run.id}`
-      : `/app/sites/${siteId}/ai/${result.run.id}`,
-  );
-}
-
 export async function applySiteGeneration(
   siteId: string,
   portal: "admin" | "app",
