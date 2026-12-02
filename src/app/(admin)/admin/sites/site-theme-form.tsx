@@ -1,8 +1,18 @@
 "use client";
 
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import {
+  useActionState,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+  type ReactNode,
+} from "react";
 
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
+import { PhotoFocusField } from "@/app/(admin)/admin/sites/photo-focus-field";
 import {
   type ThemeActionState,
   type ThemeSuggestionResult,
@@ -13,7 +23,8 @@ import {
 } from "@/app/(admin)/admin/sites/theme-shortcuts";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
 import type { SiteDocument } from "@/lib/sites/document";
-import { extractLogoColors } from "@/lib/sites/logo-colors";
+import { IconSparkles } from "@/components/portal/icons";
+import { extractLogoColors, extractPhotoColors } from "@/lib/sites/logo-colors";
 import {
   BACKGROUND_TONES,
   CUSTOM_PALETTE,
@@ -31,6 +42,8 @@ import {
   type ShapeKey,
   type SiteTheme,
 } from "@/lib/sites/theme";
+import { directionAccent, documentWithDirection } from "@/lib/templates/direction-document";
+import type { SiteDirection } from "@/lib/templates/directions";
 import type { TemplateKey } from "@/lib/templates/registry";
 import { FONT_PAIR_FAMILIES } from "@/templates/fonts";
 import { useActionToast } from "@/components/portal/toast";
@@ -50,7 +63,34 @@ type SiteThemeFormProps = {
   suggestAction?: () => Promise<ThemeSuggestionResult>;
   /** Onde enviar os documentos da IA (mostrado quando não há dossiê). */
   aiHref?: string;
+  /** Direções prontas (modelo/cores/fontes/formatos) no topo da tela. */
+  directions?: SiteDirection[];
+  applyDirection?: (directionJson: string) => Promise<{ error?: string }>;
+  /** Escolha do modelo, logo abaixo das direções (antes da 1ª publicação). */
+  modelSlot?: ReactNode;
+  /** Fotos da abertura e do Sobre, editadas aqui junto com o resto. */
+  photos?: SitePhotosConfig;
 };
+
+type PhotoState = { imageUrl: string; focus: { x: number; y: number } | null };
+
+export type SitePhotosConfig = {
+  /** null quando a seção não existe no site. */
+  hero: PhotoState | null;
+  about: PhotoState | null;
+  /** Foto do perfil: a abertura usa quando não tem foto própria. */
+  profilePhotoUrl: string;
+  profileHref: string;
+};
+
+function samePhoto(a: PhotoState | null, b: PhotoState | null): boolean {
+  if (!a || !b) return a === b;
+  return (
+    a.imageUrl.trim() === b.imageUrl.trim() &&
+    (a.focus?.x ?? null) === (b.focus?.x ?? null) &&
+    (a.focus?.y ?? null) === (b.focus?.y ?? null)
+  );
+}
 
 const initialState: ThemeActionState = {};
 
@@ -65,6 +105,10 @@ export function SiteThemeForm({
   previewHref,
   suggestAction,
   aiHref,
+  directions = [],
+  applyDirection,
+  modelSlot,
+  photos,
 }: SiteThemeFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
   useActionToast(pending, state, "Identidade visual salva no rascunho");
@@ -93,6 +137,32 @@ export function SiteThemeForm({
   );
   const [shape, setShape] = useState<ShapeKey>(saved.shape);
   const [background, setBackground] = useState(saved.background);
+  const [heroPhoto, setHeroPhoto] = useState<PhotoState | null>(photos?.hero ?? null);
+  const [aboutPhoto, setAboutPhoto] = useState<PhotoState | null>(photos?.about ?? null);
+  const photosDirty =
+    Boolean(photos) &&
+    (!samePhoto(heroPhoto, photos?.hero ?? null) || !samePhoto(aboutPhoto, photos?.about ?? null));
+
+  // Direção em prévia (não salva): a prévia ao lado mostra o site com ela.
+  const router = useRouter();
+  const [previewDirection, setPreviewDirection] = useState<SiteDirection | null>(null);
+  const [applyingDirection, startApplyDirection] = useTransition();
+  const [directionError, setDirectionError] = useState<string | null>(null);
+
+  function confirmDirection() {
+    if (!previewDirection || !applyDirection) return;
+    const chosen = previewDirection;
+    setDirectionError(null);
+    startApplyDirection(async () => {
+      const result = await applyDirection(JSON.stringify(chosen));
+      if (result.error) {
+        setDirectionError(result.error);
+        return;
+      }
+      setPreviewDirection(null);
+      router.refresh();
+    });
+  }
 
   const isDirty =
     palette !== saved.palette ||
@@ -102,7 +172,8 @@ export function SiteThemeForm({
     logoUrl.trim() !== saved.logoUrl.trim() ||
     (logoUrl.trim() !== "" && logoDisplay !== saved.logoDisplay) ||
     shape !== saved.shape ||
-    background !== saved.background;
+    background !== saved.background ||
+    photosDirty;
 
   function discardChanges() {
     setPalette(saved.palette);
@@ -112,6 +183,8 @@ export function SiteThemeForm({
     setLogoDisplay(saved.logoDisplay);
     setShape(saved.shape);
     setBackground(saved.background);
+    setHeroPhoto(photos?.hero ?? null);
+    setAboutPhoto(photos?.about ?? null);
   }
 
   function applyChoice(choice: ThemeChoice) {
@@ -154,6 +227,38 @@ export function SiteThemeForm({
   const suggestedColors =
     trimmedLogo && logoColors.url === trimmedLogo ? logoColors.colors : [];
 
+  // Cores tiradas das fotos (abertura ou perfil, e Sobre).
+  const photoSource = [
+    heroPhoto?.imageUrl.trim() || photos?.profilePhotoUrl || "",
+    aboutPhoto?.imageUrl.trim() || "",
+  ]
+    .filter(Boolean)
+    .join("|");
+  const [photoColors, setPhotoColors] = useState<{ key: string; colors: string[] }>({ key: "", colors: [] });
+  useEffect(() => {
+    if (!photoSource) return;
+    let cancelled = false;
+    Promise.all(photoSource.split("|").map((url) => extractPhotoColors(url))).then((lists) => {
+      if (cancelled) return;
+      // Juntas, as fotos podem repetir quase o mesmo tom: fica só um de cada.
+      const rgb = (hex: string) => [1, 3, 5].map((index) => Number.parseInt(hex.slice(index, index + 2), 16));
+      const unique: string[] = [];
+      for (const hex of lists.flat()) {
+        const [r, g, b] = rgb(hex);
+        const close = unique.some((item) => {
+          const [ir, ig, ib] = rgb(item);
+          return Math.hypot(r - ir, g - ig, b - ib) < 48;
+        });
+        if (!close) unique.push(hex);
+      }
+      setPhotoColors({ key: photoSource, colors: unique.slice(0, 4) });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [photoSource]);
+  const photoSuggested = photoSource && photoColors.key === photoSource ? photoColors.colors : [];
+
   function applyLogoColor(hex: string) {
     setPalette(CUSTOM_PALETTE);
     setCustomAccent(hex);
@@ -183,19 +288,129 @@ export function SiteThemeForm({
   );
   const resolved = resolveSiteTheme(templateKey, draftTheme);
 
-  const previewDocument: SiteDocument = useMemo(
-    () => ({
-      ...baseDocument,
-      site: { ...baseDocument.site, theme: draftTheme },
-    }),
-    [baseDocument, draftTheme],
-  );
+  const previewDocument: SiteDocument = useMemo(() => {
+    const withPhotos: SiteDocument = photos
+      ? {
+          ...baseDocument,
+          pages: baseDocument.pages.map((page) => ({
+            ...page,
+            sections: page.sections.map((section) => {
+              const photo = section.module === "hero" ? heroPhoto : section.module === "about" ? aboutPhoto : null;
+              if (!photo) return section;
+              const settings = { ...(section.settings ?? {}) };
+              if (photo.focus) settings.focus = photo.focus;
+              else delete settings.focus;
+              return { ...section, content: { ...section.content, image_url: photo.imageUrl.trim() }, settings };
+            }),
+          })),
+        }
+      : baseDocument;
+    if (previewDirection) return documentWithDirection(withPhotos, previewDirection);
+    return { ...withPhotos, site: { ...withPhotos.site, theme: draftTheme } };
+  }, [baseDocument, draftTheme, photos, heroPhoto, aboutPhoto, previewDirection]);
+
+  // Passos numerados: "Suas fotos" só aparece no portal do profissional.
+  const steps = photos
+    ? { logo: 1, photos: 2, color: 3, fonts: 4, shape: 5 }
+    : { logo: 1, photos: 0, color: 2, fonts: 3, shape: 4 };
 
   const isDarkTemplate = templateKey === "premium";
 
   return (
     <div className="theme-workspace">
-      <form ref={formRef} action={formAction} className="theme-form">
+      <div className="theme-form">
+      {directions.length > 0 && applyDirection ? (
+        <section className="theme-directions" aria-labelledby="theme-directions-title">
+          <div className="direction-head">
+            <p id="theme-directions-title" className="direction-title">
+              <IconSparkles size={14} />
+              Direções prontas para você
+            </p>
+            <p className="portal-hint">
+              Combinações completas pensadas para o seu perfil e pouco usadas pelos outros sites da
+              plataforma. Toque para ver no seu site ao lado.
+            </p>
+          </div>
+          <div className="theme-direction-list" role="radiogroup" aria-label="Direções prontas">
+            {directions.map((direction) => {
+              const isSelected = previewDirection?.id === direction.id;
+              return (
+                <button
+                  key={direction.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  className="model-option direction-option"
+                  data-selected={isSelected ? "true" : undefined}
+                  onClick={() => setPreviewDirection(isSelected ? null : direction)}
+                >
+                  <span
+                    className="direction-swatch"
+                    aria-hidden="true"
+                    style={{ background: directionAccent(direction) }}
+                  />
+                  <span className="model-option-text">
+                    <span className="model-option-name">{direction.title}</span>
+                    <span className="direction-traits">
+                      {direction.traits.slice(0, 3).map((trait) => (
+                        <span key={trait}>{trait}</span>
+                      ))}
+                    </span>
+                    <span
+                      className="direction-rarity"
+                      data-unique={direction.sameLook === 0 ? "true" : undefined}
+                    >
+                      {direction.sameLook === 0
+                        ? "Combinação única entre os sites da plataforma"
+                        : direction.sameLook === 1
+                          ? "Só 1 outro site usa esta cor neste modelo"
+                          : `${direction.sameLook} outros sites usam esta cor neste modelo`}
+                    </span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          {previewDirection ? (
+            <div className="theme-direction-bar" role="status">
+              <span>
+                Vendo <strong>{previewDirection.title}</strong> na prévia.
+                {isDirty ? " Aplicar descarta as alterações não salvas abaixo." : ""}
+              </span>
+              <div className="theme-direction-actions">
+                <button type="button" className="theme-direction-back" onClick={() => setPreviewDirection(null)}>
+                  Voltar ao meu visual
+                </button>
+                <button
+                  type="button"
+                  className="portal-btn portal-btn-primary portal-btn-sm"
+                  disabled={applyingDirection}
+                  onClick={confirmDirection}
+                >
+                  {applyingDirection ? "Aplicando…" : "Aplicar esta direção"}
+                </button>
+              </div>
+              {directionError ? (
+                <p role="alert" className="portal-error">
+                  {directionError}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {modelSlot}
+
+      <form
+        ref={formRef}
+        action={formAction}
+        className="theme-form-fields"
+        onClickCapture={() => {
+          // Mexeu no formulário: volta a mostrar o próprio visual na prévia.
+          if (previewDirection) setPreviewDirection(null);
+        }}
+      >
         {state.error ? (
           <p role="alert" className="portal-error">
             {state.error}
@@ -213,6 +428,16 @@ export function SiteThemeForm({
         <input type="hidden" name="logo_display" value={logoDisplay} />
         <input type="hidden" name="shape" value={shape} />
         <input type="hidden" name="background" value={background} />
+        {photos ? (
+          <input
+            type="hidden"
+            name="photos"
+            value={JSON.stringify({
+              ...(heroPhoto ? { hero: heroPhoto } : {}),
+              ...(aboutPhoto ? { about: aboutPhoto } : {}),
+            })}
+          />
+        ) : null}
 
         <ThemeShortcuts
           templateKey={templateKey}
@@ -230,7 +455,7 @@ export function SiteThemeForm({
 
         <fieldset className="seo-fieldset">
           <legend className="seo-legend">
-            <span className="seo-legend-step">1</span>
+            <span className="seo-legend-step">{steps.logo}</span>
             Logo
           </legend>
           <p className="seo-legend-desc">
@@ -292,9 +517,78 @@ export function SiteThemeForm({
           ) : null}
         </fieldset>
 
+        {photos ? (
+          <fieldset className="seo-fieldset">
+            <legend className="seo-legend">
+              <span className="seo-legend-step">{steps.photos}</span>
+              Suas fotos
+            </legend>
+            <p className="seo-legend-desc">
+              As fotos são o que mais deixa o site com a sua cara. Escolha a da abertura e a do Sobre
+              e marque o rosto: todos os formatos recortam em volta desse ponto.
+            </p>
+            <div className="theme-photos">
+              {heroPhoto ? (
+                <div className="theme-photo">
+                  <ImageUploadField
+                    label="Foto da abertura"
+                    value={heroPhoto.imageUrl}
+                    target={{ kind: "site", siteId }}
+                    onChange={(imageUrl) => setHeroPhoto({ ...heroPhoto, imageUrl })}
+                  />
+                  {!heroPhoto.imageUrl.trim() ? (
+                    <p className="portal-hint">
+                      Sem foto própria, a abertura usa a foto do seu perfil.{" "}
+                      <a href={photos.profileHref}>Trocar a foto do perfil</a>
+                    </p>
+                  ) : null}
+                  {heroPhoto.imageUrl.trim() || photos.profilePhotoUrl ? (
+                    <PhotoFocusField
+                      imageUrl={heroPhoto.imageUrl.trim() || photos.profilePhotoUrl}
+                      settings={heroPhoto.focus ? { focus: heroPhoto.focus } : {}}
+                      onSettingsChange={(next) =>
+                        setHeroPhoto({
+                          ...heroPhoto,
+                          focus: (next.focus as PhotoState["focus"] | undefined) ?? null,
+                        })
+                      }
+                    />
+                  ) : null}
+                </div>
+              ) : null}
+              {aboutPhoto ? (
+                <div className="theme-photo">
+                  <ImageUploadField
+                    label="Foto da seção Sobre"
+                    value={aboutPhoto.imageUrl}
+                    target={{ kind: "site", siteId }}
+                    onChange={(imageUrl) => setAboutPhoto({ ...aboutPhoto, imageUrl })}
+                  />
+                  {aboutPhoto.imageUrl.trim() ? (
+                    <PhotoFocusField
+                      imageUrl={aboutPhoto.imageUrl.trim()}
+                      settings={aboutPhoto.focus ? { focus: aboutPhoto.focus } : {}}
+                      onSettingsChange={(next) =>
+                        setAboutPhoto({
+                          ...aboutPhoto,
+                          focus: (next.focus as PhotoState["focus"] | undefined) ?? null,
+                        })
+                      }
+                    />
+                  ) : (
+                    <p className="portal-hint">
+                      Uma segunda foto, diferente da abertura, deixa o Sobre mais pessoal.
+                    </p>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          </fieldset>
+        ) : null}
+
         <fieldset className="seo-fieldset">
           <legend className="seo-legend">
-            <span className="seo-legend-step">2</span>
+            <span className="seo-legend-step">{steps.color}</span>
             Cor da marca
           </legend>
           <p className="seo-legend-desc">
@@ -325,6 +619,31 @@ export function SiteThemeForm({
                         style={{ background: hex }}
                         aria-hidden="true"
                       />
+                      {hex}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : null}
+
+          {photoSuggested.length > 0 ? (
+            <div className="theme-logo-colors">
+              <span className="theme-logo-colors-label">Das suas fotos</span>
+              <div className="theme-logo-colors-list">
+                {photoSuggested.map((hex) => {
+                  const isActive =
+                    palette === CUSTOM_PALETTE && customAccent.toLowerCase() === hex.toLowerCase();
+                  return (
+                    <button
+                      key={hex}
+                      type="button"
+                      className={`theme-logo-color${isActive ? " is-active" : ""}`}
+                      onClick={() => applyLogoColor(hex)}
+                      aria-pressed={isActive}
+                      title={`Usar ${hex}`}
+                    >
+                      <span className="theme-logo-color-dot" style={{ background: hex }} aria-hidden="true" />
                       {hex}
                     </button>
                   );
@@ -421,7 +740,7 @@ export function SiteThemeForm({
 
         <fieldset className="seo-fieldset">
           <legend className="seo-legend">
-            <span className="seo-legend-step">3</span>
+            <span className="seo-legend-step">{steps.fonts}</span>
             Tipografia
           </legend>
           <p className="seo-legend-desc">
@@ -471,7 +790,7 @@ export function SiteThemeForm({
 
         <fieldset className="seo-fieldset">
           <legend className="seo-legend">
-            <span className="seo-legend-step">4</span>
+            <span className="seo-legend-step">{steps.shape}</span>
             Formato e fundo
           </legend>
           <p className="seo-legend-desc">
@@ -592,11 +911,13 @@ export function SiteThemeForm({
           </div>
         </div>
       </form>
+      </div>
 
       <div className="theme-preview">
         <LiveSitePreview
           document={previewDocument}
           fullPreviewHref={previewHref}
+          badge={previewDirection ? `Prévia · ${previewDirection.title}` : undefined}
         />
       </div>
     </div>

@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 
 import { requireProfessionalProfile } from "@/lib/auth/professional";
+import { requireSiteEditor } from "@/lib/auth/site-access";
+import { applyDirectionToSite } from "@/lib/sites/apply-direction";
 import { isTemplateKey } from "@/lib/templates/registry";
 import { createClient } from "@/lib/supabase/server";
 
@@ -35,4 +37,23 @@ export async function chooseMyTemplate(
 
   revalidatePath(`/app/sites/${siteId}`, "layout");
   return { saved: templateKey };
+}
+
+/** Aplica uma direção pronta na Identidade visual (sem sair da página). */
+export async function applyVisualDirection(
+  siteId: string,
+  directionJson: string,
+): Promise<{ error?: string }> {
+  await requireSiteEditor(siteId);
+  let raw: Record<string, unknown>;
+  try {
+    raw = JSON.parse(directionJson) as Record<string, unknown>;
+  } catch {
+    return { error: "Escolha uma das direções." };
+  }
+  const result = await applyDirectionToSite(siteId, raw);
+  if (result.error) return result;
+  revalidatePath(`/app/sites/${siteId}`, "layout");
+  revalidatePath(`/preview/${siteId}`);
+  return {};
 }

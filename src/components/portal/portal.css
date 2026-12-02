@@ -4124,10 +4124,68 @@ a.portal-btn-danger:hover {
   display: grid;
   gap: 1.25rem;
   align-content: start;
+  min-width: 0;
 }
+/* O <form> só agrupa os campos; o espaçamento vem do .theme-form. */
+.theme-form-fields { display: contents; }
 .theme-preview {
   min-width: 0;
 }
+
+/* Direções prontas no topo da Identidade visual */
+.theme-directions {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.1rem;
+  border-radius: 20px;
+  border: 1px solid rgba(31, 87, 66, 0.16);
+  background: linear-gradient(160deg, rgba(31, 87, 66, 0.07), rgba(241, 217, 168, 0.14));
+}
+.theme-direction-list { display: grid; gap: 0.55rem; }
+.theme-direction-list .model-option { padding: 0.8rem 0.9rem; }
+.theme-direction-bar {
+  display: grid;
+  gap: 0.6rem;
+  padding: 0.75rem 0.85rem;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--mc-card-shadow);
+  font-size: 0.84rem;
+  color: var(--portal-ink-soft);
+  animation: mc-rise 0.35s var(--portal-ease) both;
+}
+.theme-direction-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: center; gap: 0.75rem; }
+.theme-direction-back {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--portal-ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.theme-direction-back:hover { color: var(--portal-sage); }
+/* Modelo do site dentro da coluna da Identidade visual: grade compacta. */
+.theme-form .template-picker-section { margin: 0; }
+.theme-form .template-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; }
+.theme-form .template-option { padding: 0.55rem; gap: 0.35rem; }
+.theme-form .template-option .site-thumb { max-height: 7.5rem; overflow: hidden; }
+.theme-form .template-option-desc { display: none; }
+
+/* Suas fotos */
+.theme-photos { display: grid; gap: 1.1rem; }
+.theme-photo {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.9rem;
+  border-radius: 16px;
+  border: 1px solid var(--portal-line);
+  background: #fff;
+}
+.theme-photo .portal-hint a { color: var(--portal-sage); font-weight: 600; }
 @media (min-width: 1180px) {
   .theme-workspace {
     grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);

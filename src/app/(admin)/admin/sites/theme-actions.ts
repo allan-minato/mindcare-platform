@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import { listActiveAiDocuments } from "@/lib/ai-content/documents";
 import { requireSiteEditor } from "@/lib/auth/site-access";
+import { parseSitePhotos, saveSitePhotos } from "@/lib/sites/site-photos";
 import { mergeSiteTheme, parseSiteThemeForm } from "@/lib/sites/theme";
 import {
   suggestThemeFromDocuments,
@@ -59,6 +60,15 @@ export async function updateSiteTheme(
     return {
       error: "Não foi possível salvar a identidade visual. Tente novamente.",
     };
+  }
+
+  // Fotos da abertura e do Sobre (quando a tela mostra o bloco "Suas fotos").
+  const photosRaw = formData.get("photos");
+  if (typeof photosRaw === "string" && photosRaw.trim()) {
+    const photos = parseSitePhotos(photosRaw);
+    if ("error" in photos) return { error: String(photos.error) };
+    const saved = await saveSitePhotos(siteId, photos);
+    if (saved.error) return { error: saved.error };
   }
 
   const base = portal === "admin" ? "/admin/sites" : "/app/sites";

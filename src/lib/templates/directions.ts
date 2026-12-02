@@ -113,12 +113,21 @@ function seeded(seed: string): number {
   return (hash >>> 0) / 4294967295;
 }
 
-/** O menos usado; empate decidido pelo sorteio fixo. */
-function leastUsed<T extends string>(options: readonly T[], count: (option: T) => number, seed: string): T {
-  return [...options].sort((a, b) => {
+/**
+ * O menos usado; empate decidido pelo sorteio fixo. `rank` 1, 2… devolve o
+ * segundo, o terceiro… menos usado (para variações do mesmo modelo).
+ */
+function leastUsed<T extends string>(
+  options: readonly T[],
+  count: (option: T) => number,
+  seed: string,
+  rank = 0,
+): T {
+  const sorted = [...options].sort((a, b) => {
     const diff = count(a) - count(b);
     return diff !== 0 ? diff : seeded(`${seed}:${a}`) - seeded(`${seed}:${b}`);
-  })[0];
+  });
+  return sorted[rank % sorted.length];
 }
 
 function text(value: unknown): string | null {
@@ -170,6 +179,11 @@ export type DirectionInput = {
   /** A seção Sobre tem foto. */
   aboutHasPhoto: boolean;
   count?: number;
+  /**
+   * Depois da 1ª publicação o modelo não muda: as direções viram variações
+   * do modelo atual (cor, fontes, cantos, fundo e formatos).
+   */
+  fixedTemplate?: TemplateKey;
 };
 
 /**
@@ -191,37 +205,46 @@ export function buildDirections(input: DirectionInput): SiteDirection[] {
     })
     .sort((a, b) => b.value - a.value || a.tie - b.tie);
 
-  const templates = adjusted.slice(0, input.count ?? 3).map((item) => item.key);
+  const count = input.count ?? 3;
+  const templates = input.fixedTemplate
+    ? Array.from({ length: count }, () => input.fixedTemplate as TemplateKey)
+    : adjusted.slice(0, count).map((item) => item.key);
 
   return templates.map((template, index) => {
     const seed = `${input.siteId}:${template}`;
+    // Variações do mesmo modelo: a 2ª pega a 2ª opção menos usada, e assim por diante.
+    const rank = input.fixedTemplate ? index : 0;
     const sameTemplate = usage.filter((row) => row.template === template);
 
     const palette = leastUsed(
       THEME_PALETTES[template].map((item) => item.key),
       (key) => sameTemplate.filter((row) => row.palette === key).length,
       `${seed}:palette`,
+      rank,
     );
     const fontPair = leastUsed(
       FONT_FITS[template],
       (key) => sameTemplate.filter((row) => row.fontPair === key).length,
       `${seed}:font`,
+      rank,
     );
     const shape = leastUsed(
       ["reto", "suave", "arredondado"] as const,
       (key) => sameTemplate.filter((row) => row.shape === key).length,
       `${seed}:shape`,
+      rank,
     );
     const background = leastUsed(
       BACKGROUND_TONES[template].map((tone) => tone.key),
       (key) => sameTemplate.filter((row) => row.background === key).length,
       `${seed}:background`,
+      rank,
     );
 
     const layoutCount = (module: ModuleKey, value: string) =>
       sameTemplate.filter((row) => row.layouts[module] === value).length;
     const pick = (module: ModuleKey, options: string[]) =>
-      leastUsed(options, (value) => layoutCount(module, value), `${seed}:${module}`);
+      leastUsed(options, (value) => layoutCount(module, value), `${seed}:${module}`, rank);
     const optionsOf = (module: ModuleKey) => (SECTION_LAYOUT_OPTIONS[module] ?? []).map((option) => option.value);
 
     const layouts: DirectionLayouts = {
@@ -247,7 +270,7 @@ export function buildDirections(input: DirectionInput): SiteDirection[] {
     ].filter((item): item is string => Boolean(item));
 
     return {
-      id: `${template}-${palette}`,
+      id: `${template}-${palette}-${index}`,
       template,
       palette,
       fontPair,

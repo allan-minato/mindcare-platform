@@ -6,8 +6,12 @@ import type { ChooseModelState } from "@/app/(app)/app/sites/[id]/modelo/actions
 import { IconArrowRight, IconSparkles } from "@/components/portal/icons";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
 import type { SiteDocument } from "@/lib/sites/document";
-import { THEME_PALETTES } from "@/lib/sites/theme";
-import { DESIGN_DEFAULT, type SiteDirection } from "@/lib/templates/directions";
+import {
+  brandOnlyTheme,
+  directionAccent,
+  documentWithDirection,
+} from "@/lib/templates/direction-document";
+import type { SiteDirection } from "@/lib/templates/directions";
 import { templateArticle, type TemplateKey } from "@/lib/templates/registry";
 
 type Option = { key: TemplateKey; name: string; description: string };
@@ -16,44 +20,6 @@ type Action = (state: ChooseModelState, formData: FormData) => Promise<ChooseMod
 
 const initialState: ChooseModelState = {};
 
-/** Em outro modelo, fica só o que é da marca (logo); cores e fontes são do modelo. */
-function brandOnlyTheme(document: SiteDocument): Record<string, unknown> {
-  const theme = (document.site.theme ?? {}) as Record<string, unknown>;
-  return { logo_url: theme.logo_url ?? null, logo_display: theme.logo_display ?? null };
-}
-
-/** O site inteiro como ficaria com a direção: modelo, cores, fontes e formatos. */
-function documentWithDirection(document: SiteDocument, direction: SiteDirection): SiteDocument {
-  return {
-    ...document,
-    site: {
-      ...document.site,
-      template: { ...document.site.template, key: direction.template },
-      theme: {
-        ...brandOnlyTheme(document),
-        palette: direction.palette,
-        font_pair: direction.fontPair,
-        shape: direction.shape,
-        background: direction.background,
-      },
-    },
-    pages: document.pages.map((page) => ({
-      ...page,
-      sections: page.sections.map((section) => {
-        const layout = direction.layouts[section.module];
-        if (!layout) return section;
-        const settings = { ...(section.settings ?? {}) };
-        if (layout === DESIGN_DEFAULT) delete settings.layout;
-        else settings.layout = layout;
-        return { ...section, settings };
-      }),
-    })),
-  };
-}
-
-function directionAccent(direction: SiteDirection): string {
-  return THEME_PALETTES[direction.template].find((item) => item.key === direction.palette)?.accent ?? "#444";
-}
 
 export function ModelChooser({
   current,
