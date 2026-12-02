@@ -42,13 +42,14 @@ type PageProps = {
   searchParams: Promise<{
     vista?: string | string[];
     aplicado?: string | string[];
+    abrir?: string | string[];
   }>;
 };
 
 export default async function PortalSitePage({ params, searchParams }: PageProps) {
   const profile = await requireProfessionalProfile();
   const { id } = await params;
-  const { vista, aplicado } = await searchParams;
+  const { vista, aplicado, abrir } = await searchParams;
   const appliedCount = typeof aplicado === "string" ? Number.parseInt(aplicado, 10) : NaN;
   const [site, baseDocument] = await Promise.all([
     getSite(id),
@@ -179,6 +180,7 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
         fullPreviewHref={previewHref}
         templateSwitcher={templateSwitcher}
         textOverlap={textOverlap}
+        openSectionKey={typeof abrir === "string" ? abrir : undefined}
         header={
           <>
             {header}

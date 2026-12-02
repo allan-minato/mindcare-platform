@@ -779,10 +779,28 @@ function SidebarPublishCard({
           <p className="mc-publish-body">
             {ready
               ? "Tudo pronto para ir ao ar!"
-              : `Falta${missing > 1 ? "m" : ""} ${missing} ${missing > 1 ? "itens essenciais" : "item essencial"}.`}
+              : `Falta${missing > 1 ? "m" : ""} ${missing} ${missing > 1 ? "itens essenciais" : "item essencial"}:`}
           </p>
         </div>
       </div>
+      {!ready && publish.missing.length > 0 ? (
+        <ul className="mc-publish-missing">
+          {publish.missing.slice(0, 3).map((item) => (
+            <li key={item.key}>
+              <Link href={item.href} onClick={onNavigate} title={`Resolver: ${item.label}`}>
+                <span className="mc-publish-missing-dot" aria-hidden="true" />
+                <span className="mc-publish-missing-label">{item.label}</span>
+                <span className="mc-publish-missing-go" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+            </li>
+          ))}
+          {publish.missing.length > 3 ? (
+            <li className="mc-publish-missing-more">e mais {publish.missing.length - 3} no checklist</li>
+          ) : null}
+        </ul>
+      ) : null}
       <Link
         href={publish.href}
         className="mc-publish-btn"

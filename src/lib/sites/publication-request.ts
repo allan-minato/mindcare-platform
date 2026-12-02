@@ -185,6 +185,12 @@ export function buildPublishChecklist(
   const theme = (document.site.theme ?? {}) as Record<string, unknown>;
   const seo = siteSeoFromRecord(document.site.seo);
   const ethics = sensitivePhrases(siteText(document));
+  // Seção onde está o primeiro trecho fora das regras, para abrir direto nela.
+  const ethicsSection = (home?.sections ?? []).find(
+    (item) => sensitivePhrases(siteText({ ...document, pages: [{ ...home!, sections: [item] }] })).length > 0,
+  );
+  const editorAt = (key: string | undefined) =>
+    key ? `${base}?vista=conteudo&abrir=${encodeURIComponent(key)}` : `${base}?vista=conteudo`;
 
   const items: ChecklistItem[] = [
     {
@@ -223,7 +229,7 @@ export function buildPublishChecklist(
         ethics.length > 0
           ? `Revise: ${ethics[0].reason.toLowerCase()} ("${ethics[0].excerpt}").`
           : "Sem promessas de resultado nem depoimentos.",
-      href: `${base}?vista=conteudo`,
+      href: editorAt(ethicsSection?.key),
       teamCanDo: true,
     },
     {
@@ -241,7 +247,7 @@ export function buildPublishChecklist(
       label: "Texto do Sobre",
       ok: aboutBody.length >= 120,
       hint: "Conte um pouco da sua história e do seu jeito de atender.",
-      href: `${base}?vista=conteudo`,
+      href: editorAt(section("about")?.key),
       teamCanDo: true,
     },
     {
@@ -250,7 +256,7 @@ export function buildPublishChecklist(
       label: "Perguntas frequentes",
       ok: faqItems.length >= 2,
       hint: "Duas ou mais respostas tiram dúvidas antes do primeiro contato.",
-      href: `${base}?vista=conteudo`,
+      href: editorAt(section("faq")?.key),
       teamCanDo: true,
     },
     {
@@ -307,6 +313,7 @@ export type PublishSummary = {
   essentialsDone: number;
   essentialsTotal: number;
   href: string;
+  missing: Array<{ key: string; label: string; href: string }>;
 };
 
 /** Resumo para o menu e a faixa do topo: estado do pedido e itens essenciais. */
@@ -329,6 +336,9 @@ export function buildPublishSummary(input: {
     essentialsDone: essentials.filter((item) => item.ok).length,
     essentialsTotal: essentials.length,
     href: `/app/sites/${input.siteId}/publicar`,
+    missing: essentials
+      .filter((item) => !item.ok)
+      .map((item) => ({ key: item.key, label: item.label, href: item.href })),
   };
 }
 

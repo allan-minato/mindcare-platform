@@ -2,6 +2,7 @@
 
 import {
   useActionState,
+  useEffect,
   useMemo,
   useRef,
   useState,
@@ -47,6 +48,8 @@ type SiteSectionsEditorProps = {
    * outro site nem o número exato da semelhança.
    */
   textOverlap?: TextOverlap;
+  /** Seção para abrir e mostrar ao carregar (vindo do checklist de publicação). */
+  openSectionKey?: string;
 };
 
 type OverlapEntry = { field: string; level: OverlapLevel };
@@ -133,6 +136,7 @@ export function SiteSectionsEditor({
   aside,
   templateSwitcher,
   textOverlap = {},
+  openSectionKey,
 }: SiteSectionsEditorProps) {
   const action = updateSiteSections.bind(null, siteId);
   const [state, formAction, pending] = useActionState(action, initialState);
@@ -188,12 +192,27 @@ export function SiteSectionsEditor({
           },
     [baseDocument, previewTemplate],
   );
+  const requestedSection = openSectionKey
+    ? mappedInitial.find((section) => section.section_key === openSectionKey)
+    : undefined;
+  const firstOpen = requestedSection ?? mappedInitial[0];
   const [focusSectionKey, setFocusSectionKey] = useState<string | null>(
-    mappedInitial[0]?.section_key ?? null,
+    firstOpen?.section_key ?? null,
   );
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() =>
-    mappedInitial[0] ? { [mappedInitial[0].id]: true } : {},
+    firstOpen ? { [firstOpen.id]: true } : {},
   );
+  // Veio de "Resolver": leva a pessoa direto à seção.
+  const requestedId = requestedSection?.id;
+  useEffect(() => {
+    if (!requestedId) return;
+    const timer = window.setTimeout(() => {
+      document
+        .getElementById(`editor-section-${requestedId}`)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 250);
+    return () => window.clearTimeout(timer);
+  }, [requestedId]);
 
   const initialSnapshot = useMemo(
     () => serializeSections(mappedInitial),

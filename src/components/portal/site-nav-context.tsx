@@ -33,6 +33,8 @@ export type SitePublishSummary = {
   essentialsDone: number;
   essentialsTotal: number;
   href: string;
+  /** Itens essenciais que faltam, com o lugar de resolver cada um. */
+  missing: Array<{ key: string; label: string; href: string }>;
 };
 
 type SiteNavContextValue = {
