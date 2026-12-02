@@ -11746,3 +11746,110 @@ a.mc-segmented-item {
   50% { box-shadow: 0 0 0 7px rgba(199, 154, 75, 0.12); }
 }
 @media (prefers-reduced-motion: reduce) { .mc-field-attention { animation: none; } }
+
+/* Equipe: painel do pedido com etapas e um próximo passo */
+.publish-admin-head { display: grid; gap: 0.55rem; }
+.publish-admin-steps { display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0; padding: 0; list-style: none; }
+.publish-admin-steps li {
+  padding: 0.22rem 0.65rem;
+  border-radius: 999px;
+  background: rgba(22, 20, 18, 0.05);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--portal-muted);
+}
+.publish-admin-steps li[data-state="done"] { background: var(--portal-sage-soft); color: var(--portal-sage); }
+.publish-admin-steps li[data-state="current"] { background: var(--portal-sage); color: #fff; }
+.publish-admin-context { display: grid; gap: 0.3rem; font-size: 0.84rem; line-height: 1.5; color: var(--portal-ink-soft); }
+.publish-admin-context p { margin: 0; }
+.publish-admin-context strong { color: var(--portal-ink); font-weight: 700; }
+.publish-admin-next {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0.8rem 0.9rem;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--mc-card-shadow);
+}
+.publish-admin-next-title { margin: 0; font-size: 0.92rem; font-weight: 700; color: var(--portal-ink); }
+.publish-admin-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 2.5rem;
+  padding: 0 1.1rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--portal-sage);
+  color: #fff;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 22px -12px rgba(31, 87, 66, 0.85);
+  transition: transform 0.2s var(--portal-ease), background 0.2s var(--portal-ease);
+}
+.publish-admin-primary:hover:not(:disabled) { background: var(--portal-sage-hover); transform: translateY(-1px); }
+.publish-admin-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+.publish-admin-alt {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--portal-ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.publish-admin-alt:hover { color: var(--portal-sage); }
+.publish-admin-note-form { display: grid; gap: 0.6rem; }
+.publish-admin-more { font-size: 0.82rem; color: var(--portal-ink-soft); }
+.publish-admin-more summary { cursor: pointer; font-weight: 600; width: fit-content; }
+.publish-admin-more[open] { display: grid; gap: 0.4rem; }
+
+/* Equipe: fila dividida por quem precisa agir */
+.publish-queue-groups { display: grid; gap: 1.1rem; }
+.publish-queue-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--portal-ink-soft);
+}
+.publish-queue-title span {
+  display: inline-grid;
+  place-items: center;
+  min-width: 1.4rem;
+  height: 1.4rem;
+  padding: 0 0.35rem;
+  border-radius: 999px;
+  background: rgba(22, 20, 18, 0.07);
+  font-size: 0.72rem;
+  color: var(--portal-ink);
+}
+.publish-queue-row[data-late="true"] { border-color: rgba(168, 42, 42, 0.35); }
+.publish-queue-age { display: inline-flex; align-items: center; gap: 0.4rem; }
+.publish-queue-late {
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  background: rgba(168, 42, 42, 0.1);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--portal-danger);
+}
+.publish-queue-action {
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  background: rgba(22, 20, 18, 0.06);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--portal-ink-soft);
+  white-space: nowrap;
+}
+.publish-queue-action[data-team="true"] { background: var(--portal-sage); color: #fff; }

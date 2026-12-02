@@ -103,7 +103,26 @@ export type QueuedPublicationRequest = PublicationRequest & {
   professionalName: string;
   /** Dias desde o envio (0 = hoje). */
   ageDays: number;
+  /** Dias úteis desde o envio (seg. a sex.), para o prazo prometido. */
+  businessDays: number;
 };
+
+/** Prazo prometido ao profissional, em dias úteis. */
+export const PUBLISH_SLA_BUSINESS_DAYS = 2;
+
+function businessDaysBetween(from: Date, to: Date): number {
+  let days = 0;
+  const cursor = new Date(from);
+  cursor.setHours(0, 0, 0, 0);
+  const end = new Date(to);
+  end.setHours(0, 0, 0, 0);
+  while (cursor < end) {
+    cursor.setDate(cursor.getDate() + 1);
+    const weekday = cursor.getDay();
+    if (weekday !== 0 && weekday !== 6) days += 1;
+  }
+  return days;
+}
 
 /** Fila da equipe: pedidos em aberto, do mais antigo ao mais novo. */
 export async function listOpenPublicationRequests(): Promise<QueuedPublicationRequest[]> {
@@ -128,6 +147,7 @@ export async function listOpenPublicationRequests(): Promise<QueuedPublicationRe
       siteName: site?.name ?? "Site",
       professionalName: professional?.professional_name?.trim() || professional?.full_name?.trim() || "",
       ageDays: Math.max(0, Math.floor((now - new Date(row.created_at).getTime()) / 86_400_000)),
+      businessDays: businessDaysBetween(new Date(row.created_at), new Date(now)),
     };
   });
 }

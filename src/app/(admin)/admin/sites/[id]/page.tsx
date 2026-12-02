@@ -111,7 +111,8 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
         />
       }
       actions={
-        canPublish ? (
+        // Com pedido em aberto, publicar acontece no painel do pedido.
+        canPublish && !openRequest ? (
           <SitePublishControls
             variant="compact"
             siteId={site.id}
@@ -135,7 +136,9 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
 
   const requestPanel = openRequest ? (
     <PublicationRequestPanel
+      siteId={site.id}
       request={openRequest}
+      canPublish={canPublish}
       setStatus={setPublicationRequestStatus.bind(null, site.id, openRequest.id)}
       cancel={cancelPublicationRequestAsTeam.bind(null, site.id, openRequest.id)}
     />
