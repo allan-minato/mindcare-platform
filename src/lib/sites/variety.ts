@@ -18,15 +18,24 @@ export async function getStyleUsage(siteId: string): Promise<StyleUsageRow[]> {
   return data as StyleUsageRow[];
 }
 
-/** Campos do site parecidos demais com o mesmo campo de outro site: `section_key` → campos. */
-export async function getTextOverlap(siteId: string): Promise<Record<string, string[]>> {
+/**
+ * Faixa de semelhança, nunca o número exato: "alta" é quase igual a outro
+ * site; "media" tem muitas palavras em comum. Sem a faixa (função antiga
+ * do banco), vale "media".
+ */
+export type OverlapLevel = "alta" | "media";
+export type TextOverlap = Record<string, Array<{ field: string; level: OverlapLevel }>>;
+
+/** Campos do site parecidos demais com o mesmo campo de outro site, por `section_key`. */
+export async function getTextOverlap(siteId: string): Promise<TextOverlap> {
   const supabase = await createClient();
   const { data, error } = await supabase.rpc("site_text_overlap", { p_site_id: siteId });
   if (error || !Array.isArray(data)) return {};
-  const result: Record<string, string[]> = {};
-  for (const row of data as Array<{ section_key?: unknown; field?: unknown }>) {
+  const result: TextOverlap = {};
+  for (const row of data as Array<{ section_key?: unknown; field?: unknown; level?: unknown }>) {
     if (typeof row.section_key !== "string" || typeof row.field !== "string") continue;
-    result[row.section_key] = [...(result[row.section_key] ?? []), row.field];
+    const level: OverlapLevel = row.level === "alta" ? "alta" : "media";
+    result[row.section_key] = [...(result[row.section_key] ?? []), { field: row.field, level }];
   }
   return result;
 }

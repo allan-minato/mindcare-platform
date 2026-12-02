@@ -29,6 +29,7 @@ import { SiteEditorWorkspace } from "@/components/site-editor/site-editor-worksp
 import type { LiveEditorSection } from "@/components/site-editor/build-live-document";
 import type { SiteDocument } from "@/lib/sites/document";
 import type { SiteSection } from "@/lib/sites/schema";
+import type { OverlapLevel, TextOverlap } from "@/lib/sites/variety";
 import { moduleDescription, moduleLabel } from "@/modules/registry";
 import { useActionToast } from "@/components/portal/toast";
 import { useUnsavedChanges } from "@/components/portal/use-unsaved-changes";
@@ -46,10 +47,13 @@ type SiteSectionsEditorProps = {
   templateSwitcher?: TemplateSwitcherConfig;
   /**
    * Campos parecidos demais com o mesmo campo de outro site da plataforma
-   * (`section_key` → campos). Só o aviso: nunca se sabe de quem é o outro site.
+   * (`section_key` → campos e faixa). Só o aviso: nunca se sabe de quem é o
+   * outro site nem o número exato da semelhança.
    */
-  textOverlap?: Record<string, string[]>;
+  textOverlap?: TextOverlap;
 };
+
+type OverlapEntry = { field: string; level: OverlapLevel };
 
 const OVERLAP_FIELD_LABEL: Record<string, string> = {
   headline: "título principal",
@@ -58,11 +62,57 @@ const OVERLAP_FIELD_LABEL: Record<string, string> = {
   title: "título",
 };
 
+/** Faixa mostrada ao profissional: nome, pontinhos e o que fazer. */
+const OVERLAP_LEVEL: Record<OverlapLevel, { label: string; dots: string; tip: string }> = {
+  alta: {
+    label: "Muito parecido",
+    dots: "●●●",
+    tip: "Quase igual ao de outro site da plataforma. Vale reescrever: troque o começo da frase ou o tema principal, com as suas palavras.",
+  },
+  media: {
+    label: "Parecido",
+    dots: "●●○",
+    tip: "Muitas palavras em comum com outro site da plataforma. Um ajuste já resolve: troque algumas expressões por outras que você usaria.",
+  },
+};
+
 function overlapFieldsList(fields: string[]): string {
   const labels = fields.map((field) => OVERLAP_FIELD_LABEL[field] ?? field);
   return labels.length > 1
     ? `${labels.slice(0, -1).join(", ")} e ${labels[labels.length - 1]}`
     : labels[0] ?? "";
+}
+
+/**
+ * Dica para escrever com as próprias palavras. De propósito não oferece
+ * "pedir à IA": ela leu os mesmos materiais e tende a repetir o parecido.
+ */
+const OVERLAP_WRITING_HINT: Record<string, string> = {
+  headline:
+    "Dica: como você explicaria o seu trabalho, em uma frase, para alguém que acabou de conhecer?",
+  support:
+    "Dica: diga para quem você atende e como é o seu jeito de acompanhar, do jeito que você fala no consultório.",
+  body: "Dica: conte algo que só você viveu, como por que escolheu essa área ou o que você observa nos seus atendimentos.",
+  title: "Dica: use uma expressão que você costuma usar com os seus pacientes.",
+};
+
+/** Leva o cursor ao fim do campo marcado, para reescrever na hora. */
+function focusOverlapField(section: LiveEditorSection, field: string) {
+  const card = document.getElementById(`editor-section-${section.id}`);
+  const value = section.content[field];
+  if (!card || typeof value !== "string") return;
+  const target = [...card.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].find(
+    (element) => element.value === value,
+  );
+  if (!target) return;
+  target.scrollIntoView({ behavior: "smooth", block: "center" });
+  target.focus({ preventScroll: true });
+  target.setSelectionRange(target.value.length, target.value.length);
+}
+
+/** A faixa mais alta entre os avisos que ainda valem. */
+function topLevel(entries: OverlapEntry[]): OverlapLevel {
+  return entries.some((entry) => entry.level === "alta") ? "alta" : "media";
 }
 
 const initialState: SectionsActionState = {};
@@ -107,6 +157,14 @@ export function SiteSectionsEditor({
   );
 
   const [sections, setSections] = useState<LiveEditorSection[]>(mappedInitial);
+
+  // Avisos de texto parecido que ainda valem: some assim que o campo é editado.
+  const activeOverlap = (section: LiveEditorSection): OverlapEntry[] => {
+    const initial = mappedInitial.find((item) => item.id === section.id);
+    return (textOverlap[section.section_key] ?? []).filter(
+      (entry) => initial?.content[entry.field] === section.content[entry.field],
+    );
+  };
 
   // Modelo mostrado na prévia: o atual, ou um que a pessoa está testando.
   const savedTemplate = templateSwitcher?.current ?? baseDocument.site.template.key;
@@ -251,11 +309,7 @@ export function SiteSectionsEditor({
 
         {/* Texto parecido com o de outros sites da plataforma */}
         {(() => {
-          const flagged = sections.filter((section) => {
-            const fields = textOverlap[section.section_key] ?? [];
-            const initial = mappedInitial.find((item) => item.id === section.id);
-            return fields.some((field) => initial?.content[field] === section.content[field]);
-          });
+          const flagged = sections.filter((section) => activeOverlap(section).length > 0);
           if (flagged.length === 0) return null;
           return (
             <div className="overlap-summary" role="status">
@@ -271,11 +325,22 @@ export function SiteSectionsEditor({
                   site com a sua cara e ajuda no Google, que valoriza texto original.
                 </p>
                 <div className="overlap-summary-links">
-                  {flagged.map((section) => (
-                    <button key={section.id} type="button" onClick={() => jumpToSection(section)}>
-                      {moduleLabel(section.module_key)}
-                    </button>
-                  ))}
+                  {flagged.map((section) => {
+                    const level = OVERLAP_LEVEL[topLevel(activeOverlap(section))];
+                    return (
+                      <button
+                        key={section.id}
+                        type="button"
+                        onClick={() => jumpToSection(section)}
+                        title={`${level.label}: ${level.tip}`}
+                      >
+                        {moduleLabel(section.module_key)}
+                        <span className="overlap-dots" aria-label={level.label}>
+                          {level.dots}
+                        </span>
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>
@@ -336,15 +401,20 @@ export function SiteSectionsEditor({
                         {section.is_visible ? null : (
                           <span className="mc-section-hidden-badge">Oculta</span>
                         )}
-                        {(textOverlap[section.section_key] ?? []).some(
-                          (field) =>
-                            mappedInitial.find((item) => item.id === section.id)?.content[field] ===
-                            section.content[field],
-                        ) ? (
-                          <span className="overlap-badge" title="Texto parecido com o de outro site da plataforma">
-                            Texto parecido
-                          </span>
-                        ) : null}
+                        {(() => {
+                          const entries = activeOverlap(section);
+                          if (entries.length === 0) return null;
+                          const levelKey = topLevel(entries);
+                          const level = OVERLAP_LEVEL[levelKey];
+                          return (
+                            <span className="overlap-badge" data-level={levelKey} data-tip={level.tip}>
+                              {level.label}
+                              <span className="overlap-dots" aria-hidden="true">
+                                {level.dots}
+                              </span>
+                            </span>
+                          );
+                        })()}
                       </span>
                       <span className="mc-section-desc">
                         {moduleDescription(section.module_key)}
@@ -439,25 +509,29 @@ export function SiteSectionsEditor({
                 {expanded ? (
                   <div className="mc-section-card-body">
                     {(() => {
-                      const initial = mappedInitial.find((item) => item.id === section.id);
-                      const fields = (textOverlap[section.section_key] ?? []).filter(
-                        (field) => initial?.content[field] === section.content[field],
-                      );
-                      if (fields.length === 0) return null;
+                      const entries = activeOverlap(section);
+                      if (entries.length === 0) return null;
+                      const levelKey = topLevel(entries);
+                      const level = OVERLAP_LEVEL[levelKey];
                       return (
-                        <div className="overlap-note">
+                        <div className="overlap-note" data-level={levelKey}>
                           <p>
-                            O {overlapFieldsList(fields)} desta seção está parecido com o de outro site
-                            da plataforma. Que tal reescrever com as suas palavras?
+                            <strong>
+                              {level.label} <span aria-hidden="true">{level.dots}</span>
+                            </strong>{" "}
+                            · O {overlapFieldsList(entries.map((entry) => entry.field))} desta seção.{" "}
+                            {level.tip}
                           </p>
-                          {aiHref ? (
-                            <a
-                              href={`${aiHref}${aiHref.includes("?") ? "&" : "?"}secao=${encodeURIComponent(section.module_key)}#refinar`}
-                              className="overlap-note-link"
-                            >
-                              Pedir uma versão nova à IA
-                            </a>
-                          ) : null}
+                          <p className="overlap-note-hint">
+                            {OVERLAP_WRITING_HINT[entries[0].field] ?? OVERLAP_WRITING_HINT.body}
+                          </p>
+                          <button
+                            type="button"
+                            className="overlap-note-link"
+                            onClick={() => focusOverlapField(section, entries[0].field)}
+                          >
+                            Reescrever agora
+                          </button>
                         </div>
                       );
                     })()}

@@ -10915,14 +10915,52 @@ a.mc-segmented-item {
 }
 .overlap-summary-links button:hover { background: rgba(241, 217, 168, 0.45); }
 .overlap-badge {
+  position: relative;
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
   padding: 0.08rem 0.5rem;
   border-radius: 999px;
-  background: rgba(241, 217, 168, 0.6);
+  background: rgba(241, 217, 168, 0.45);
   font-size: 0.68rem;
   font-weight: 700;
   color: #7a5a1f;
+  cursor: help;
 }
+.overlap-badge[data-level="alta"] { background: rgba(224, 168, 76, 0.42); color: #6a4510; }
+.overlap-dots { font-size: 0.55rem; letter-spacing: 0.08em; opacity: 0.85; }
+/* Balão discreto: aparece ao passar o mouse; no celular, o aviso aberto da seção diz o mesmo. */
+.overlap-badge::after {
+  content: attr(data-tip);
+  position: absolute;
+  z-index: 30;
+  left: 50%;
+  top: calc(100% + 0.5rem);
+  width: 15rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 10px;
+  background: #1e2422;
+  color: #f4f1ea;
+  font-size: 0.74rem;
+  font-weight: 500;
+  line-height: 1.45;
+  letter-spacing: 0;
+  white-space: normal;
+  text-align: left;
+  box-shadow: 0 14px 30px -12px rgba(0, 0, 0, 0.45);
+  opacity: 0;
+  transform: translate(-50%, -0.25rem);
+  pointer-events: none;
+  transition: opacity 0.18s var(--portal-ease), transform 0.18s var(--portal-ease);
+}
+.overlap-badge:hover::after { opacity: 1; transform: translate(-50%, 0); }
+/* O cartão da seção corta o que passa da borda; libera só durante o balão. */
+.mc-section-card:has(.overlap-badge:hover) { overflow: visible; position: relative; z-index: 6; }
+@media (hover: none) { .overlap-badge::after { display: none; } }
+.overlap-summary-links button .overlap-dots { margin-left: 0.35rem; color: #b07a22; }
+.overlap-note[data-level="alta"] { background: rgba(224, 168, 76, 0.28); }
+.overlap-note strong { font-weight: 700; }
 .overlap-note {
   display: flex;
   flex-wrap: wrap;
@@ -10938,7 +10976,20 @@ a.mc-segmented-item {
   color: #5f4718;
 }
 .overlap-note p { margin: 0; flex: 1 1 16rem; }
-.overlap-note-link { font-weight: 700; color: var(--portal-sage); text-decoration: underline; text-underline-offset: 3px; }
+.overlap-note-hint { margin: 0; flex: 1 1 100%; font-size: 0.8rem; font-style: italic; color: #6b5420; }
+.overlap-note-link {
+  padding: 0.35rem 0.85rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--portal-sage);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #fff;
+  cursor: pointer;
+  transition: background 0.2s var(--portal-ease), transform 0.2s var(--portal-ease);
+}
+.overlap-note-link:hover { background: var(--portal-sage-hover); transform: translateY(-1px); }
 
 /* Direções prontas (modelo + cores + fontes + formatos) */
 .direction-group { display: grid; gap: 0.75rem; }
