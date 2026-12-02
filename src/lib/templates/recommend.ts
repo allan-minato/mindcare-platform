@@ -75,6 +75,24 @@ const SIGNALS: Record<TemplateKey, Signal[]> = {
     { stem: "único", label: "único" },
     { stem: "unico", label: "único" },
   ],
+  revista: [
+    { stem: "conteúdo", label: "voltado a conteúdo" },
+    { stem: "conteudo", label: "voltado a conteúdo" },
+    { stem: "educa", label: "educativo" },
+    { stem: "didát", label: "didático" },
+    { stem: "didat", label: "didático" },
+    { stem: "informa", label: "informativo" },
+    { stem: "científic", label: "científico" },
+    { stem: "cientific", label: "científico" },
+    { stem: "evidênc", label: "baseado em evidências" },
+    { stem: "evidenc", label: "baseado em evidências" },
+    { stem: "contemporâ", label: "contemporâneo" },
+    { stem: "contempora", label: "contemporâneo" },
+    { stem: "modern", label: "moderno" },
+    { stem: "referênc", label: "de referência" },
+    { stem: "divulga", label: "de divulgação" },
+    { stem: "editorial", label: "editorial" },
+  ],
 };
 
 export type TemplateRecommendation = {

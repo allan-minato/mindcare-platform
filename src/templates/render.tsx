@@ -5,6 +5,7 @@ import { AcolhedorTemplate } from "@/templates/acolhedor/index";
 import { AssinaturaTemplate } from "@/templates/assinatura/index";
 import { MinimalistaTemplate } from "@/templates/minimalista/index";
 import { PremiumTemplate } from "@/templates/premium/index";
+import { RevistaTemplate } from "@/templates/revista/index";
 import { PREVIEW_BANNER_CLASS } from "@/templates/shared";
 
 type TemplateRendererProps = {
@@ -40,6 +41,14 @@ export function TemplateRenderer({
     case "assinatura":
       return (
         <AssinaturaTemplate
+          document={document}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
+    case "revista":
+      return (
+        <RevistaTemplate
           document={document}
           banner={previewBanner}
           basePath={basePath}

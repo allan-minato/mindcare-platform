@@ -19,10 +19,8 @@ import {
 } from "@/templates/shared";
 import { CurrentYear } from "@/templates/current-year";
 import { scrollRevealCss } from "@/templates/scroll-reveal-css";
-import {
-  SiteMobileNav,
-  siteMobileNavCss,
-} from "@/templates/site-mobile-nav";
+import { SiteMobileNav } from "@/templates/site-mobile-nav";
+import { siteMobileNavCss } from "@/templates/site-mobile-nav-css";
 import { SmoothAnchors } from "@/templates/smooth-anchors";
 import { siteLogoCss, siteThemeCss } from "@/templates/theme-css";
 import { resolveDocumentTheme } from "@/lib/sites/theme";

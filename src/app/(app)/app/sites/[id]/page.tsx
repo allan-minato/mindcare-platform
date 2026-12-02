@@ -30,6 +30,7 @@ const TEMPLATE_DESCRIPTIONS: Record<(typeof templateKeys)[number], string> = {
   minimalista: "Limpo, direto e moderno.",
   premium: "Fundo escuro e composição sofisticada.",
   assinatura: "Logo em destaque e cores da sua marca.",
+  revista: "Editorial, com foto em destaque e seus artigos.",
 };
 
 export const metadata: Metadata = {

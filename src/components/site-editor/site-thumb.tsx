@@ -39,6 +39,12 @@ const SURFACES: Record<
     muted: "rgba(24,24,27,0.12)",
     line: "rgba(24,24,27,0.08)",
   },
+  revista: {
+    bg: "#f4f3ef",
+    ink: "#142321",
+    muted: "rgba(20,35,33,0.13)",
+    line: "rgba(20,35,33,0.1)",
+  },
 };
 
 /**

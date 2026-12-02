@@ -126,8 +126,8 @@ export const siteLayoutCss = `
 .site-lay.site-lay[data-lay="linha"] > li:last-child::after { content: none; }
 
 /* Números próprios do modelo somem onde o formato já numera. */
-.site-lay[data-lay="numerada"] :is(.mn-row-num, .pr-numeral, .as-number, .mn-step-num, .pr-timeline-dot, .as-step-dot),
-.site-lay[data-lay="linha"] :is(.mn-row-num, .pr-numeral, .as-number, .mn-step-num, .pr-timeline-dot, .as-step-dot) {
+.site-lay[data-lay="numerada"] :is(.mn-row-num, .pr-numeral, .as-number, .mn-step-num, .pr-timeline-dot, .as-step-dot, .rv-journey-mark),
+.site-lay[data-lay="linha"] :is(.mn-row-num, .pr-numeral, .as-number, .mn-step-num, .pr-timeline-dot, .as-step-dot, .rv-journey-mark) {
   display: none;
 }
 

@@ -8,6 +8,7 @@ import {
   MinimalistaBlogPost,
 } from "@/templates/minimalista/blog";
 import { PremiumBlogList, PremiumBlogPost } from "@/templates/premium/blog";
+import { RevistaBlogList, RevistaBlogPost } from "@/templates/revista/blog";
 import { PREVIEW_BANNER_CLASS } from "@/templates/shared";
 
 type BlogListProps = {
@@ -50,6 +51,14 @@ export function BlogListRenderer({
     case "assinatura":
       return (
         <AssinaturaBlogList
+          document={document}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
+    case "revista":
+      return (
+        <RevistaBlogList
           document={document}
           banner={previewBanner}
           basePath={basePath}
@@ -98,6 +107,15 @@ export function BlogPostRenderer({
     case "assinatura":
       return (
         <AssinaturaBlogPost
+          document={document}
+          post={post}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
+    case "revista":
+      return (
+        <RevistaBlogPost
           document={document}
           post={post}
           banner={previewBanner}

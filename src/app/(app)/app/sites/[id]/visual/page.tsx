@@ -28,6 +28,7 @@ const TEMPLATE_DESCRIPTIONS: Record<(typeof templateKeys)[number], string> = {
   minimalista: "Limpo e direto, hierarquia objetiva e tipografia moderna.",
   premium: "Sofisticado e escuro, composição exclusiva e tipografia refinada.",
   assinatura: "A sua marca no centro: logo em destaque e cores da sua identidade.",
+  revista: "Como uma matéria de revista: foto em destaque, títulos marcantes e seus artigos na página inicial.",
 };
 
 export const instant = false;

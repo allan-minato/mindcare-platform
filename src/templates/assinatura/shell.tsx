@@ -19,7 +19,8 @@ import {
   whatsappHref,
   type TemplateShellProps,
 } from "@/templates/shared";
-import { SiteMobileNav, siteMobileNavCss } from "@/templates/site-mobile-nav";
+import { SiteMobileNav } from "@/templates/site-mobile-nav";
+import { siteMobileNavCss } from "@/templates/site-mobile-nav-css";
 import { SmoothAnchors } from "@/templates/smooth-anchors";
 import { siteThemeCss } from "@/templates/theme-css";
 

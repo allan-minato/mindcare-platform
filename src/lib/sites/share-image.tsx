@@ -24,6 +24,7 @@ const DISPLAY_FONT: Record<FontPairKey, { family: string; weight: number }> = {
   elegante: { family: "Cormorant Garamond", weight: 600 },
   contemporanea: { family: "DM Serif Display", weight: 400 },
   humanista: { family: "Lora", weight: 500 },
+  revista: { family: "Fraunces", weight: 500 },
 };
 
 const fontCache = new Map<string, Promise<ArrayBuffer | null>>();

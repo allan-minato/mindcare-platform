@@ -34,6 +34,13 @@ function colorVars(theme: ResolvedSiteTheme): string[] {
         `--as-accent-rgb: ${theme.accentRgb}`,
         `--as-on-accent: ${theme.onAccent}`,
       ];
+    case "revista":
+      return [
+        `--rv-accent: ${theme.accentText}`,
+        `--rv-accent-rgb: ${theme.accentRgb}`,
+        `--rv-accent-on-dark: ${theme.accentOnDark}`,
+        `--rv-on-accent: ${theme.onAccent}`,
+      ];
   }
 }
 
@@ -59,6 +66,12 @@ function shapeVars(theme: ResolvedSiteTheme): string[] {
         `--as-radius-btn: ${button}`,
         `--as-radius-card: ${card}`,
         `--as-radius-pill: ${pill}`,
+      ];
+    case "revista":
+      return [
+        `--rv-radius-btn: ${button}`,
+        `--rv-radius-card: ${card}`,
+        `--rv-radius-pill: ${pill}`,
       ];
   }
 }
@@ -92,6 +105,12 @@ function backgroundVars(theme: ResolvedSiteTheme): string[] {
         `--as-bg: ${surface}`,
         `--as-bg-rgb: ${rgbChannels(surface)}`,
         `--as-surface: ${surfaceAlt}`,
+      ];
+    case "revista":
+      return [
+        `--rv-bg: ${surface}`,
+        `--rv-bg-rgb: ${rgbChannels(surface)}`,
+        `--rv-surface: ${surfaceAlt}`,
       ];
   }
 }
