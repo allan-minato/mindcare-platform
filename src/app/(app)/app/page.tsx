@@ -29,6 +29,13 @@ import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getMyProfessional } from "@/lib/professionals/queries";
 import { publicSiteUrl } from "@/lib/sites/host";
 import { listSitePosts } from "@/lib/sites/post-queries";
+import {
+  PUBLICATION_STATUS_META,
+  buildPublishChecklist,
+  getLatestPublicationRequest,
+  isOpenRequest,
+} from "@/lib/sites/publication-request";
+import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite, listMySites } from "@/lib/sites/queries";
 import { siteSeoFromRecord } from "@/lib/sites/seo";
 import {
@@ -125,13 +132,30 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
         Number(Boolean(a.live_publication_id)),
     )[0] ?? null;
 
-  const [site, posts, hasContent] = primary
+  const [site, posts, hasContent, latestRequest, draftDocument] = primary
     ? await Promise.all([
         getSite(primary.id),
         listSitePosts(primary.id),
         hasAppliedGeneration(primary.id),
+        getLatestPublicationRequest(primary.id),
+        getPreviewDocument(primary.id),
       ])
-    : [null, [], false];
+    : [null, [], false, null, null];
+  const openRequest = isOpenRequest(latestRequest) ? latestRequest : null;
+  // Com os itens essenciais prontos, "Enviar para publicação" vira o botão principal.
+  const essentialsReady =
+    primary && draftDocument
+      ? buildPublishChecklist(draftDocument, { siteId: primary.id, overlapSections: 0 }).items.every(
+          (item) => item.level !== "obrigatorio" || item.ok,
+        )
+      : false;
+  const canSendPublication = Boolean(
+    site &&
+      !openRequest &&
+      (hasContent || siteHasDraftText(site)) &&
+      (!site.live_publication_id || site.has_pending_changes),
+  );
+  const publishIsMain = canSendPublication && essentialsReady;
 
   // Perfil: dados que alimentam o site público.
   const profileChecks = [
@@ -277,11 +301,13 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
             <span className="bento-eyebrow">Seu site</span>
             <span className="bento-pill" data-live={isLive ? "true" : "false"}>
               <span className="bento-pill-dot" aria-hidden="true" />
-              {isLive
-                ? site.has_pending_changes
-                  ? "No ar · mudanças aguardando publicação"
-                  : "No ar"
-                : "Em preparação"}
+              {openRequest
+                ? PUBLICATION_STATUS_META[openRequest.status].label
+                : isLive
+                  ? site.has_pending_changes
+                    ? "No ar · mudanças ainda não publicadas"
+                    : "No ar"
+                  : "Em preparação"}
             </span>
           </div>
           <h2 className="bento-hero-title">{site.name}</h2>
@@ -291,8 +317,10 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
                 {publicHost}
                 <IconExternalLink size={12} />
               </a>
+            ) : openRequest ? (
+              PUBLICATION_STATUS_META[openRequest.status].professional
             ) : (
-              "A equipe MindCare publica quando estiver pronto."
+              "Quando estiver do seu jeito, envie para a equipe MindCare publicar."
             )}
           </p>
 
@@ -312,7 +340,10 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
           </Link>
 
           <div className="bento-hero-actions">
-            <Link href={siteRoot} className="portal-btn portal-btn-primary">
+            <Link
+              href={siteRoot}
+              className={`portal-btn ${publishIsMain ? "portal-btn-ghost" : "portal-btn-primary"}`}
+            >
               <IconLayout size={15} />
               <span>Editar meu site</span>
             </Link>
@@ -325,6 +356,19 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
                 className="portal-btn portal-btn-ghost"
               >
                 Ver como está ficando
+              </Link>
+            ) : null}
+            {openRequest?.status === "awaiting_approval" ? (
+              <Link href={`${siteRoot}/publicar`} className="portal-btn portal-btn-primary bento-publish-btn">
+                Revisar e aprovar
+              </Link>
+            ) : canSendPublication ? (
+              <Link
+                href={`${siteRoot}/publicar`}
+                className={`portal-btn ${publishIsMain ? "portal-btn-primary" : "portal-btn-ghost"} bento-publish-btn`}
+                data-ready={publishIsMain ? "true" : undefined}
+              >
+                Enviar para publicação
               </Link>
             ) : null}
           </div>
@@ -390,7 +434,7 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
 
         {/* Cards que mostram o estado real de cada área */}
         <Link href={`${siteRoot}/visual`} className="bento-card bento-tile" style={heroStyle}>
-          <TileHead icon={IconImage} label="Cores, fontes e logo" />
+          <TileHead icon={IconImage} label="Identidade visual" />
           <div className="bento-identity">
             <span className="bento-swatches" aria-hidden="true">
               <span style={{ background: resolved.accent }} />

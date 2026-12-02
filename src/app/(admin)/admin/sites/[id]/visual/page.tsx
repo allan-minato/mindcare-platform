@@ -54,7 +54,7 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
     <PortalPage wide className="theme-page">
       <PortalPageHeader
         compact
-        title="Cores, fontes e logo"
+        title="Identidade visual"
         lead={`${site.name} · deixe o site com a cara do profissional`}
         meta={
           <StatusChip

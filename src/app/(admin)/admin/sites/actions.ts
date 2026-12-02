@@ -260,6 +260,11 @@ export async function publishSite(
     return { error: humanizePublishError(error.message) };
   }
 
+  // Fecha o pedido de publicação do profissional, se houver um em aberto.
+  // Falhar aqui não desfaz a publicação: o site já está no ar.
+  await supabase.rpc("mark_publication_request_published", { p_site_id: siteId });
+  revalidatePath("/app", "layout");
+
   updateTag(`site:${site.slug}`);
   revalidatePath(`/admin/sites/${siteId}`);
   revalidatePath("/admin/sites");

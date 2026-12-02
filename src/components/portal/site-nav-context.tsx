@@ -22,6 +22,17 @@ export type SiteNavSummary = {
   showDomains: boolean;
   /** Mostrar "Ver prévia do site" (escondido enquanto o rascunho está vazio). */
   showPreview?: boolean;
+  /** Card "Enviar para publicação" no menu (só no portal do profissional). */
+  publish?: SitePublishSummary;
+};
+
+/** Em que pé está a publicação do site, já pronto para desenhar. */
+export type SitePublishSummary = {
+  state: "draft" | "pending" | "in_progress" | "awaiting_approval" | "approved" | "live";
+  /** Itens essenciais do checklist já prontos / total. */
+  essentialsDone: number;
+  essentialsTotal: number;
+  href: string;
 };
 
 type SiteNavContextValue = {
@@ -49,14 +60,17 @@ export function RegisterSiteNav({ site }: { site: SiteNavSummary }) {
   const setSite = context?.setSite;
   const { id, name, isLive, basePath, backHref, backLabel, showDomains } = site;
   const showPreview = site.showPreview ?? true;
+  // Objeto novo a cada render: compara pelo conteúdo.
+  const publishKey = site.publish ? JSON.stringify(site.publish) : "";
 
   useEffect(() => {
     if (!setSite) {
       return;
     }
-    setSite({ id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview });
+    const publish = publishKey ? (JSON.parse(publishKey) as SitePublishSummary) : undefined;
+    setSite({ id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview, publish });
     return () => setSite(null);
-  }, [setSite, id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview]);
+  }, [setSite, id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview, publishKey]);
 
   return null;
 }

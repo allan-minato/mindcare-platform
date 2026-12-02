@@ -325,7 +325,7 @@ export async function AiStudio({
       eyebrow: "Quase lá",
       title: "Escolha o modelo e ajuste os textos",
       description:
-        "A proposta já está no site. Confira o modelo, revise os textos no editor e, quando estiver tudo certo, a equipe MindCare publica.",
+        "A proposta já está no site. Confira o modelo, revise os textos no editor e, quando estiver tudo certo, envie para publicação (ou peça para a equipe finalizar).",
       primary: { label: "Ajustar os textos", href: `${base}/${siteId}?vista=conteudo` },
       secondary:
         portal === "app" && neverPublished

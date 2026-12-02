@@ -4,6 +4,12 @@ import { notFound } from "next/navigation";
 
 import { SitePublishControls } from "@/app/(admin)/admin/sites/site-publish-controls";
 import {
+  cancelPublicationRequestAsTeam,
+  setPublicationRequestStatus,
+} from "@/app/(admin)/admin/sites/publication-request-actions";
+import { PublicationRequestPanel } from "@/app/(admin)/admin/sites/publication-request-panel";
+import { getLatestPublicationRequest, isOpenRequest } from "@/lib/sites/publication-request";
+import {
   HomeAiView,
   HomeViewSwitch,
   resolveHomeView,
@@ -39,10 +45,12 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
   const { id } = await params;
   const { vista, aplicado } = await searchParams;
   const appliedCount = typeof aplicado === "string" ? Number.parseInt(aplicado, 10) : NaN;
-  const [site, baseDocument] = await Promise.all([
+  const [site, baseDocument, latestRequest] = await Promise.all([
     getSite(id),
     getPreviewDocument(id),
+    getLatestPublicationRequest(id),
   ]);
+  const openRequest = isOpenRequest(latestRequest) ? latestRequest : null;
 
   if (!site || !baseDocument) {
     notFound();
@@ -125,6 +133,14 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
     />
   );
 
+  const requestPanel = openRequest ? (
+    <PublicationRequestPanel
+      request={openRequest}
+      setStatus={setPublicationRequestStatus.bind(null, site.id, openRequest.id)}
+      cancel={cancelPublicationRequestAsTeam.bind(null, site.id, openRequest.id)}
+    />
+  ) : null;
+
   if (!site.home_page) {
     return (
       <PortalPage>
@@ -138,6 +154,7 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
     return (
       <PortalPage wide>
         {header}
+        {requestPanel}
         {viewSwitch}
         <HomeAiView
           site={site}
@@ -159,6 +176,7 @@ export default async function SiteDetailPage({ params, searchParams }: PageProps
         header={
           <>
             {header}
+            {requestPanel}
             {viewSwitch}
             {Number.isFinite(appliedCount) ? <AppliedBanner count={appliedCount} /> : null}
           </>

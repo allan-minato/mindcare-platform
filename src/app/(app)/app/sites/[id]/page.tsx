@@ -88,7 +88,7 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
       note={
         firstTime
           ? "Se precisar de ajuda, a equipe MindCare pode enviar os documentos por você."
-          : "Edite os textos com as suas palavras e acompanhe na prévia ao vivo. Para colocar no ar, a equipe MindCare publica o site."
+          : "Edite os textos com as suas palavras e acompanhe na prévia ao vivo. Quando terminar, é só “Enviar para publicação”."
       }
       status={
         <StatusChip

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 
 import { SitePipelineBoard } from "@/components/portal/site-pipeline-board";
+import { PublicationQueue } from "@/components/portal/publication-queue";
 import {
   PortalCard,
   PortalPage,
@@ -27,6 +28,7 @@ import {
   professionalStatusLabel,
 } from "@/lib/professionals/schema";
 import { buildSitePipeline } from "@/lib/sites/pipeline";
+import { listOpenPublicationRequests } from "@/lib/sites/publication-request";
 import { listSites } from "@/lib/sites/queries";
 import { templateLabel, type TemplateKey } from "@/lib/templates/registry";
 import { PortalEmptyState } from "@/components/portal/portal-empty-state";
@@ -74,7 +76,10 @@ export default async function AdminPage() {
     sites.length > 0 ? Math.round((liveSites.length / sites.length) * 100) : 0;
 
   const recentSites = sites.slice(0, 4);
-  const pipeline = await buildSitePipeline(sites);
+  const [pipeline, publicationRequests] = await Promise.all([
+    buildSitePipeline(sites),
+    listOpenPublicationRequests(),
+  ]);
   const readyToPublish = pipeline.filter(
     (site) => site.stage === "publish",
   ).length;
@@ -192,6 +197,13 @@ export default async function AdminPage() {
           </span>
         </div>
       </section>
+
+      <PortalSection
+        title={`Pedidos de publicação${publicationRequests.length > 0 ? ` (${publicationRequests.length})` : ""}`}
+        description="Profissionais que avisaram que terminaram ou pediram para a equipe finalizar. Do mais antigo ao mais novo."
+      >
+        <PublicationQueue requests={publicationRequests} />
+      </PortalSection>
 
       <PortalSection
         title="Acompanhamento dos sites"

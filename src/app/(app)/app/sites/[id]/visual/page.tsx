@@ -110,7 +110,7 @@ export default async function AppSiteVisualPage({ params }: PageProps) {
       <PortalPageHeader
         compact
         title="Identidade visual"
-        lead="Tudo o que vale para o site inteiro: direção, modelo, fotos, cor, fontes e formato. Escolha e veja o site mudar ao lado; o site no ar muda quando a equipe MindCare publicar."
+        lead="Tudo o que vale para o site inteiro: direção, modelo, fotos, cor, fontes e formato. Escolha e veja o site mudar ao lado; para ir ao ar, use “Enviar para publicação”."
         meta={
           <StatusChip
             live={live}
