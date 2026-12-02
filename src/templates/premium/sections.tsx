@@ -8,6 +8,7 @@ import {
   chosenLayout,
   layAttrs,
   sectionLayout,
+  photoFocusStyle,
 } from "@/modules/layouts";
 import type { ReactNode } from "react";
 
@@ -162,7 +163,7 @@ function HeroSection({ section, document }: TemplateSectionProps) {
         {image ? (
           <div className="premium-hero-media-wrap">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt={hero.name} className="premium-hero-media" />
+            <img src={image} alt={hero.name} className="premium-hero-media" style={photoFocusStyle(section.settings)} />
             {specialty ? (
               <div className="premium-hero-seal" aria-hidden="true">
                 {specialty.length > 60 ? `${specialty.slice(0, 57)}…` : specialty}
@@ -213,7 +214,7 @@ function AboutSection({ section }: TemplateSectionProps) {
         {imageUrl ? (
           <figure className="pr-framed">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={imageUrl} alt={content.title?.trim() || "Sobre o profissional"} />
+            <img src={imageUrl} alt={content.title?.trim() || "Sobre o profissional"} style={photoFocusStyle(section.settings)} />
           </figure>
         ) : null}
         <div>

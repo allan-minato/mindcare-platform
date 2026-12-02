@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { ModuleKey } from "@/modules/registry";
 
 /**
@@ -80,6 +81,29 @@ export function chosenLayout<T extends string>(
   return typeof value === "string" && (allowed as readonly string[]).includes(value)
     ? (value as T)
     : null;
+}
+
+/**
+ * Ponto da foto que nunca pode ser cortado (normalmente o rosto), em % da
+ * largura e da altura. Guardado em `settings.focus`. Sem escolha, a foto fica
+ * um pouco acima do centro, o que já preserva a cabeça na maioria dos retratos.
+ */
+export type PhotoFocus = { x: number; y: number };
+export const DEFAULT_PHOTO_FOCUS: PhotoFocus = { x: 50, y: 30 };
+
+export function photoFocus(settings: Record<string, unknown> | undefined): PhotoFocus {
+  const value = settings?.focus;
+  if (!value || typeof value !== "object") return DEFAULT_PHOTO_FOCUS;
+  const { x, y } = value as Record<string, unknown>;
+  const clamp = (n: unknown, fallback: number) =>
+    typeof n === "number" && Number.isFinite(n) ? Math.min(100, Math.max(0, n)) : fallback;
+  return { x: clamp(x, DEFAULT_PHOTO_FOCUS.x), y: clamp(y, DEFAULT_PHOTO_FOCUS.y) };
+}
+
+/** Estilo da foto: o recorte de cada formato gira em torno do ponto escolhido. */
+export function photoFocusStyle(settings: Record<string, unknown> | undefined): CSSProperties {
+  const { x, y } = photoFocus(settings);
+  return { objectPosition: `${x}% ${y}%` };
 }
 
 /** Atributos para ligar o estilo compartilhado de listas (templates/layouts-css). */

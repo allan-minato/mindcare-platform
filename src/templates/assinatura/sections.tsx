@@ -8,6 +8,7 @@ import {
   chosenLayout,
   layAttrs,
   sectionLayout,
+  photoFocusStyle,
 } from "@/modules/layouts";
 import type { ReactNode } from "react";
 
@@ -113,7 +114,7 @@ function HeroSection({ section, document }: TemplateSectionProps) {
         {image ? (
           <figure className="as-hero-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt={hero.name} />
+            <img src={image} alt={hero.name} style={photoFocusStyle(section.settings)} />
             <span className="as-hero-media-badge" aria-hidden="true">
               <BrandMark document={document} size="sm" decorative />
             </span>
@@ -166,6 +167,7 @@ function AboutSection({ section, document }: TemplateSectionProps) {
             src={imageUrl}
             alt={content.title?.trim() || "Sobre o profissional"}
             className="as-about-media"
+            style={photoFocusStyle(section.settings)}
           />
         ) : null}
         <div>

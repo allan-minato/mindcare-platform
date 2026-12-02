@@ -3,6 +3,7 @@
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
 import { IconPlus, IconTrash } from "@/components/portal/icons";
 import type { ModuleKey } from "@/modules/registry";
+import { PhotoFocusField } from "@/app/(admin)/admin/sites/photo-focus-field";
 import { SECTION_LAYOUT_OPTIONS, type LayoutOption } from "@/modules/layouts";
 
 type SectionFieldsProps = {
@@ -12,6 +13,8 @@ type SectionFieldsProps = {
   settings: Record<string, unknown>;
   onContentChange: (content: Record<string, unknown>) => void;
   onSettingsChange: (settings: Record<string, unknown>) => void;
+  /** Foto do perfil: a abertura usa quando a seção não tem imagem própria. */
+  fallbackPhotoUrl?: string;
 };
 
 /** Campos da seção, com o seletor de formato no topo quando a seção tem formatos. */
@@ -172,8 +175,13 @@ function ModuleFields({
   settings,
   onContentChange,
   onSettingsChange,
+  fallbackPhotoUrl,
 }: SectionFieldsProps) {
   const key = moduleKey as ModuleKey;
+  const focusField = (imageUrl: string, hidden: boolean) =>
+    imageUrl && !hidden ? (
+      <PhotoFocusField imageUrl={imageUrl} settings={settings} onSettingsChange={onSettingsChange} />
+    ) : null;
 
   switch (key) {
     case "hero":
@@ -202,6 +210,7 @@ function ModuleFields({
               onContentChange({ ...content, image_url })
             }
           />
+          {focusField(stringValue(content.image_url) || (fallbackPhotoUrl ?? ""), settings.layout === "centro")}
         </div>
       );
     case "recognition":
@@ -252,6 +261,7 @@ function ModuleFields({
               onContentChange({ ...content, image_url })
             }
           />
+          {focusField(stringValue(content.image_url), settings.layout === "texto")}
         </div>
       );
     case "approach":

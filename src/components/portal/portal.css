@@ -11085,3 +11085,53 @@ a.mc-segmented-item {
 .layout-sketch .sk-num { font: 700 8px/1 Georgia, serif; fill: rgba(22, 20, 18, 0.55); }
 .layout-sketch .sk-dot { fill: rgba(31, 87, 66, 0.55); }
 .layout-option[data-selected="true"] .layout-sketch .sk-num { fill: var(--portal-sage); }
+
+/* Ponto de foco da foto (abertura e sobre) */
+.focus-field { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0.9rem; margin-top: 0.2rem; }
+.focus-frame {
+  position: relative;
+  display: inline-block;
+  line-height: 0;
+  border-radius: 12px;
+  overflow: hidden;
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 0 0 1px var(--portal-line-strong, rgba(0, 0, 0, 0.12));
+  background: repeating-conic-gradient(rgba(0, 0, 0, 0.04) 0 25%, transparent 0 50%) 0 0 / 14px 14px;
+}
+.focus-frame:focus-visible { outline: 2px solid var(--portal-sage); outline-offset: 3px; }
+.focus-frame img { display: block; max-width: 100%; width: auto; height: auto; max-height: 230px; pointer-events: none; }
+.focus-marker {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 999px;
+  border: 2px solid #fff;
+  background: rgba(31, 87, 66, 0.35);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 4px 14px rgba(0, 0, 0, 0.3);
+  transition: left 0.12s ease, top 0.12s ease, background 0.2s ease;
+  pointer-events: none;
+}
+.focus-marker::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 999px;
+  background: #fff;
+}
+.focus-marker[data-chosen="true"] { background: var(--portal-sage); }
+.focus-crops { display: flex; align-items: flex-end; gap: 0.6rem; }
+.focus-crop { margin: 0; display: grid; gap: 0.3rem; justify-items: center; }
+.focus-crop img {
+  display: block;
+  height: 64px;
+  width: auto;
+  object-fit: cover;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--portal-line, rgba(0, 0, 0, 0.1));
+  background: #f3f1ec;
+}
+.focus-crop figcaption { font-size: 0.7rem; font-weight: 600; color: var(--portal-muted); }
+.focus-reset { justify-self: start; margin-top: 0.3rem; }

@@ -8,6 +8,7 @@ import {
   chosenLayout,
   layAttrs,
   sectionLayout,
+  photoFocusStyle,
 } from "@/modules/layouts";
 import { resolveDocumentTheme } from "@/lib/sites/theme";
 import type { ReactNode } from "react";
@@ -157,6 +158,7 @@ function HeroSection({ section, document }: SectionProps) {
               src={imageUrl}
               alt={name}
               className="acolhedor-media"
+              style={photoFocusStyle(section.settings)}
             />
           </div>
         ) : null}
@@ -212,6 +214,7 @@ function AboutSection({ section, document }: SectionProps) {
               src={imageUrl}
               alt={content.title?.trim() || "Sobre o profissional"}
               className="acolhedor-media"
+              style={photoFocusStyle(section.settings)}
             />
           </div>
         ) : null}

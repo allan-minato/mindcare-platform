@@ -62,11 +62,18 @@ export const specialtiesContentSchema = z.object({
 });
 
 /** Formato da seção escolhido no editor (ver modules/layouts.ts). */
+/** Ponto da foto que fica sempre visível (em % da largura e da altura). */
+const photoFocusSchema = z.object({
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+});
 export const heroSettingsSchema = z.object({
   layout: z.enum(["lado", "fundo", "centro", "circulo"]).optional(),
+  focus: photoFocusSchema.optional(),
 });
 export const aboutSettingsSchema = z.object({
   layout: z.enum(["foto-esquerda", "foto-direita", "foto-larga", "texto"]).optional(),
+  focus: photoFocusSchema.optional(),
 });
 export const servicesSettingsSchema = z.object({
   layout: z.enum(["cartoes", "lista", "colunas", "numerada"]).optional(),

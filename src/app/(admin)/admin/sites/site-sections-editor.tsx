@@ -381,6 +381,7 @@ export function SiteSectionsEditor({
                       moduleKey={section.module_key}
                       content={section.content}
                       settings={section.settings}
+                      fallbackPhotoUrl={baseDocument.professional?.photo_url ?? ""}
                       onContentChange={(content) => {
                         setSections((current) =>
                           current.map((item, itemIndex) =>
