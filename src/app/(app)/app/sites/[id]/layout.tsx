@@ -56,7 +56,7 @@ export default async function AppSiteWorkspaceLayout({
             basePath: "/app",
             backHref: "/app",
             backLabel: "Voltar ao início",
-            showDomains: false,
+            showDomains: true,
             showPreview,
             publish,
           }}

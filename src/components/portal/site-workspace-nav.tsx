@@ -25,7 +25,7 @@ export type SiteWorkspaceArea =
 type SiteWorkspaceNavProps = {
   siteId: string;
   basePath: "/admin" | "/app";
-  /** Domínios só no admin por enquanto. */
+  /** Endereço do site (domínio próprio). */
   showDomains?: boolean;
 };
 
@@ -50,7 +50,7 @@ export const SITE_AREA_META: Record<
   },
   seo: { label: "Aparecer no Google", hint: "Busca, região e link no WhatsApp", icon: IconSearch },
   blog: { label: "Blog", hint: "Artigos do site", icon: IconBookOpen },
-  domains: { label: "Domínios", hint: "Endereço próprio", icon: IconGlobe },
+  domains: { label: "Endereço do site", hint: "Seu domínio próprio", icon: IconGlobe },
 };
 
 export function resolveSiteArea(
@@ -101,7 +101,7 @@ export function siteWorkspaceItems(
 export function SiteWorkspaceNav({
   siteId,
   basePath,
-  showDomains = basePath === "/admin",
+  showDomains = true,
 }: SiteWorkspaceNavProps) {
   const pathname = usePathname();
   const root = `${basePath}/sites/${siteId}`;
