@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
-import { chooseModelAndContinue } from "@/app/(app)/app/sites/[id]/modelo/actions";
+import {
+  applyDirectionAndContinue,
+  chooseModelAndContinue,
+} from "@/app/(app)/app/sites/[id]/modelo/actions";
 import { ModelChooser } from "@/app/(app)/app/sites/[id]/modelo/model-chooser";
 import { PortalPage, PortalPageHeader } from "@/components/portal";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
@@ -9,8 +12,10 @@ import { listRecentRuns } from "@/lib/ai-content";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
 import { parseSiteTheme } from "@/lib/sites/theme";
-import { recommendTemplate } from "@/lib/templates/recommend";
-import { templateKeys, templateLabel } from "@/lib/templates/registry";
+import { getStyleUsage } from "@/lib/sites/variety";
+import { buildDirections } from "@/lib/templates/directions";
+import { rankTemplates, recommendTemplate } from "@/lib/templates/recommend";
+import { isTemplateKey, templateKeys, templateLabel } from "@/lib/templates/registry";
 
 export const instant = false;
 
@@ -40,10 +45,11 @@ export default async function ChooseModelPage({ params, searchParams }: PageProp
   const profile = await requireProfessionalProfile();
   const { id } = await params;
   const { aplicado } = await searchParams;
-  const [site, baseDocument, runs] = await Promise.all([
+  const [site, baseDocument, runs, usage] = await Promise.all([
     getSite(id),
     getPreviewDocument(id),
     listRecentRuns(id, 10),
+    getStyleUsage(id),
   ]);
 
   if (!site || site.professional_id !== profile.professionalId || !baseDocument) {
@@ -56,8 +62,22 @@ export default async function ChooseModelPage({ params, searchParams }: PageProp
   }
 
   const latest = runs.find((run) => run.action === "generate" && run.canonical_package);
-  const recommendation = recommendTemplate(latest?.canonical_package ?? null, {
-    hasLogo: Boolean(parseSiteTheme(site.theme).logo_url),
+  const hasLogo = Boolean(parseSiteTheme(site.theme).logo_url);
+  const recommendation = recommendTemplate(latest?.canonical_package ?? null, { hasLogo });
+
+  // Direções prontas: combinam com os PDFs e fogem do que outros sites já usam.
+  const homeSections = baseDocument.pages.find((page) => page.path === "/")?.sections ?? [];
+  const imageOf = (module: string) => {
+    const content = homeSections.find((section) => section.module === module)?.content ?? {};
+    return typeof content.image_url === "string" && content.image_url.trim().length > 0;
+  };
+  const directions = buildDirections({
+    siteId: id,
+    ranking: rankTemplates(latest?.canonical_package ?? null, { hasLogo }),
+    usage,
+    isTemplate: isTemplateKey,
+    heroHasPhoto: imageOf("hero") || Boolean(baseDocument.professional.photo_url?.trim()),
+    aboutHasPhoto: imageOf("about"),
   });
   const appliedCount = typeof aplicado === "string" ? aplicado : "";
 
@@ -67,8 +87,8 @@ export default async function ChooseModelPage({ params, searchParams }: PageProp
         compact
         backHref={`/app/sites/${id}?vista=conteudo`}
         backLabel="Pular por agora"
-        title="Escolha o modelo do seu site"
-        lead="Seu texto já está no site. Agora escolha o desenho: veja cada modelo com o seu conteúdo e fique com o que mais combina com você. Dá para trocar depois, até a primeira publicação."
+        title="Escolha o visual do seu site"
+        lead="Seu texto já está no site. Separamos direções prontas para o seu perfil, diferentes dos outros sites da plataforma: veja cada uma com o seu conteúdo. Dá para trocar depois, até a primeira publicação."
       />
       <ModelChooser
         current={site.template_key}
@@ -81,7 +101,9 @@ export default async function ChooseModelPage({ params, searchParams }: PageProp
           name: templateLabel(key),
           description: TEMPLATE_DESCRIPTIONS[key],
         }))}
+        directions={directions}
         action={chooseModelAndContinue.bind(null, id, appliedCount)}
+        directionAction={applyDirectionAndContinue.bind(null, id, appliedCount)}
       />
     </PortalPage>
   );

@@ -107,8 +107,52 @@ function normalize(text: string) {
   return text.toLowerCase();
 }
 
+type RecommendInput = Pick<CanonicalContentPackage, "voice" | "positioning"> | null | undefined;
+
+export type TemplateScore = { key: TemplateKey; score: number; matched: string[] };
+
+/**
+ * Todos os modelos, do que mais combina com os PDFs ao que menos combina.
+ * Empates ficam na ordem do registro de modelos.
+ */
+export function rankTemplates(pkg: RecommendInput, options: { hasLogo?: boolean } = {}): TemplateScore[] {
+  const scores = scoreTemplates(pkg, options);
+  const top = recommendTemplate(pkg, options).key;
+  return [...scores].sort((a, b) =>
+    a.key === top ? -1 : b.key === top ? 1 : b.score - a.score,
+  );
+}
+
+function scoreTemplates(pkg: RecommendInput, options: { hasLogo?: boolean }): TemplateScore[] {
+  const keys = Object.keys(SIGNALS) as TemplateKey[];
+  if (!pkg) {
+    return keys.map((key) => ({ key, score: key === "assinatura" && options.hasLogo ? 3 : 0, matched: [] }));
+  }
+  const weighted: Array<{ text: string; weight: number }> = [
+    ...pkg.voice.tone_keywords.map((text) => ({ text, weight: 3 })),
+    { text: pkg.voice.style_notes ?? "", weight: 1 },
+    ...pkg.positioning.perception_goals.map((text) => ({ text, weight: 2 })),
+    { text: pkg.positioning.brand_promise ?? "", weight: 1 },
+  ].map((item) => ({ ...item, text: normalize(item.text) }));
+
+  return keys.map((key) => {
+    const matched = new Set<string>();
+    let score = 0;
+    for (const signal of SIGNALS[key]) {
+      for (const item of weighted) {
+        if (item.text.includes(signal.stem)) {
+          score += item.weight;
+          matched.add(signal.label);
+        }
+      }
+    }
+    if (key === "assinatura" && options.hasLogo) score += 3;
+    return { key, score, matched: [...matched] };
+  });
+}
+
 export function recommendTemplate(
-  pkg: Pick<CanonicalContentPackage, "voice" | "positioning"> | null | undefined,
+  pkg: RecommendInput,
   options: { hasLogo?: boolean } = {},
 ): TemplateRecommendation {
   const logoPick: TemplateRecommendation = {

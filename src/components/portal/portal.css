@@ -10875,6 +10875,139 @@ a.mc-segmented-item {
   line-height: 1.45;
   color: var(--portal-sage);
 }
+/* Texto parecido com o de outros sites da plataforma */
+.overlap-summary {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.85rem;
+  align-items: start;
+  padding: 0.95rem 1.1rem;
+  border-radius: 16px;
+  border: 1px solid rgba(199, 154, 75, 0.35);
+  background: linear-gradient(135deg, rgba(241, 217, 168, 0.35), rgba(241, 217, 168, 0.12));
+  animation: mc-rise 0.45s var(--portal-ease) both;
+}
+.overlap-summary-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 999px;
+  background: #c79a4b;
+  color: #fff;
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+.overlap-summary-title { margin: 0; font-size: 0.92rem; font-weight: 700; color: var(--portal-ink); }
+.overlap-summary-body { margin: 0.25rem 0 0; font-size: 0.82rem; line-height: 1.5; color: var(--portal-ink-soft); }
+.overlap-summary-links { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.overlap-summary-links button {
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgba(199, 154, 75, 0.45);
+  background: #fff;
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #7a5a1f;
+  cursor: pointer;
+  transition: background 0.2s var(--portal-ease);
+}
+.overlap-summary-links button:hover { background: rgba(241, 217, 168, 0.45); }
+.overlap-badge {
+  flex: none;
+  padding: 0.08rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(241, 217, 168, 0.6);
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: #7a5a1f;
+}
+.overlap-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin-bottom: 1rem;
+  padding: 0.7rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(241, 217, 168, 0.3);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: #5f4718;
+}
+.overlap-note p { margin: 0; flex: 1 1 16rem; }
+.overlap-note-link { font-weight: 700; color: var(--portal-sage); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Direções prontas (modelo + cores + fontes + formatos) */
+.direction-group { display: grid; gap: 0.75rem; }
+.direction-head { display: grid; gap: 0.3rem; }
+.direction-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--portal-sage);
+}
+.direction-title svg { color: #c79a4b; }
+.direction-swatch {
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.1rem;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.08);
+  transition: transform 0.25s var(--portal-ease);
+}
+.direction-option[data-selected="true"] .direction-swatch {
+  transform: scale(1.12);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.7), 0 0 0 2px var(--portal-sage);
+}
+.direction-traits { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 0.15rem; }
+.direction-traits span {
+  padding: 0.12rem 0.5rem;
+  border-radius: 999px;
+  background: rgba(22, 20, 18, 0.05);
+  font-size: 0.74rem;
+  color: var(--portal-ink-soft);
+}
+.direction-rarity {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.2rem;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--portal-muted);
+}
+.direction-rarity::before {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  border-radius: 999px;
+  background: var(--portal-line-strong);
+}
+.direction-rarity[data-unique="true"] { color: var(--portal-sage); }
+.direction-rarity[data-unique="true"]::before { background: var(--portal-sage); box-shadow: 0 0 0 3px var(--portal-sage-soft); }
+.direction-toggle {
+  justify-self: start;
+  padding: 0.2rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  color: var(--portal-ink-soft);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.direction-toggle:hover { color: var(--portal-sage); }
+
 .model-chooser-cta {
   display: grid;
   gap: 0.55rem;

@@ -44,7 +44,26 @@ type SiteSectionsEditorProps = {
   aiHref?: string;
   /** Troca de modelo no próprio editor (portal do profissional). */
   templateSwitcher?: TemplateSwitcherConfig;
+  /**
+   * Campos parecidos demais com o mesmo campo de outro site da plataforma
+   * (`section_key` → campos). Só o aviso: nunca se sabe de quem é o outro site.
+   */
+  textOverlap?: Record<string, string[]>;
 };
+
+const OVERLAP_FIELD_LABEL: Record<string, string> = {
+  headline: "título principal",
+  support: "texto de apoio",
+  body: "texto",
+  title: "título",
+};
+
+function overlapFieldsList(fields: string[]): string {
+  const labels = fields.map((field) => OVERLAP_FIELD_LABEL[field] ?? field);
+  return labels.length > 1
+    ? `${labels.slice(0, -1).join(", ")} e ${labels[labels.length - 1]}`
+    : labels[0] ?? "";
+}
 
 const initialState: SectionsActionState = {};
 
@@ -68,6 +87,7 @@ export function SiteSectionsEditor({
   aside,
   aiHref,
   templateSwitcher,
+  textOverlap = {},
 }: SiteSectionsEditorProps) {
   const action = updateSiteSections.bind(null, siteId);
   const [state, formAction, pending] = useActionState(action, initialState);
@@ -229,6 +249,39 @@ export function SiteSectionsEditor({
           </div>
         </div>
 
+        {/* Texto parecido com o de outros sites da plataforma */}
+        {(() => {
+          const flagged = sections.filter((section) => {
+            const fields = textOverlap[section.section_key] ?? [];
+            const initial = mappedInitial.find((item) => item.id === section.id);
+            return fields.some((field) => initial?.content[field] === section.content[field]);
+          });
+          if (flagged.length === 0) return null;
+          return (
+            <div className="overlap-summary" role="status">
+              <span className="overlap-summary-icon" aria-hidden="true">≈</span>
+              <div>
+                <p className="overlap-summary-title">
+                  {flagged.length === 1
+                    ? "1 trecho do seu site está parecido com o de outro site da plataforma"
+                    : `${flagged.length} trechos do seu site estão parecidos com os de outros sites da plataforma`}
+                </p>
+                <p className="overlap-summary-body">
+                  Vários sites nascem de materiais parecidos. Reescrever com as suas palavras deixa o
+                  site com a sua cara e ajuda no Google, que valoriza texto original.
+                </p>
+                <div className="overlap-summary-links">
+                  {flagged.map((section) => (
+                    <button key={section.id} type="button" onClick={() => jumpToSection(section)}>
+                      {moduleLabel(section.module_key)}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          );
+        })()}
+
         {/* Quick Section Outline Bar */}
         {sections.length > 1 ? (
           <div
@@ -283,6 +336,15 @@ export function SiteSectionsEditor({
                         {section.is_visible ? null : (
                           <span className="mc-section-hidden-badge">Oculta</span>
                         )}
+                        {(textOverlap[section.section_key] ?? []).some(
+                          (field) =>
+                            mappedInitial.find((item) => item.id === section.id)?.content[field] ===
+                            section.content[field],
+                        ) ? (
+                          <span className="overlap-badge" title="Texto parecido com o de outro site da plataforma">
+                            Texto parecido
+                          </span>
+                        ) : null}
                       </span>
                       <span className="mc-section-desc">
                         {moduleDescription(section.module_key)}
@@ -376,6 +438,29 @@ export function SiteSectionsEditor({
 
                 {expanded ? (
                   <div className="mc-section-card-body">
+                    {(() => {
+                      const initial = mappedInitial.find((item) => item.id === section.id);
+                      const fields = (textOverlap[section.section_key] ?? []).filter(
+                        (field) => initial?.content[field] === section.content[field],
+                      );
+                      if (fields.length === 0) return null;
+                      return (
+                        <div className="overlap-note">
+                          <p>
+                            O {overlapFieldsList(fields)} desta seção está parecido com o de outro site
+                            da plataforma. Que tal reescrever com as suas palavras?
+                          </p>
+                          {aiHref ? (
+                            <a
+                              href={`${aiHref}${aiHref.includes("?") ? "&" : "?"}secao=${encodeURIComponent(section.module_key)}#refinar`}
+                              className="overlap-note-link"
+                            >
+                              Pedir uma versão nova à IA
+                            </a>
+                          ) : null}
+                        </div>
+                      );
+                    })()}
                     <SectionFields
                       siteId={siteId}
                       moduleKey={section.module_key}

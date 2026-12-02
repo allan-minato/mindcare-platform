@@ -21,6 +21,7 @@ import { SiteEditorHeader } from "@/components/site-editor/site-editor-header";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
+import { getTextOverlap } from "@/lib/sites/variety";
 import { templateLabel } from "@/lib/templates/registry";
 
 export const instant = false;
@@ -169,6 +170,9 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
     save: saveMyTemplate.bind(null, site.id),
   };
 
+  // Trechos parecidos com os de outros sites (só o aviso, nunca o texto alheio).
+  const textOverlap = await getTextOverlap(site.id);
+
   return (
     <main className="flex min-h-0 w-full flex-1 flex-col">
       <SiteSectionsEditor
@@ -178,6 +182,7 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
         fullPreviewHref={previewHref}
         aiHref={homeViewHref(base, "ia")}
         templateSwitcher={templateSwitcher}
+        textOverlap={textOverlap}
         header={
           <>
             {header}
