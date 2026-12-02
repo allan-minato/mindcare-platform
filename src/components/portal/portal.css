@@ -11734,3 +11734,15 @@ a.mc-segmented-item {
 
 /* Ao abrir uma seção pelo checklist, o título dela fica à vista. */
 .mc-section-card { scroll-margin-top: 1.25rem; }
+
+/* Campo apontado pelo checklist de publicação: destaque por alguns segundos. */
+.mc-field-attention {
+  border-color: #c79a4b !important;
+  box-shadow: 0 0 0 4px rgba(199, 154, 75, 0.28) !important;
+  animation: mc-field-attention 1.1s ease-in-out 3;
+}
+@keyframes mc-field-attention {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(199, 154, 75, 0.28); }
+  50% { box-shadow: 0 0 0 7px rgba(199, 154, 75, 0.12); }
+}
+@media (prefers-reduced-motion: reduce) { .mc-field-attention { animation: none; } }

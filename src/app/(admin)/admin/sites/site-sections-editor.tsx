@@ -50,7 +50,18 @@ type SiteSectionsEditorProps = {
   textOverlap?: TextOverlap;
   /** Seção para abrir e mostrar ao carregar (vindo do checklist de publicação). */
   openSectionKey?: string;
+  /** Campo dentro da seção para focar e destacar (ex.: "items.3.answer"). */
+  openFieldPath?: string;
 };
+
+/** Valor no caminho "items.3.answer" dentro do conteúdo da seção. */
+function valueAtPath(content: unknown, path: string): unknown {
+  return path.split(".").reduce<unknown>((value, key) => {
+    if (Array.isArray(value)) return value[Number(key)];
+    if (value && typeof value === "object") return (value as Record<string, unknown>)[key];
+    return undefined;
+  }, content);
+}
 
 type OverlapEntry = { field: string; level: OverlapLevel };
 
@@ -137,6 +148,7 @@ export function SiteSectionsEditor({
   templateSwitcher,
   textOverlap = {},
   openSectionKey,
+  openFieldPath,
 }: SiteSectionsEditorProps) {
   const action = updateSiteSections.bind(null, siteId);
   const [state, formAction, pending] = useActionState(action, initialState);
@@ -202,17 +214,32 @@ export function SiteSectionsEditor({
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>(() =>
     firstOpen ? { [firstOpen.id]: true } : {},
   );
-  // Veio de "Resolver": leva a pessoa direto à seção.
+  // Veio de "Resolver": leva a pessoa direto à seção e, se houver, ao campo
+  // exato (aberto, em foco e destacado por alguns segundos).
   const requestedId = requestedSection?.id;
+  const requestedValue =
+    requestedSection && openFieldPath ? valueAtPath(requestedSection.content, openFieldPath) : undefined;
   useEffect(() => {
     if (!requestedId) return;
     const timer = window.setTimeout(() => {
-      document
-        .getElementById(`editor-section-${requestedId}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    }, 250);
+      const card = document.getElementById(`editor-section-${requestedId}`);
+      const field =
+        card && typeof requestedValue === "string" && requestedValue.trim()
+          ? [...card.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>("input, textarea")].find(
+              (element) => element.value === requestedValue,
+            )
+          : undefined;
+      if (!field) {
+        card?.scrollIntoView({ behavior: "smooth", block: "start" });
+        return;
+      }
+      field.scrollIntoView({ behavior: "smooth", block: "center" });
+      field.focus({ preventScroll: true });
+      field.classList.add("mc-field-attention");
+      window.setTimeout(() => field.classList.remove("mc-field-attention"), 4500);
+    }, 300);
     return () => window.clearTimeout(timer);
-  }, [requestedId]);
+  }, [requestedId, requestedValue]);
 
   const initialSnapshot = useMemo(
     () => serializeSections(mappedInitial),

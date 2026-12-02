@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 import { ProfessionalForm } from "@/app/(admin)/admin/professionals/professional-form";
 import type { ProfessionalActionState } from "@/app/(admin)/admin/professionals/actions";
@@ -17,6 +17,8 @@ type ProfileWorkspaceProps = {
     state: ProfessionalActionState,
     formData: FormData,
   ) => Promise<ProfessionalActionState>;
+  /** Campo para focar ao abrir (vindo do checklist de publicação). */
+  initialField?: string;
 };
 
 type ProfileValues = {
@@ -86,9 +88,17 @@ function focusField(name: string) {
   if (field.getAttribute("type") !== "hidden") {
     window.setTimeout(() => field.focus({ preventScroll: true }), 350);
   }
+  field.classList.add("mc-field-attention");
+  window.setTimeout(() => field.classList.remove("mc-field-attention"), 4500);
 }
 
-export function ProfileWorkspace({ professional, action }: ProfileWorkspaceProps) {
+export function ProfileWorkspace({ professional, action, initialField }: ProfileWorkspaceProps) {
+  // Veio de "Resolver" no checklist de publicação: vai direto ao campo.
+  useEffect(() => {
+    if (!initialField || !/^[a-z_]+$/.test(initialField)) return;
+    const timer = window.setTimeout(() => focusField(initialField), 300);
+    return () => window.clearTimeout(timer);
+  }, [initialField]);
   const [values, setValues] = useState<ProfileValues>(() =>
     initialValues(professional),
   );

@@ -157,6 +157,20 @@ function str(value: unknown): string {
   return typeof value === "string" ? value.trim() : "";
 }
 
+/** Cada texto de uma seção com o caminho até ele (ex.: "items.3.answer"). */
+function textFields(content: unknown, prefix = ""): Array<{ path: string; text: string }> {
+  if (typeof content === "string") {
+    return /^(https?:\/\/|\/media\/)/.test(content) ? [] : [{ path: prefix, text: content }];
+  }
+  if (Array.isArray(content)) {
+    return content.flatMap((value, index) => textFields(value, prefix ? `${prefix}.${index}` : String(index)));
+  }
+  if (content && typeof content === "object") {
+    return Object.entries(content).flatMap(([key, value]) => textFields(value, prefix ? `${prefix}.${key}` : key));
+  }
+  return [];
+}
+
 /** Texto visível do site, para o verificador de ética. */
 function siteText(document: SiteDocument): string {
   const home = document.pages.find((page) => page.path === "/") ?? document.pages[0];
@@ -185,12 +199,21 @@ export function buildPublishChecklist(
   const theme = (document.site.theme ?? {}) as Record<string, unknown>;
   const seo = siteSeoFromRecord(document.site.seo);
   const ethics = sensitivePhrases(siteText(document));
-  // Seção onde está o primeiro trecho fora das regras, para abrir direto nela.
-  const ethicsSection = (home?.sections ?? []).find(
-    (item) => sensitivePhrases(siteText({ ...document, pages: [{ ...home!, sections: [item] }] })).length > 0,
-  );
-  const editorAt = (key: string | undefined) =>
-    key ? `${base}?vista=conteudo&abrir=${encodeURIComponent(key)}` : `${base}?vista=conteudo`;
+  // Seção e campo exatos do primeiro trecho fora das regras, para abrir nele.
+  let ethicsAt: { key: string; path: string } | null = null;
+  for (const item of home?.sections ?? []) {
+    const hit = textFields(item.content).find((field) => sensitivePhrases(field.text).length > 0);
+    if (hit) {
+      ethicsAt = { key: item.key, path: hit.path };
+      break;
+    }
+  }
+  const editorAt = (key: string | undefined, path?: string) => {
+    if (!key) return `${base}?vista=conteudo`;
+    const query = new URLSearchParams({ vista: "conteudo", abrir: key });
+    if (path) query.set("campo", path);
+    return `${base}?${query.toString()}`;
+  };
 
   const items: ChecklistItem[] = [
     {
@@ -199,7 +222,7 @@ export function buildPublishChecklist(
       label: "Seu nome profissional",
       ok: Boolean(str(professional.professional_name) || str(professional.full_name)),
       hint: "Informe como você quer aparecer no site.",
-      href: "/app/profile",
+      href: "/app/profile?campo=professional_name",
       teamCanDo: false,
     },
     {
@@ -208,7 +231,7 @@ export function buildPublishChecklist(
       label: "Registro profissional (CRP ou CRM)",
       ok: Boolean(str(professional.council) && str(professional.registration_number)),
       hint: "O registro precisa aparecer no site. Só você pode informar.",
-      href: "/app/profile",
+      href: "/app/profile?campo=registration_number",
       teamCanDo: false,
     },
     {
@@ -217,7 +240,7 @@ export function buildPublishChecklist(
       label: "Um contato para os pacientes",
       ok: Boolean(str(professional.whatsapp) || str(professional.email)),
       hint: "WhatsApp ou e-mail: é por onde os pacientes vão falar com você.",
-      href: "/app/profile",
+      href: "/app/profile?campo=whatsapp",
       teamCanDo: false,
     },
     {
@@ -229,7 +252,7 @@ export function buildPublishChecklist(
         ethics.length > 0
           ? `Revise: ${ethics[0].reason.toLowerCase()} ("${ethics[0].excerpt}").`
           : "Sem promessas de resultado nem depoimentos.",
-      href: editorAt(ethicsSection?.key),
+      href: editorAt(ethicsAt?.key, ethicsAt?.path),
       teamCanDo: true,
     },
     {
