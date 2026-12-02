@@ -172,7 +172,7 @@ function collectTexts(pkg: CanonicalContentPackage): Array<{ place: string; text
       place: "Perguntas frequentes",
       text: copy.faq.map((item) => `${item.question} ${item.answer}`).join(" "),
     },
-    { place: "SEO", text: [copy.seo.title, copy.seo.description].join(" ") },
+    { place: "Google", text: [copy.seo.title, copy.seo.description].join(" ") },
   ];
   return items
     .filter((item): item is { place: string; text: string } => Boolean(item.text?.trim()))
@@ -242,7 +242,7 @@ const PLACE_TO_KEY: Record<string, string> = {
   "Para quem": "audience",
   Diferenciais: "recognition",
   "Perguntas frequentes": "faq",
-  SEO: "seo",
+  Google: "seo",
 };
 
 /**

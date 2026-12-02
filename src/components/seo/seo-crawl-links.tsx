@@ -23,7 +23,7 @@ export function SeoCrawlLinks({ publicOrigin, isLive }: SeoCrawlLinksProps) {
     <details className="seo-guide seo-crawl-disclosure">
       <summary>Atalhos para conferir no Google (opcional)</summary>
       <p className="portal-hint" style={{ marginTop: "0.75rem" }}>
-        Não edita o SEO. Só atalhos para validar o site já publicado — robots,
+        Não muda nada no site. Só atalhos para conferir o site já publicado — robots,
         sitemap e ferramentas oficiais.
       </p>
       <div className="seo-crawl-links">

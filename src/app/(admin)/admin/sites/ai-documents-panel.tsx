@@ -209,7 +209,7 @@ export function AiDocumentsPanel({
           </h3>
           <p className="portal-hint">
             {readyToGenerate
-              ? "A IA propõe títulos, textos, perguntas frequentes e SEO para todas as seções. Leva cerca de 1 minuto."
+              ? "A IA propõe títulos, textos, perguntas frequentes e como o site aparece no Google. Leva cerca de 1 minuto."
               : `Envie os três PDFs para liberar a geração. Ainda faltam: ${missingLabels.join(", ") || "PDFs válidos"}.`}
           </p>
         </div>

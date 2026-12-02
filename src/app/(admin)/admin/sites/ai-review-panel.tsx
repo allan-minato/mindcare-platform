@@ -484,7 +484,7 @@ export function AiReviewPanel({
       notes: notesFor(section.module_key).length,
     })),
     ...(mapped.seo
-      ? [{ id: "revisar-seo", label: "Google (SEO)", checked: applySeo, notes: notesFor("seo").length }]
+      ? [{ id: "revisar-seo", label: "Google", checked: applySeo, notes: notesFor("seo").length }]
       : []),
   ];
   const totalParts = outline.length + (mapped.professional ? 1 : 0);
@@ -495,7 +495,7 @@ export function AiReviewPanel({
       count: notesFor(section.module_key).length,
     })),
     ...(mapped.seo
-      ? [{ id: "revisar-seo", label: "Google (SEO)", count: notesFor("seo").length }]
+      ? [{ id: "revisar-seo", label: "Google", count: notesFor("seo").length }]
       : []),
   ].filter((item) => item.count > 0);
 
@@ -635,7 +635,7 @@ export function AiReviewPanel({
           <ReviewCard
             id="revisar-seo"
             index={mapped.sections.length + 1}
-            title="Como aparece no Google (SEO)"
+            title="Como aparece no Google"
             description="Título e descrição do resultado de busca."
             checked={applySeo}
             onToggle={setApplySeo}

@@ -294,7 +294,7 @@ export async function startGenerationRun(
 
 /**
  * Se alguma proposta da IA já foi aplicada ao rascunho deste site. Enquanto
- * não, a Página inicial começa pelos documentos da mentoria.
+ * não, "Textos e seções" começa pelos documentos da mentoria.
  */
 export async function hasAppliedGeneration(siteId: string): Promise<boolean> {
   const runs = await listRecentRuns(siteId, 30);

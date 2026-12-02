@@ -101,12 +101,12 @@ export function SeoStudio({ site, baseDocument, portal, resolve }: SeoStudioProp
 
   return (
     <div className="seo-studio">
-      <section className="ai-next seo-health mc-card-rise" aria-label="Saúde do SEO">
+      <section className="ai-next seo-health mc-card-rise" aria-label="Sua presença no Google">
         <div className="ai-next-top">
           <ScoreRing percent={summary.percent} />
           <div className="ai-next-text">
             <span className="ai-next-eyebrow">
-              {summary.next ? "Saúde do SEO · próximo ajuste" : "Saúde do SEO"}
+              {summary.next ? "Sua presença no Google · próximo ajuste" : "Sua presença no Google"}
             </span>
             <h2 className="ai-next-title">
               {summary.next ? summary.next.label : "Tudo pronto para ser encontrado"}

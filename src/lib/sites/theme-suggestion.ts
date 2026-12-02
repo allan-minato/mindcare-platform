@@ -138,7 +138,7 @@ export async function suggestThemeFromDocuments(
       : [];
   });
   if (documents.length === 0) {
-    return { ok: false, error: "Envie o Dossiê de Marca em \"IA e documentos\", na Página inicial." };
+    return { ok: false, error: "Envie o Dossiê de Marca em \"Textos e seções\", na aba \"IA e documentos\"." };
   }
 
   try {

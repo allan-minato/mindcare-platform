@@ -11,7 +11,7 @@ import { getSite } from "@/lib/sites/queries";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "SEO · Meu site",
+  title: "Aparecer no Google · Meu site",
 };
 
 type PageProps = {
@@ -36,7 +36,7 @@ export default async function AppSiteSeoPage({ params }: PageProps) {
     <PortalPage wide className="seo-page">
       <PortalPageHeader
         compact
-        title="SEO"
+        title="Aparecer no Google"
         lead="Como o seu site aparece no Google e quando alguém compartilha o link."
         meta={
           <StatusChip

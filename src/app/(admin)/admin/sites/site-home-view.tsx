@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { SiteDetail } from "@/lib/sites/schema";
 
 /**
- * A Página inicial tem duas vistas: o editor de conteúdo e a parte de IA
+ * "Textos e seções" tem duas vistas: o editor de conteúdo e a parte de IA
  * (documentos da mentoria, gerar, revisar e aplicar). Enquanto nenhuma
  * proposta da IA foi aplicada, ela abre pela IA: os PDFs são o ponto de
  * partida esperado. Depois, abre pelo editor.
@@ -76,11 +76,11 @@ export function HomeViewSwitch({
   return (
     <div className="home-view-switch">
       <SegmentedLinks
-        label="Partes da Página inicial"
+        label="Partes de Textos e seções"
         options={[
           {
             href: homeViewHref(base, "conteudo"),
-            label: "Conteúdo do site",
+            label: "Editar textos",
             active: view === "conteudo",
           },
           {

@@ -238,7 +238,7 @@ export async function applyGenerationRun(params: {
       .eq("id", params.siteId);
 
     if (error) {
-      return { ok: false, error: "Falha ao aplicar o SEO sugerido." };
+      return { ok: false, error: "Falha ao aplicar o título e a descrição para o Google." };
     }
 
     for (const path of mapped.seo.applied_paths) {

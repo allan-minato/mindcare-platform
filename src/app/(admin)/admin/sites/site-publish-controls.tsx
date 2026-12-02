@@ -151,7 +151,7 @@ export function SitePublishControls({
         <div className="publish-pending-banner" role="status">
           <IconAlertCircle size={17} className="shrink-0 mt-0.5 text-[var(--portal-gold-deep)]" />
           <div>
-            <strong>Alterações pendentes no rascunho.</strong> SEO, textos,
+            <strong>Alterações pendentes no rascunho.</strong> Textos, Google,
             blog ou perfil mudaram desde a última publicação. Clique em{" "}
             <em>Republicar agora</em> para atualizar o site no ar.
           </div>

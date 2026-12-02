@@ -34,13 +34,13 @@ export const SITE_AREA_META: Record<
   { label: string; hint: string; icon: ComponentType<IconProps> }
 > = {
   editor: {
-    label: "Página inicial",
-    hint: "Textos e seções do site",
+    label: "Textos e seções",
+    hint: "Escreva, ordene e mostre as seções",
     icon: IconLayout,
   },
   visual: {
     label: "Identidade visual",
-    hint: "Cores, fontes e logo",
+    hint: "Direções, fotos, cores e fontes",
     icon: IconImage,
   },
   ai: {
@@ -48,7 +48,7 @@ export const SITE_AREA_META: Record<
     hint: "PDFs e propostas de conteúdo",
     icon: IconSparkles,
   },
-  seo: { label: "SEO", hint: "Busca e compartilhamento", icon: IconSearch },
+  seo: { label: "Aparecer no Google", hint: "Busca, região e link no WhatsApp", icon: IconSearch },
   blog: { label: "Blog", hint: "Artigos do site", icon: IconBookOpen },
   domains: { label: "Domínios", hint: "Endereço próprio", icon: IconGlobe },
 };
@@ -61,7 +61,7 @@ export function resolveSiteArea(
     return "visual";
   }
   if (pathname.startsWith(`${root}/ai`)) {
-    // A revisão das propostas faz parte da Página inicial.
+    // A revisão das propostas faz parte de "Textos e seções".
     return "editor";
   }
   if (pathname.startsWith(`${root}/seo`)) {

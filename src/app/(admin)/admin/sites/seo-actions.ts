@@ -63,7 +63,7 @@ export async function updateSiteSeo(
     .eq("id", siteId);
 
   if (error) {
-    return { error: "Não foi possível salvar o SEO. Tente novamente." };
+    return { error: "Não foi possível salvar como o site aparece no Google. Tente novamente." };
   }
 
   const base = portal === "admin" ? "/admin/sites" : "/app/sites";

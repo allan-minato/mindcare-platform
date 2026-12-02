@@ -8740,7 +8740,7 @@ a.mc-segmented-item {
   text-decoration: none;
 }
 
-/* Página inicial: troca entre "Conteúdo do site" e "IA e documentos". */
+/* Textos e seções: troca entre "Editar textos" e "IA e documentos". */
 .home-view-switch {
   display: flex;
   margin: 0.25rem 0 1rem;
@@ -11136,7 +11136,7 @@ a.mc-segmented-item {
   }
 }
 
-/* Troca de modelo no editor da Página inicial */
+/* Troca de modelo no editor de Textos e seções */
 .template-switch-wrap {
   position: relative;
 }

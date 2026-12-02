@@ -64,10 +64,10 @@ export const DELIVERED_FEATURES: DeliveredFeature[] = [
   },
   {
     id: "seo-blog",
-    title: "Blog e SEO integrados",
+    title: "Blog e presença no Google",
     category: "Aquisição orgânica",
     summary:
-      "Publicação de artigos e controle de metadados de SEO por site para fortalecer autoridade e posicionamento em buscas.",
+      "Publicação de artigos e controle de como cada página aparece nas buscas, para fortalecer autoridade e ser encontrado por mais pacientes.",
     highlights: [
       "Título, descrição e imagem de compartilhamento por site",
       "Gestão de posts com rascunho e publicação",

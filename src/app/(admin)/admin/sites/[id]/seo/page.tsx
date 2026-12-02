@@ -11,7 +11,7 @@ import { getSite } from "@/lib/sites/queries";
 export const instant = false;
 
 export const metadata: Metadata = {
-  title: "SEO · Site · MindCare",
+  title: "Aparecer no Google · Site · MindCare",
 };
 
 type PageProps = {
@@ -37,7 +37,7 @@ export default async function AdminSiteSeoPage({ params }: PageProps) {
     <PortalPage wide className="seo-page">
       <PortalPageHeader
         compact
-        title="SEO"
+        title="Aparecer no Google"
         lead={`${site.name} · busca, compartilhamento e sinais locais. Mudanças vão ao ar na próxima publicação.`}
         meta={
           <StatusChip
