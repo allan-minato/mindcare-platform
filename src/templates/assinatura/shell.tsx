@@ -1,3 +1,4 @@
+import { siteLayoutCss } from "@/templates/layouts-css";
 import { DM_Sans, DM_Serif_Display } from "next/font/google";
 
 import { resolveDocumentTheme } from "@/lib/sites/theme";
@@ -61,7 +62,7 @@ export function AssinaturaShell({
 
   return (
     <div className={`${display.variable} ${body.variable} assinatura-root min-h-full`}>
-      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${assinaturaCss}${siteThemeCss(document)}`}</style>
+      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${assinaturaCss}${siteLayoutCss}${siteThemeCss(document)}`}</style>
       <SmoothAnchors />
       {banner}
 
@@ -578,4 +579,7 @@ const assinaturaCss = `
   .as-mark-xl.as-mark-monogram { width: 15rem; height: 15rem; font-size: 6rem; }
   .as-watermark { right: -5rem; }
 }
+
+/* Tokens dos formatos de lista */
+.assinatura-root { --lay-accent: var(--as-accent); --lay-on-accent: var(--as-on-accent); --lay-radius: var(--as-radius-card); }
 `;

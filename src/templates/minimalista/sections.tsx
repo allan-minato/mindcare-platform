@@ -1,3 +1,14 @@
+import {
+  ABOUT_LAYOUTS,
+  FAQ_LAYOUTS,
+  HERO_LAYOUTS,
+  ITEMS_LAYOUTS,
+  SERVICES_LAYOUTS,
+  STEPS_LAYOUTS,
+  chosenLayout,
+  layAttrs,
+  sectionLayout,
+} from "@/modules/layouts";
 import type { ReactNode } from "react";
 
 import { resolveDocumentTheme } from "@/lib/sites/theme";
@@ -83,9 +94,15 @@ function Block({
   );
 }
 
-function Rows({ items }: { items: Array<{ title: string; body?: string }> }) {
+function Rows({
+  items,
+  layout = null,
+}: {
+  items: Array<{ title: string; body?: string }>;
+  layout?: string | null;
+}) {
   return (
-    <ol className="mn-rows">
+    <ol className="mn-rows site-lay" {...layAttrs(layout)}>
       {items.map((item, index) => (
         <li key={`${item.title}-${index}`}>
           <span className="mn-row-num">{String(index + 1).padStart(2, "0")}</span>
@@ -100,7 +117,8 @@ function Rows({ items }: { items: Array<{ title: string; body?: string }> }) {
 function HeroSection({ section, document }: TemplateSectionProps) {
   const content = heroContentSchema.parse(section.content ?? {});
   const hero = heroDefaults(document, content.headline, content.support);
-  const image = content.image_url || hero.photoUrl;
+  const layout = sectionLayout(section.settings, HERO_LAYOUTS, "lado");
+  const image = layout === "centro" ? "" : content.image_url || hero.photoUrl;
   const specialty = document.professional.specialty?.trim();
   const council = formatCouncil(document.professional);
   const attendance = attendanceSummary(document.professional);
@@ -110,7 +128,7 @@ function HeroSection({ section, document }: TemplateSectionProps) {
   );
 
   return (
-    <section id={section.key} className="mn-hero">
+    <section id={section.key} className="mn-hero" data-layout={layout}>
       <div className="mn-wrap mn-hero-grid" data-has-image={image ? "true" : undefined}>
         <div>
           {meta.length > 0 ? (
@@ -159,7 +177,10 @@ function RecognitionSection({ section }: TemplateSectionProps) {
   if (!content.title && content.items.length === 0) return null;
   return (
     <Block id={section.key} label="Diferenciais" title={content.title}>
-      <Rows items={content.items.map((item) => ({ title: item.title, body: item.detail }))} />
+      <Rows
+        items={content.items.map((item) => ({ title: item.title, body: item.detail }))}
+        layout={chosenLayout(section.settings, ITEMS_LAYOUTS)}
+      />
     </Block>
   );
 }
@@ -167,19 +188,21 @@ function RecognitionSection({ section }: TemplateSectionProps) {
 function AboutSection({ section }: TemplateSectionProps) {
   const content = aboutContentSchema.parse(section.content ?? {});
   if (!content.title && !content.body && !content.image_url) return null;
+  const layout = sectionLayout(section.settings, ABOUT_LAYOUTS, "foto-direita");
+  const imageUrl = layout === "texto" ? "" : content.image_url;
   return (
     <Block id={section.key} label="Sobre" title={content.title} alt>
-      <div className="mn-about" data-has-image={content.image_url ? "true" : undefined}>
+      <div className="mn-about" data-layout={layout} data-has-image={imageUrl ? "true" : undefined}>
         <div>
           {content.body ? <p className="minimalista-body">{content.body}</p> : null}
           {content.credential ? (
             <p className="minimalista-muted mn-credential">{content.credential}</p>
           ) : null}
         </div>
-        {content.image_url ? (
+        {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={content.image_url}
+            src={imageUrl}
             alt={content.title?.trim() || "Sobre o profissional"}
             className="mn-about-media"
           />
@@ -194,7 +217,7 @@ function ApproachSection({ section }: TemplateSectionProps) {
   if (!content.title && content.pillars.length === 0) return null;
   return (
     <Block id={section.key} label="Abordagem" title={content.title}>
-      <Rows items={content.pillars} />
+      <Rows items={content.pillars} layout={chosenLayout(section.settings, ITEMS_LAYOUTS)} />
     </Block>
   );
 }
@@ -204,7 +227,11 @@ function ServicesSection({ section }: TemplateSectionProps) {
   if (!content.title && content.items.length === 0) return null;
   return (
     <Block id={section.key} label="Serviços" title={content.title} alt>
-      <ul className="mn-cards">
+      <ul
+        className="mn-cards site-lay"
+        data-layout={sectionLayout(section.settings, SERVICES_LAYOUTS, "cartoes")}
+        {...layAttrs(chosenLayout(section.settings, SERVICES_LAYOUTS) === "numerada" ? "numerada" : null)}
+      >
         {content.items.map((item) => (
           <li key={`${item.title}-${item.body}`}>
             <p className="mn-row-title">{item.title}</p>
@@ -237,7 +264,7 @@ function HowItWorksSection({ section }: TemplateSectionProps) {
   if (!content.title && content.steps.length === 0) return null;
   return (
     <Block id={section.key} label="Como funciona" title={content.title} alt>
-      <ol className="mn-steps">
+      <ol className="mn-steps site-lay" {...layAttrs(chosenLayout(section.settings, STEPS_LAYOUTS))}>
         {content.steps.map((step, index) => (
           <li key={`${step.title}-${index}`}>
             <span className="mn-step-num">{index + 1}</span>
@@ -340,9 +367,14 @@ function FaqSection({ section }: TemplateSectionProps) {
   if (!content.title && content.items.length === 0) return null;
   return (
     <Block id={section.key} label="Perguntas frequentes" title={content.title}>
-      <div className="mn-faq">
+      <div
+        className={`mn-faq${sectionLayout(section.settings, FAQ_LAYOUTS, "abre-fecha") === "aberta" ? " site-faq-open" : ""}`}
+      >
         {content.items.map((item) => (
-          <details key={item.question}>
+          <details
+            key={item.question}
+            open={sectionLayout(section.settings, FAQ_LAYOUTS, "abre-fecha") === "aberta" || undefined}
+          >
             <summary>{item.question}</summary>
             <p>{item.answer}</p>
           </details>

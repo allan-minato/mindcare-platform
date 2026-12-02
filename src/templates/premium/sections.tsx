@@ -1,3 +1,14 @@
+import {
+  ABOUT_LAYOUTS,
+  FAQ_LAYOUTS,
+  HERO_LAYOUTS,
+  ITEMS_LAYOUTS,
+  SERVICES_LAYOUTS,
+  STEPS_LAYOUTS,
+  chosenLayout,
+  layAttrs,
+  sectionLayout,
+} from "@/modules/layouts";
 import type { ReactNode } from "react";
 
 import { resolveDocumentTheme } from "@/lib/sites/theme";
@@ -88,7 +99,8 @@ function SectionHead({
 function HeroSection({ section, document }: TemplateSectionProps) {
   const content = heroContentSchema.parse(section.content ?? {});
   const hero = heroDefaults(document, content.headline, content.support);
-  const image = content.image_url || hero.photoUrl;
+  const layout = sectionLayout(section.settings, HERO_LAYOUTS, "lado");
+  const image = layout === "centro" ? "" : content.image_url || hero.photoUrl;
   const badges = content.badges.slice(0, 3);
   const council = formatCouncil(document.professional);
   const specialty = document.professional.specialty?.trim();
@@ -97,7 +109,12 @@ function HeroSection({ section, document }: TemplateSectionProps) {
   );
 
   return (
-    <section id={section.key} className="premium-hero" data-has-image={image ? "true" : undefined}>
+    <section
+      id={section.key}
+      className="premium-hero"
+      data-layout={layout}
+      data-has-image={image ? "true" : undefined}
+    >
       <div className="premium-wrap premium-hero-grid">
         <div className="premium-hero-copy">
           {specialty || council ? (
@@ -166,7 +183,7 @@ function RecognitionSection({ section }: TemplateSectionProps) {
     <section id={section.key} className="premium-section pr-alt">
       <div className="premium-wrap">
         <SectionHead kicker="Diferenciais" title={content.title} />
-        <ul className="pr-numerals">
+        <ul className="pr-numerals site-lay" {...layAttrs(chosenLayout(section.settings, ITEMS_LAYOUTS))}>
           {content.items.map((item, index) => (
             <li key={`${item.title}-${item.detail}`}>
               <span className="pr-numeral">{ROMAN[index] ?? index + 1}</span>
@@ -184,13 +201,19 @@ function RecognitionSection({ section }: TemplateSectionProps) {
 function AboutSection({ section }: TemplateSectionProps) {
   const content = aboutContentSchema.parse(section.content ?? {});
   if (!content.title && !content.body && !content.image_url) return null;
+  const layout = sectionLayout(section.settings, ABOUT_LAYOUTS, "foto-esquerda");
+  const imageUrl = layout === "texto" ? "" : content.image_url;
   return (
     <section id={section.key} className="premium-section">
-      <div className="premium-wrap pr-about" data-has-image={content.image_url ? "true" : undefined}>
-        {content.image_url ? (
+      <div
+        className="premium-wrap pr-about"
+        data-layout={layout}
+        data-has-image={imageUrl ? "true" : undefined}
+      >
+        {imageUrl ? (
           <figure className="pr-framed">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={content.image_url} alt={content.title?.trim() || "Sobre o profissional"} />
+            <img src={imageUrl} alt={content.title?.trim() || "Sobre o profissional"} />
           </figure>
         ) : null}
         <div>
@@ -211,7 +234,7 @@ function ApproachSection({ section }: TemplateSectionProps) {
     <section id={section.key} className="premium-section pr-alt">
       <div className="premium-wrap">
         <SectionHead kicker="Abordagem" title={content.title} />
-        <ol className="pr-columns">
+        <ol className="pr-columns site-lay" {...layAttrs(chosenLayout(section.settings, ITEMS_LAYOUTS))}>
           {content.pillars.map((item, index) => (
             <li key={`${item.title}-${index}`}>
               <span className="pr-numeral pr-numeral-sm">{ROMAN[index] ?? index + 1}</span>
@@ -233,7 +256,11 @@ function ServicesSection({ section }: TemplateSectionProps) {
     <section id={section.key} className="premium-section">
       <div className="premium-wrap">
         <SectionHead kicker="Serviços" title={content.title} />
-        <ul className="pr-cards">
+        <ul
+          className="pr-cards site-lay"
+          data-layout={sectionLayout(section.settings, SERVICES_LAYOUTS, "cartoes")}
+          {...layAttrs(chosenLayout(section.settings, SERVICES_LAYOUTS) === "numerada" ? "numerada" : null)}
+        >
           {content.items.map((item) => (
             <li key={`${item.title}-${item.body}`}>
               <p className="pr-item-title">{item.title}</p>
@@ -271,7 +298,7 @@ function HowItWorksSection({ section }: TemplateSectionProps) {
     <section id={section.key} className="premium-section">
       <div className="premium-wrap">
         <SectionHead kicker="Como funciona" title={content.title} />
-        <ol className="pr-timeline">
+        <ol className="pr-timeline site-lay" {...layAttrs(chosenLayout(section.settings, STEPS_LAYOUTS))}>
           {content.steps.map((step, index) => (
             <li key={`${step.title}-${index}`}>
               <span className="pr-timeline-dot">{index + 1}</span>
@@ -398,9 +425,14 @@ function FaqSection({ section }: TemplateSectionProps) {
     <section id={section.key} className="premium-section pr-alt">
       <div className="premium-wrap pr-narrow">
         <SectionHead kicker="Dúvidas" title={content.title} />
-        <div className="pr-faq">
+        <div
+          className={`pr-faq${sectionLayout(section.settings, FAQ_LAYOUTS, "abre-fecha") === "aberta" ? " site-faq-open" : ""}`}
+        >
           {content.items.map((item) => (
-            <details key={item.question}>
+            <details
+              key={item.question}
+              open={sectionLayout(section.settings, FAQ_LAYOUTS, "abre-fecha") === "aberta" || undefined}
+            >
               <summary>{item.question}</summary>
               <p>{item.answer}</p>
             </details>

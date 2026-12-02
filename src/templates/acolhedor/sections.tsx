@@ -1,3 +1,14 @@
+import {
+  ABOUT_LAYOUTS,
+  FAQ_LAYOUTS,
+  HERO_LAYOUTS,
+  ITEMS_LAYOUTS,
+  SERVICES_LAYOUTS,
+  STEPS_LAYOUTS,
+  chosenLayout,
+  layAttrs,
+  sectionLayout,
+} from "@/modules/layouts";
 import { resolveDocumentTheme } from "@/lib/sites/theme";
 import type { ReactNode } from "react";
 
@@ -78,7 +89,9 @@ function HeroSection({ section, document }: SectionProps) {
   const support =
     content.support.trim() ||
     "Acompanhamento psicológico com escuta atenta e presença.";
-  const imageUrl = content.image_url || document.professional.photo_url;
+  const layout = sectionLayout(section.settings, HERO_LAYOUTS, "lado");
+  const imageUrl =
+    layout === "centro" ? null : content.image_url || document.professional.photo_url;
   const servicesSection = homeSections(document).find(
     (item) => item.module === "services" && sectionHasNavContent(item),
   );
@@ -92,7 +105,7 @@ function HeroSection({ section, document }: SectionProps) {
   });
 
   return (
-    <section id={section.key} className="acolhedor-hero">
+    <section id={section.key} className="acolhedor-hero" data-layout={layout}>
       <div className="acolhedor-wrap acolhedor-hero-grid">
         <div>
           <p className="acolhedor-kicker">Atendimento clínico</p>
@@ -164,7 +177,10 @@ function RecognitionSection({ section }: SectionProps) {
         {content.title ? (
           <h2 className="acolhedor-title acolhedor-title-wide">{content.title}</h2>
         ) : null}
-        <ul className="acolhedor-list acolhedor-list-plain">
+        <ul
+          className="acolhedor-list acolhedor-list-plain site-lay"
+          {...layAttrs(chosenLayout(section.settings, ITEMS_LAYOUTS))}
+        >
           {content.items.map((item) => (
             <li key={`${item.title}-${item.detail}`}>
               <strong>{item.title}</strong>
@@ -181,17 +197,19 @@ function AboutSection({ section, document }: SectionProps) {
   const content = aboutContentSchema.parse(section.content ?? {});
   const logoUrl = resolveDocumentTheme(document).logoUrl;
   const name = professionalDisplayName(document.professional);
+  const layout = sectionLayout(section.settings, ABOUT_LAYOUTS, "foto-esquerda");
+  const imageUrl = layout === "texto" ? null : content.image_url;
   if (!content.title && !content.body && !content.image_url) {
     return null;
   }
   return (
     <section id={section.key} className="acolhedor-section">
-      <div className="acolhedor-wrap acolhedor-about-grid">
-        {content.image_url ? (
+      <div className="acolhedor-wrap acolhedor-about-grid" data-layout={layout}>
+        {imageUrl ? (
           <div className="acolhedor-about-visual">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={content.image_url}
+              src={imageUrl}
               alt={content.title?.trim() || "Sobre o profissional"}
               className="acolhedor-media"
             />
@@ -233,7 +251,10 @@ function ApproachSection({ section }: SectionProps) {
         {content.title ? (
           <h2 className="acolhedor-title">{content.title}</h2>
         ) : null}
-        <ul className="acolhedor-list acolhedor-list-rows">
+        <ul
+          className="acolhedor-list acolhedor-list-rows site-lay"
+          {...layAttrs(chosenLayout(section.settings, ITEMS_LAYOUTS))}
+        >
           {content.pillars.map((item) => (
             <li key={`${item.title}-${item.body}`}>
               <p className="acolhedor-item-title">{item.title}</p>
@@ -260,7 +281,11 @@ function ServicesSection({ section }: SectionProps) {
         {content.title ? (
           <h2 className="acolhedor-title acolhedor-title-wide">{content.title}</h2>
         ) : null}
-        <ul className="acolhedor-list acolhedor-list-cards acolhedor-grid-2">
+        <ul
+          className="acolhedor-list acolhedor-list-cards acolhedor-grid-2 site-lay"
+          data-layout={sectionLayout(section.settings, SERVICES_LAYOUTS, "cartoes")}
+          {...layAttrs(chosenLayout(section.settings, SERVICES_LAYOUTS) === "numerada" ? "numerada" : null)}
+        >
           {content.items.map((item) => (
             <li key={`${item.title}-${item.body}`}>
               <p className="acolhedor-item-title">{item.title}</p>
@@ -322,7 +347,10 @@ function HowItWorksSection({ section }: SectionProps) {
         {content.title ? (
           <h2 className="acolhedor-title">{content.title}</h2>
         ) : null}
-        <ol className="acolhedor-list acolhedor-steps">
+        <ol
+          className="acolhedor-list acolhedor-steps site-lay"
+          {...layAttrs(chosenLayout(section.settings, STEPS_LAYOUTS))}
+        >
           {content.steps.map((item) => (
             <li key={`${item.title}-${item.body}`}>
               <p className="acolhedor-item-title">{item.title}</p>
@@ -472,14 +500,27 @@ function FaqSection({ section }: SectionProps) {
         {content.title ? (
           <h2 className="acolhedor-title">{content.title}</h2>
         ) : null}
-        <ul className="acolhedor-list acolhedor-list-rows">
-          {content.items.map((item) => (
-            <li key={item.question}>
-              <p className="acolhedor-item-title">{item.question}</p>
-              <p className="acolhedor-item-body">{item.answer}</p>
-            </li>
-          ))}
-        </ul>
+        {sectionLayout(section.settings, FAQ_LAYOUTS, "aberta") === "abre-fecha" ? (
+          <div className="site-faq-acc acolhedor-faq-acc">
+            {content.items.map((item) => (
+              <details key={item.question}>
+                <summary>
+                  <span className="acolhedor-item-title">{item.question}</span>
+                </summary>
+                <p className="acolhedor-item-body">{item.answer}</p>
+              </details>
+            ))}
+          </div>
+        ) : (
+          <ul className="acolhedor-list acolhedor-list-rows">
+            {content.items.map((item) => (
+              <li key={item.question}>
+                <p className="acolhedor-item-title">{item.question}</p>
+                <p className="acolhedor-item-body">{item.answer}</p>
+              </li>
+            ))}
+          </ul>
+        )}
       </div>
     </section>
   );

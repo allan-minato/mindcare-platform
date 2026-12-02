@@ -11039,3 +11039,49 @@ a.mc-segmented-item {
   justify-content: flex-end;
   gap: 0.4rem;
 }
+
+/* Formato da seção no editor (esboços clicáveis) */
+.layout-picker {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.6rem, 1fr));
+  gap: 0.5rem;
+}
+.layout-option {
+  display: grid;
+  justify-items: center;
+  gap: 0.35rem;
+  padding: 0.55rem 0.4rem 0.5rem;
+  border-radius: 12px;
+  border: 1.5px solid var(--portal-line);
+  background: #fff;
+  font: inherit;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--portal-ink-soft);
+  cursor: pointer;
+  transition: border-color 0.2s var(--portal-ease), background 0.2s var(--portal-ease);
+}
+.layout-option:hover { border-color: var(--portal-line-strong); }
+.layout-option[data-selected="true"] {
+  border-color: var(--portal-sage);
+  background: var(--portal-sage-soft);
+  color: var(--portal-sage);
+}
+.layout-sketch {
+  width: 100%;
+  max-width: 5.2rem;
+  height: auto;
+  border-radius: 6px;
+  background: rgba(22, 20, 18, 0.04);
+}
+.layout-sketch rect { fill: rgba(22, 20, 18, 0.18); }
+.layout-sketch .sk-strong { fill: rgba(22, 20, 18, 0.45); }
+.layout-sketch .sk-photo { fill: rgba(31, 87, 66, 0.28); }
+.layout-sketch .sk-card { fill: #fff; stroke: rgba(22, 20, 18, 0.18); stroke-width: 0.8; }
+.layout-option[data-selected="true"] .layout-sketch .sk-strong { fill: var(--portal-sage); }
+
+.layout-picker-default { font-style: normal; font-weight: 500; color: var(--portal-ink-soft); }
+
+.layout-sketch .sk-num { font: 700 8px/1 Georgia, serif; fill: rgba(22, 20, 18, 0.55); }
+.layout-sketch .sk-dot { fill: rgba(31, 87, 66, 0.55); }
+.layout-option[data-selected="true"] .layout-sketch .sk-num { fill: var(--portal-sage); }

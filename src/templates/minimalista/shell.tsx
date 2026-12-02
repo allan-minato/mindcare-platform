@@ -1,3 +1,4 @@
+import { siteLayoutCss } from "@/templates/layouts-css";
 import { Instrument_Sans, Instrument_Serif } from "next/font/google";
 
 import { resolveDocumentTheme } from "@/lib/sites/theme";
@@ -57,7 +58,7 @@ export function MinimalistaShell({
 
   return (
     <div className={`${display.variable} ${body.variable} minimalista-root min-h-full`}>
-      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${minimalistaCss}${siteLogoCss}${siteThemeCss(document)}`}</style>
+      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${minimalistaCss}${siteLayoutCss}${siteLogoCss}${siteThemeCss(document)}`}</style>
       <SmoothAnchors />
       {banner}
       <div className="minimalista-top">
@@ -717,4 +718,53 @@ const minimalistaCss = `
   .mn-sec { padding: 4rem 0; }
   .mn-contact { padding: 4.5rem 0; }
 }
+
+/* Formatos de seção escolhidos no editor */
+.mn-hero[data-layout="fundo"] { position: relative; overflow: hidden; color: #fff; border-bottom: 0; }
+.mn-hero[data-layout="fundo"] .mn-hero-grid { grid-template-columns: minmax(0, 1fr) !important; min-height: min(78vh, 46rem); align-items: end; }
+.mn-hero[data-layout="fundo"] .mn-hero-grid > div:first-child { position: relative; z-index: 2; max-width: 44rem; }
+.mn-hero[data-layout="fundo"] .mn-hero-media { position: absolute; inset: 0; z-index: 1; }
+.mn-hero[data-layout="fundo"] .mn-hero-media img { width: 100%; height: 100%; aspect-ratio: auto; border-radius: 0; }
+.mn-hero[data-layout="fundo"] .mn-hero-media::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.78) 0%, rgba(0, 0, 0, 0.35) 55%, rgba(0, 0, 0, 0.15) 100%);
+}
+.mn-hero[data-layout="fundo"] .mn-hero-media figcaption { display: none; }
+.mn-hero[data-layout="fundo"] .mn-hero-meta { color: rgba(255, 255, 255, 0.8); border-color: rgba(255, 255, 255, 0.3); }
+.mn-hero[data-layout="fundo"] .minimalista-lead,
+.mn-hero[data-layout="fundo"] .mn-hero-badges { color: rgba(255, 255, 255, 0.82); }
+.mn-hero[data-layout="fundo"] .mn-hero-badges li::before { color: #fff; }
+.mn-hero[data-layout="fundo"] .mn-btn { background: #fff; color: #111 !important; }
+.mn-hero[data-layout="centro"] .mn-hero-grid { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; }
+.mn-hero[data-layout="centro"] .mn-hero-meta,
+.mn-hero[data-layout="centro"] .mn-actions,
+.mn-hero[data-layout="centro"] .mn-hero-badges { justify-content: center; }
+.mn-hero[data-layout="centro"] .minimalista-lead { margin-inline: auto; }
+.mn-hero[data-layout="centro"] .mn-hero-title { max-width: 18ch; margin-inline: auto; }
+
+.mn-about[data-layout="foto-esquerda"] > img { order: -1; }
+
+.mn-cards[data-layout="lista"] { grid-template-columns: minmax(0, 1fr) !important; gap: 0; background: transparent; border: 0; border-top: 1px solid var(--mn-ink); border-radius: 0; }
+.mn-cards[data-layout="lista"] li { padding: 1.4rem 0; background: transparent !important; border-bottom: 1px solid var(--mn-line); }
+.mn-cards[data-layout="colunas"] { gap: 2.5rem; background: transparent; border: 0; border-radius: 0; }
+.mn-cards[data-layout="colunas"] li { padding: 1.2rem 0 0; background: transparent !important; border-top: 1px solid var(--mn-ink); }
+@container site (min-width: 768px) {
+  .mn-about[data-layout="foto-esquerda"][data-has-image="true"] { grid-template-columns: minmax(0, 0.7fr) minmax(0, 1.3fr); }
+  .mn-cards[data-layout="colunas"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .mn-cards[data-layout="colunas"] li:last-child:nth-child(odd) { grid-column: auto; }
+}
+
+/* Tokens dos formatos de lista e formatos novos (círculo, foto larga) */
+.minimalista-root { --lay-accent: var(--mn-accent); --lay-on-accent: var(--mn-on-accent); --lay-radius: var(--mn-radius-card, 0px); }
+.mn-hero[data-layout="circulo"] .mn-hero-grid { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; }
+.mn-hero[data-layout="circulo"] .mn-hero-media { order: -1; width: 10rem; }
+.mn-hero[data-layout="circulo"] .mn-hero-media img { aspect-ratio: 1; border-radius: 999px; }
+.mn-hero[data-layout="circulo"] .mn-hero-media figcaption { display: none; }
+.mn-hero[data-layout="circulo"] .mn-hero-meta,
+.mn-hero[data-layout="circulo"] .mn-actions,
+.mn-hero[data-layout="circulo"] .mn-hero-badges { justify-content: center; }
+.mn-hero[data-layout="circulo"] .minimalista-lead,
+.mn-hero[data-layout="circulo"] .mn-hero-title { margin-inline: auto; }
+.mn-about[data-layout="foto-larga"] { grid-template-columns: minmax(0, 1fr) !important; }
+.mn-about[data-layout="foto-larga"] > img { order: -1; aspect-ratio: 21 / 9; }
 `;

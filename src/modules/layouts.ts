@@ -1,0 +1,88 @@
+import type { ModuleKey } from "@/modules/registry";
+
+/**
+ * Formatos de seção que o profissional escolhe no editor. Combinados com os
+ * modelos, deixam cada site com uma "planta" própria. Guardados em
+ * `site_sections.settings.layout`; sem valor, vale o formato padrão do modelo.
+ */
+export const HERO_LAYOUTS = ["lado", "fundo", "centro", "circulo"] as const;
+export const ABOUT_LAYOUTS = ["foto-esquerda", "foto-direita", "foto-larga", "texto"] as const;
+export const SERVICES_LAYOUTS = ["cartoes", "lista", "colunas", "numerada"] as const;
+/** Listas de itens (diferenciais, abordagem). */
+export const ITEMS_LAYOUTS = ["cartoes", "lista", "colunas", "numerada"] as const;
+export const STEPS_LAYOUTS = ["linha", "colunas", "cartoes"] as const;
+export const FAQ_LAYOUTS = ["abre-fecha", "aberta"] as const;
+
+export type HeroLayout = (typeof HERO_LAYOUTS)[number];
+export type AboutLayout = (typeof ABOUT_LAYOUTS)[number];
+export type ServicesLayout = (typeof SERVICES_LAYOUTS)[number];
+export type ItemsLayout = (typeof ITEMS_LAYOUTS)[number];
+export type StepsLayout = (typeof STEPS_LAYOUTS)[number];
+export type FaqLayout = (typeof FAQ_LAYOUTS)[number];
+
+export type LayoutOption = { value: string; label: string; hint: string };
+
+const ITEM_OPTIONS: LayoutOption[] = [
+  { value: "cartoes", label: "Cartões", hint: "Cada item num cartão" },
+  { value: "lista", label: "Lista", hint: "Um embaixo do outro, com linhas" },
+  { value: "colunas", label: "Colunas", hint: "Lado a lado, sem caixas" },
+  { value: "numerada", label: "Numerada", hint: "Números grandes ao lado de cada item" },
+];
+
+export const SECTION_LAYOUT_OPTIONS: Partial<Record<ModuleKey, LayoutOption[]>> = {
+  hero: [
+    { value: "lado", label: "Foto ao lado", hint: "Texto e foto lado a lado" },
+    { value: "fundo", label: "Foto de fundo", hint: "A foto ocupa a abertura inteira" },
+    { value: "circulo", label: "Foto em círculo", hint: "Foto redonda acima do texto, centralizada" },
+    { value: "centro", label: "Centralizada", hint: "Só o texto, no centro" },
+  ],
+  about: [
+    { value: "foto-esquerda", label: "Foto à esquerda", hint: "Foto antes do texto" },
+    { value: "foto-direita", label: "Foto à direita", hint: "Texto antes da foto" },
+    { value: "foto-larga", label: "Foto larga", hint: "Uma faixa de foto acima do texto" },
+    { value: "texto", label: "Só texto", hint: "Sem foto, texto em destaque" },
+  ],
+  services: ITEM_OPTIONS,
+  recognition: ITEM_OPTIONS,
+  approach: ITEM_OPTIONS,
+  how_it_works: [
+    { value: "linha", label: "Linha do tempo", hint: "Etapas uma embaixo da outra, ligadas por uma linha" },
+    { value: "colunas", label: "Colunas", hint: "Etapas lado a lado" },
+    { value: "cartoes", label: "Cartões", hint: "Cada etapa num cartão" },
+  ],
+  faq: [
+    { value: "abre-fecha", label: "Abre e fecha", hint: "Mostra só as perguntas; a resposta abre ao tocar" },
+    { value: "aberta", label: "Tudo aberto", hint: "Perguntas e respostas à mostra" },
+  ],
+};
+
+/** Lê o formato salvo; se não houver (ou for inválido), devolve o padrão. */
+export function sectionLayout<T extends string>(
+  settings: Record<string, unknown> | undefined,
+  allowed: readonly T[],
+  fallback: T,
+): T {
+  const value = settings?.layout;
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : fallback;
+}
+
+/**
+ * Formato escolhido para uma lista, ou null quando a pessoa não escolheu
+ * (aí o modelo usa o próprio desenho padrão e nada muda).
+ */
+export function chosenLayout<T extends string>(
+  settings: Record<string, unknown> | undefined,
+  allowed: readonly T[],
+): T | null {
+  const value = settings?.layout;
+  return typeof value === "string" && (allowed as readonly string[]).includes(value)
+    ? (value as T)
+    : null;
+}
+
+/** Atributos para ligar o estilo compartilhado de listas (templates/layouts-css). */
+export function layAttrs(layout: string | null): { "data-lay"?: string } {
+  return layout ? { "data-lay": layout } : {};
+}

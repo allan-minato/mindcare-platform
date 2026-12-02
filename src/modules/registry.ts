@@ -15,6 +15,12 @@ import {
   servicesContentSchema,
   specialtiesContentSchema,
   specialtiesSettingsSchema,
+  heroSettingsSchema,
+  aboutSettingsSchema,
+  servicesSettingsSchema,
+  itemsSettingsSchema,
+  stepsSettingsSchema,
+  faqSettingsSchema,
 } from "@/modules/schemas";
 
 export const moduleKeys = [
@@ -60,25 +66,25 @@ function defineModule<TContent extends z.ZodType, TSettings extends z.ZodType>(
 }
 
 export const moduleRegistry: Record<ModuleKey, ModuleDefinition> = {
-  hero: defineModule("hero", "Abertura", heroContentSchema, emptySettingsSchema),
+  hero: defineModule("hero", "Abertura", heroContentSchema, heroSettingsSchema),
   recognition: defineModule(
     "recognition",
     "Diferenciais",
     recognitionContentSchema,
-    emptySettingsSchema,
+    itemsSettingsSchema,
   ),
-  about: defineModule("about", "Sobre", aboutContentSchema, emptySettingsSchema),
+  about: defineModule("about", "Sobre", aboutContentSchema, aboutSettingsSchema),
   approach: defineModule(
     "approach",
     "Abordagem",
     approachContentSchema,
-    emptySettingsSchema,
+    itemsSettingsSchema,
   ),
   services: defineModule(
     "services",
     "Serviços",
     servicesContentSchema,
-    emptySettingsSchema,
+    servicesSettingsSchema,
   ),
   specialties: defineModule(
     "specialties",
@@ -90,7 +96,7 @@ export const moduleRegistry: Record<ModuleKey, ModuleDefinition> = {
     "how_it_works",
     "Como funciona",
     howItWorksContentSchema,
-    emptySettingsSchema,
+    stepsSettingsSchema,
   ),
   location: defineModule(
     "location",
@@ -116,7 +122,7 @@ export const moduleRegistry: Record<ModuleKey, ModuleDefinition> = {
     educationContentSchema,
     emptySettingsSchema,
   ),
-  faq: defineModule("faq", "Perguntas frequentes", faqContentSchema, emptySettingsSchema),
+  faq: defineModule("faq", "Perguntas frequentes", faqContentSchema, faqSettingsSchema),
 };
 
 export function isModuleKey(value: string): value is ModuleKey {

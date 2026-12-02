@@ -1,3 +1,14 @@
+import {
+  ABOUT_LAYOUTS,
+  FAQ_LAYOUTS,
+  HERO_LAYOUTS,
+  ITEMS_LAYOUTS,
+  SERVICES_LAYOUTS,
+  STEPS_LAYOUTS,
+  chosenLayout,
+  layAttrs,
+  sectionLayout,
+} from "@/modules/layouts";
 import type { ReactNode } from "react";
 
 import {
@@ -57,7 +68,8 @@ const sectionComponents: Record<ModuleKey, (props: TemplateSectionProps) => Reac
 function HeroSection({ section, document }: TemplateSectionProps) {
   const content = heroContentSchema.parse(section.content ?? {});
   const hero = heroDefaults(document, content.headline, content.support);
-  const image = content.image_url || hero.photoUrl;
+  const layout = sectionLayout(section.settings, HERO_LAYOUTS, "lado");
+  const image = layout === "centro" ? "" : content.image_url || hero.photoUrl;
   const specialty = document.professional.specialty?.trim();
   const council = formatCouncil(document.professional);
   const about = homeSections(document).find(
@@ -65,7 +77,7 @@ function HeroSection({ section, document }: TemplateSectionProps) {
   );
 
   return (
-    <section id={section.key} className="as-hero">
+    <section id={section.key} className="as-hero" data-layout={layout}>
       <div className="as-wrap as-hero-grid" data-has-image={image ? "true" : undefined}>
         <div className="as-hero-copy">
           <div className="as-hero-seal">
@@ -121,7 +133,7 @@ function RecognitionSection({ section }: TemplateSectionProps) {
       <div className="as-wrap">
         <p className="as-kicker">Diferenciais</p>
         {content.title ? <h2 className="as-title">{content.title}</h2> : null}
-        <ul className="as-grid as-grid-3">
+        <ul className="as-grid as-grid-3 site-lay" {...layAttrs(chosenLayout(section.settings, ITEMS_LAYOUTS))}>
           {content.items.map((item) => (
             <li key={`${item.title}-${item.detail}`} className="as-card as-card-accent">
               <p className="as-card-title">{item.title}</p>
@@ -138,14 +150,20 @@ function RecognitionSection({ section }: TemplateSectionProps) {
 function AboutSection({ section, document }: TemplateSectionProps) {
   const content = aboutContentSchema.parse(section.content ?? {});
   if (!content.title && !content.body && !content.image_url) return null;
+  const layout = sectionLayout(section.settings, ABOUT_LAYOUTS, "foto-esquerda");
+  const imageUrl = layout === "texto" ? "" : content.image_url;
   return (
     <section id={section.key} className="as-section as-section-alt">
       <BrandWatermark document={document} />
-      <div className="as-wrap as-split" data-has-image={content.image_url ? "true" : undefined}>
-        {content.image_url ? (
+      <div
+        className="as-wrap as-split"
+        data-layout={layout}
+        data-has-image={imageUrl ? "true" : undefined}
+      >
+        {imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={content.image_url}
+            src={imageUrl}
             alt={content.title?.trim() || "Sobre o profissional"}
             className="as-about-media"
           />
@@ -172,7 +190,10 @@ function ApproachSection({ section }: TemplateSectionProps) {
       <div className="as-wrap">
         <p className="as-kicker">Abordagem</p>
         {content.title ? <h2 className="as-title">{content.title}</h2> : null}
-        <ol className="as-grid as-grid-2 as-numbered">
+        <ol
+          className="as-grid as-grid-2 as-numbered site-lay"
+          {...layAttrs(chosenLayout(section.settings, ITEMS_LAYOUTS))}
+        >
           {content.pillars.map((item, index) => (
             <li key={`${item.title}-${index}`} className="as-card">
               <span className="as-number">{String(index + 1).padStart(2, "0")}</span>
@@ -195,7 +216,11 @@ function ServicesSection({ section }: TemplateSectionProps) {
       <div className="as-wrap">
         <p className="as-kicker">Serviços</p>
         {content.title ? <h2 className="as-title">{content.title}</h2> : null}
-        <ul className="as-grid as-grid-3">
+        <ul
+          className="as-grid as-grid-3 as-services site-lay"
+          data-layout={sectionLayout(section.settings, SERVICES_LAYOUTS, "cartoes")}
+          {...layAttrs(chosenLayout(section.settings, SERVICES_LAYOUTS) === "numerada" ? "numerada" : null)}
+        >
           {content.items.map((item) => (
             <li key={`${item.title}-${item.body}`} className="as-card as-card-tinted">
               <p className="as-card-title">{item.title}</p>
@@ -237,7 +262,7 @@ function HowItWorksSection({ section }: TemplateSectionProps) {
       <div className="as-wrap">
         <p className="as-kicker">Como funciona</p>
         {content.title ? <h2 className="as-title">{content.title}</h2> : null}
-        <ol className="as-steps">
+        <ol className="as-steps site-lay" {...layAttrs(chosenLayout(section.settings, STEPS_LAYOUTS))}>
           {content.steps.map((step, index) => (
             <li key={`${step.title}-${index}`}>
               <span className="as-step-dot">{index + 1}</span>
@@ -355,9 +380,15 @@ function FaqSection({ section }: TemplateSectionProps) {
       <div className="as-narrow">
         <p className="as-kicker">Dúvidas</p>
         {content.title ? <h2 className="as-title">{content.title}</h2> : null}
-        <div className="as-faq">
+        <div
+          className={`as-faq${sectionLayout(section.settings, FAQ_LAYOUTS, "abre-fecha") === "aberta" ? " site-faq-open" : ""}`}
+        >
           {content.items.map((item) => (
-            <details key={item.question} className="as-faq-item">
+            <details
+              key={item.question}
+              className="as-faq-item"
+              open={sectionLayout(section.settings, FAQ_LAYOUTS, "abre-fecha") === "aberta" || undefined}
+            >
               <summary>
                 <span>{item.question}</span>
                 <span className="as-faq-icon" aria-hidden="true" />
@@ -372,6 +403,53 @@ function FaqSection({ section }: TemplateSectionProps) {
 }
 
 export const assinaturaSectionsCss = `
+.as-hero[data-layout="circulo"] .as-hero-grid { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; }
+.as-hero[data-layout="circulo"] .as-hero-media { order: -1; width: 11rem; }
+.as-hero[data-layout="circulo"] .as-hero-media img { aspect-ratio: 1; border-radius: 999px; }
+.as-hero[data-layout="circulo"] .as-hero-media-badge { left: auto; right: -0.5rem; bottom: 0; }
+.as-hero[data-layout="circulo"] .as-hero-seal { display: none; }
+.as-hero[data-layout="circulo"] .as-hero-copy { justify-items: center; text-align: center; }
+.as-hero[data-layout="circulo"] .as-hero-title,
+.as-hero[data-layout="circulo"] .as-lead { margin-inline: auto; }
+.as-hero[data-layout="circulo"] .as-pills,
+.as-hero[data-layout="circulo"] .as-hero-actions { justify-content: center; }
+.as-split[data-layout="foto-larga"] { grid-template-columns: minmax(0, 1fr) !important; }
+.as-split[data-layout="foto-larga"] > img { aspect-ratio: 21 / 9; }
+
+/* Formatos de seção escolhidos no editor */
+.as-hero[data-layout="fundo"] { color: #fff; }
+.as-hero[data-layout="fundo"] .as-hero-grid { grid-template-columns: minmax(0, 1fr) !important; min-height: min(78vh, 46rem); align-items: end; position: static; }
+.as-hero[data-layout="fundo"] .as-hero-copy { position: relative; z-index: 2; max-width: 42rem; }
+.as-hero[data-layout="fundo"] .as-hero-media { position: absolute; inset: 0; z-index: 1; }
+.as-hero[data-layout="fundo"] .as-hero-media img { height: 100%; aspect-ratio: auto; border-radius: 0; box-shadow: none; }
+.as-hero[data-layout="fundo"] .as-hero-media::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(10, 10, 12, 0.8) 0%, rgba(10, 10, 12, 0.45) 60%, rgba(10, 10, 12, 0.15) 100%);
+}
+.as-hero[data-layout="fundo"] .as-hero-media-badge { display: none; }
+.as-hero[data-layout="fundo"] .as-lead { color: rgba(255, 255, 255, 0.85); }
+.as-hero[data-layout="fundo"] .as-kicker { color: #fff; }
+.as-hero[data-layout="fundo"] .as-kicker::before { background: #fff; }
+.as-hero[data-layout="fundo"] .as-pill { background: rgba(255, 255, 255, 0.16); color: #fff; }
+.as-hero[data-layout="fundo"] .as-btn-ghost { color: #fff !important; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.5); }
+.as-hero[data-layout="centro"] .as-hero-grid { grid-template-columns: minmax(0, 1fr) !important; }
+.as-hero[data-layout="centro"] .as-hero-copy { justify-items: center; text-align: center; }
+.as-hero[data-layout="centro"] .as-hero-title,
+.as-hero[data-layout="centro"] .as-lead { margin-inline: auto; }
+.as-hero[data-layout="centro"] .as-pills,
+.as-hero[data-layout="centro"] .as-hero-actions { justify-content: center; }
+
+.as-split[data-layout="texto"] { width: min(760px, calc(100% - 2.5rem)); }
+.as-split[data-layout="foto-direita"] > img { order: 2; }
+
+.as-services[data-layout="lista"] { grid-template-columns: minmax(0, 1fr) !important; gap: 0; }
+.as-services[data-layout="lista"] > li { padding: 1.4rem 0; border: 0; border-bottom: 1px solid var(--as-line); border-radius: 0; background: transparent !important; box-shadow: none; }
+.as-services[data-layout="colunas"] > li { padding: 1.2rem 0 0; border: 0; border-top: 3px solid var(--as-accent); border-radius: 0; background: transparent !important; box-shadow: none; }
+.as-services[data-lay="numerada"] > li { background: transparent !important; }
+@container site (min-width: 768px) {
+  .as-split[data-layout="foto-direita"][data-has-image="true"] { grid-template-columns: 1.2fr 0.8fr; }
+}
+
 .as-hero {
   position: relative;
   padding: 4.5rem 0 5rem;
