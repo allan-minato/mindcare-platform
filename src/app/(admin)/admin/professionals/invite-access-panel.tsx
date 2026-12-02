@@ -4,6 +4,7 @@ import { useActionState } from "react";
 
 import {
   inviteProfessionalAccess,
+  resendProfessionalInvite,
   setProfessionalAccessActive,
   type InviteProfessionalState,
 } from "@/app/(admin)/admin/professionals/invite-actions";
@@ -17,6 +18,8 @@ type InviteAccessPanelProps = {
     is_active: boolean;
     invited_at: string;
   } | null;
+  /** Ainda não completou o cadastro do primeiro acesso. */
+  setupPending?: boolean;
 };
 
 const initialState: InviteProfessionalState = {};
@@ -25,6 +28,7 @@ export function InviteAccessPanel({
   professionalId,
   defaultEmail,
   access,
+  setupPending = false,
 }: InviteAccessPanelProps) {
   const invite = inviteProfessionalAccess.bind(null, professionalId);
   const [inviteState, inviteAction, invitePending] = useActionState(
@@ -39,8 +43,15 @@ export function InviteAccessPanel({
       action={
         access ? (
           <StatusChip
-            live={access.is_active}
-            label={access.is_active ? "Acesso ativo" : "Acesso inativo"}
+            live={access.is_active && !setupPending}
+            pending={access.is_active && setupPending}
+            label={
+              !access.is_active
+                ? "Acesso inativo"
+                : setupPending
+                  ? "Aguardando primeiro acesso"
+                  : "Acesso ativo"
+            }
           />
         ) : null
       }
@@ -53,8 +64,12 @@ export function InviteAccessPanel({
             </span>
             <span className="portal-hint">
               Convidado em {formatDate(access.invited_at)}
+              {setupPending ? " · ainda não completou o cadastro" : ""}
             </span>
           </div>
+          {setupPending && access.is_active ? (
+            <ResendInvite professionalId={professionalId} />
+          ) : null}
           <ActiveToggle
             professionalId={professionalId}
             isActive={access.is_active}
@@ -102,6 +117,21 @@ export function InviteAccessPanel({
         </form>
       )}
     </PortalSection>
+  );
+}
+
+function ResendInvite({ professionalId }: { professionalId: string }) {
+  const bound = resendProfessionalInvite.bind(null, professionalId);
+  const [state, action, pending] = useActionState(bound, initialState);
+
+  return (
+    <form action={action} className="grid gap-2">
+      <button type="submit" disabled={pending} className="portal-btn portal-btn-sm portal-btn-ghost">
+        {pending ? "Reenviando…" : "Reenviar convite"}
+      </button>
+      {state.error ? <p className="portal-error">{state.error}</p> : null}
+      {state.success ? <p className="portal-hint">{state.success}</p> : null}
+    </form>
   );
 }
 

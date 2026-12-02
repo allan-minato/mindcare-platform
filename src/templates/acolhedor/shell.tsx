@@ -1,3 +1,4 @@
+import { siteLayoutCss } from "@/templates/layouts-css";
 import { Cormorant_Garamond, Outfit } from "next/font/google";
 
 import {
@@ -18,10 +19,8 @@ import {
 } from "@/templates/shared";
 import { CurrentYear } from "@/templates/current-year";
 import { scrollRevealCss } from "@/templates/scroll-reveal-css";
-import {
-  SiteMobileNav,
-  siteMobileNavCss,
-} from "@/templates/site-mobile-nav";
+import { SiteMobileNav } from "@/templates/site-mobile-nav";
+import { siteMobileNavCss } from "@/templates/site-mobile-nav-css";
 import { SmoothAnchors } from "@/templates/smooth-anchors";
 import { siteLogoCss, siteThemeCss } from "@/templates/theme-css";
 import { resolveDocumentTheme } from "@/lib/sites/theme";
@@ -82,7 +81,7 @@ export function AcolhedorShell({
     <div
       className={`${display.variable} ${body.variable} acolhedor-root min-h-full`}
     >
-      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${acolhedorCss}${siteLogoCss}${siteThemeCss(document)}`}</style>
+      <style>{`${previewBannerCss}${scrollRevealCss}${siteMobileNavCss}${acolhedorCss}${siteLayoutCss}${siteLogoCss}${siteThemeCss(document)}`}</style>
       <SmoothAnchors />
       {banner}
       <div className="acolhedor-top">
@@ -143,6 +142,12 @@ export function AcolhedorShell({
         <div className="acolhedor-wrap">
           <div className="acolhedor-footer-grid">
             <div className="acolhedor-footer-brand">
+              {theme.logoUrl ? (
+                <span className="acolhedor-medallion acolhedor-medallion-sm" aria-hidden="true">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={theme.logoUrl} alt="" />
+                </span>
+              ) : null}
               <p className="acolhedor-footer-name">{name}</p>
               <p className="acolhedor-footer-blurb">{brandBlurb}</p>
             </div>
@@ -1028,4 +1033,106 @@ const acolhedorCss = `
     align-items: start;
   }
 }
+
+/* Logo: assinatura do Sobre e medalhão no contato e no rodapé */
+.acolhedor-signoff {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  margin-top: 2rem;
+}
+.acolhedor-signoff-line {
+  width: 2.5rem;
+  height: 1px;
+  background: var(--ac-gold);
+}
+.acolhedor-signoff-logo {
+  height: 2.6rem;
+  width: auto;
+  max-width: 7rem;
+  object-fit: contain;
+}
+.acolhedor-signoff-name {
+  font-family: var(--font-acolhedor-display), Georgia, serif;
+  font-style: italic;
+  font-size: 1.25rem;
+  color: var(--ac-gold-deep);
+}
+.acolhedor-medallion {
+  display: inline-grid;
+  place-items: center;
+  width: 5.5rem;
+  height: 5.5rem;
+  margin-bottom: 1.4rem;
+  border-radius: 999px;
+  background: var(--ac-paper);
+  box-shadow: 0 0 0 1px rgb(var(--ac-gold-rgb) / 0.6), 0 0 0 6px rgb(var(--ac-gold-rgb) / 0.12);
+}
+.acolhedor-medallion img {
+  width: 64%;
+  height: 64%;
+  object-fit: contain;
+}
+.acolhedor-cta .acolhedor-medallion {
+  display: grid;
+  margin: 0 auto 1.4rem;
+}
+.acolhedor-medallion-sm {
+  width: 4rem;
+  height: 4rem;
+  margin-bottom: 0.4rem;
+}
+
+/* Formatos de seção escolhidos no editor */
+.acolhedor-hero[data-layout="fundo"] { color: var(--ac-paper); }
+.acolhedor-hero[data-layout="fundo"]::before,
+.acolhedor-hero[data-layout="fundo"]::after { display: none; }
+.acolhedor-hero[data-layout="fundo"] .acolhedor-hero-grid { grid-template-columns: minmax(0, 1fr) !important; position: static; }
+.acolhedor-hero[data-layout="fundo"] .acolhedor-hero-grid > div:first-child { position: relative; z-index: 2; max-width: 40rem; }
+.acolhedor-hero[data-layout="fundo"] .acolhedor-media-frame {
+  position: absolute; inset: 0; z-index: 1; aspect-ratio: auto; border-radius: 0; box-shadow: none;
+}
+.acolhedor-hero[data-layout="fundo"] .acolhedor-media-frame::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(18, 18, 18, 0.82) 0%, rgba(18, 18, 18, 0.55) 50%, rgba(18, 18, 18, 0.25) 100%);
+}
+.acolhedor-hero[data-layout="fundo"] .acolhedor-title { color: var(--ac-paper); }
+.acolhedor-hero[data-layout="fundo"] .acolhedor-lead,
+.acolhedor-hero[data-layout="fundo"] .acolhedor-hero-meta { color: rgba(250, 250, 250, 0.82); }
+.acolhedor-hero[data-layout="fundo"] .acolhedor-hero-secondary { color: var(--ac-paper); border-color: rgba(250, 250, 250, 0.5); }
+.acolhedor-hero[data-layout="fundo"] .acolhedor-btn { background: var(--ac-paper); color: var(--ac-ink); border-color: var(--ac-paper); }
+.acolhedor-hero[data-layout="centro"] .acolhedor-hero-grid { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; }
+.acolhedor-hero[data-layout="centro"] .acolhedor-title { margin-inline: auto; }
+.acolhedor-hero[data-layout="centro"] .acolhedor-lead { margin-inline: auto; }
+.acolhedor-hero[data-layout="centro"] .acolhedor-hero-actions { justify-content: center; }
+.acolhedor-hero[data-layout="centro"] .acolhedor-kicker { justify-content: center; }
+
+.acolhedor-about-grid[data-layout="texto"] { grid-template-columns: minmax(0, 1fr) !important; max-width: 46rem; }
+.acolhedor-about-grid[data-layout="foto-direita"] > .acolhedor-about-visual { order: 2; }
+
+.acolhedor-list-cards[data-layout="lista"] { grid-template-columns: minmax(0, 1fr) !important; gap: 0; }
+.acolhedor-list-cards[data-layout="lista"] > li {
+  padding: 1.6rem 0; border: 0; border-bottom: 1px solid var(--ac-line-light); border-radius: 0; background: transparent;
+}
+.acolhedor-list-cards[data-layout="lista"] > li:hover { transform: none; }
+.acolhedor-list-cards[data-layout="colunas"] > li {
+  padding: 1.4rem 0 0; border: 0; border-top: 2px solid var(--ac-gold); border-radius: 0; background: transparent;
+}
+.acolhedor-list-cards[data-layout="colunas"] > li:hover { transform: none; }
+@container site (min-width: 768px) {
+  .acolhedor-about-grid[data-layout="foto-direita"] { grid-template-columns: 1.1fr 0.9fr; }
+  .acolhedor-list-cards[data-layout="colunas"] { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 2.5rem; }
+}
+
+/* Tokens dos formatos de lista e formatos novos (círculo, foto larga) */
+.acolhedor-root { --lay-accent: var(--ac-gold); --lay-on-accent: var(--ac-on-gold, #121212); --lay-radius: var(--ac-radius-lg, 14px); }
+.acolhedor-hero[data-layout="circulo"] .acolhedor-hero-grid { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; gap: 2rem; }
+.acolhedor-hero[data-layout="circulo"] .acolhedor-media-frame { order: -1; width: 11rem; aspect-ratio: 1; border-radius: 999px; }
+.acolhedor-hero[data-layout="circulo"] .acolhedor-title,
+.acolhedor-hero[data-layout="circulo"] .acolhedor-lead { margin-inline: auto; }
+.acolhedor-hero[data-layout="circulo"] .acolhedor-hero-actions { justify-content: center; }
+.acolhedor-hero[data-layout="circulo"] { padding-top: 9rem; }
+.acolhedor-about-grid[data-layout="foto-larga"] { grid-template-columns: minmax(0, 1fr) !important; }
+.acolhedor-about-grid[data-layout="foto-larga"] > .acolhedor-about-visual { aspect-ratio: 21 / 9; }
+.acolhedor-faq-acc .acolhedor-item-title { margin: 0; }
 `;

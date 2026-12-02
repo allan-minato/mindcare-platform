@@ -54,7 +54,7 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
     <PortalPage wide className="theme-page">
       <PortalPageHeader
         compact
-        title="Cores, fontes e logo"
+        title="Identidade visual"
         lead={`${site.name} · deixe o site com a cara do profissional`}
         meta={
           <StatusChip
@@ -120,7 +120,7 @@ export default async function AdminSiteVisualPage({ params }: PageProps) {
           siteId={site.id}
           previewHref={`/preview/${id}`}
           suggestAction={suggestTheme}
-          aiHref={`/admin/sites/${id}/ai`}
+          aiHref={`/admin/sites/${id}?vista=ia`}
         />
       </PortalSection>
     </PortalPage>

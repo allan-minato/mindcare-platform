@@ -39,7 +39,7 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
     return (
       <AiRunFailed
         errorMessage={run.error?.message}
-        studioHref={`/admin/sites/${id}/ai`}
+        studioHref={`/admin/sites/${id}?vista=ia`}
       />
     );
   }
@@ -49,7 +49,7 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
       <PortalPage>
         <PortalPageHeader
           compact
-          backHref={`/admin/sites/${id}/ai`}
+          backHref={`/admin/sites/${id}?vista=ia`}
           backLabel="Voltar"
           title="Gerando…"
           lead="Aguarde a conclusão desta execução e atualize a página."
@@ -67,10 +67,10 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
     <PortalPage wide>
       <PortalPageHeader
         compact
-        backHref={`/admin/sites/${id}/ai`}
-        backLabel="Estúdio de IA"
-        title="Revisar sugestões geradas"
-        lead="Compare cada módulo sugerido pela IA e escolha exatamente o que deseja aplicar ao rascunho. Nada é publicado automaticamente."
+        backHref={`/admin/sites/${id}?vista=ia`}
+        backLabel="IA e documentos"
+        title="Revisar a proposta da IA"
+        lead="Leia cada parte, desmarque o que não quiser usar e aplique. Depois você ajusta tudo no editor, e nada vai ao ar sem a publicação da equipe."
       />
       <AiReviewPanel
         siteId={id}
@@ -81,7 +81,8 @@ export default async function AdminSiteAiRunPage({ params }: PageProps) {
         mapped={preview.mapped}
         review={preview.review}
         appliedAt={lastAppliedAt(run.field_decisions)}
-        editorHref={`/admin/sites/${id}`}
+        editorHref={`/admin/sites/${id}?vista=conteudo`}
+        studioHref={`/admin/sites/${id}?vista=ia`}
       />
     </PortalPage>
   );

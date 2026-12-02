@@ -8,6 +8,7 @@ import {
   useRef,
   useState,
   type ComponentType,
+  type CSSProperties,
   type ReactNode,
 } from "react";
 
@@ -40,6 +41,7 @@ import {
 import {
   SiteNavProvider,
   type SiteNavSummary,
+  type SitePublishSummary,
 } from "@/components/portal/site-nav-context";
 import {
   SITE_AREA_META,
@@ -152,12 +154,12 @@ function buildBreadcrumbs(
         if (sub === "ai") {
           crumbs.push(
             segments[4]
-              ? { label: "Criar com IA", href: `${siteRoot}/ai` }
-              : { label: "Criar com IA" },
+              ? { label: "IA e documentos", href: `${siteRoot}?vista=ia` }
+              : { label: "IA e documentos" },
           );
           if (segments[4]) crumbs.push({ label: "Revisar sugestões" });
         } else if (sub === "seo") {
-          crumbs.push({ label: "SEO" });
+          crumbs.push({ label: "Aparecer no Google" });
         } else if (sub === "blog") {
           crumbs.push(
             segments[4]
@@ -693,17 +695,121 @@ function SiteSidebarNav({
         </div>
       </div>
 
-      <div className="mc-nav-group">
-        <a
-          href={`/preview/${site.id}`}
-          target="_blank"
-          rel="noreferrer"
-          className="mc-nav-item"
-        >
-          <IconExternalLink size={17} />
-          <span className="mc-nav-item-label">Ver prévia do site</span>
-        </a>
+      {site.showPreview === false ? null : (
+        <div className="mc-nav-group">
+          <a
+            href={`/preview/${site.id}`}
+            target="_blank"
+            rel="noreferrer"
+            className="mc-nav-item"
+          >
+            <IconExternalLink size={17} />
+            <span className="mc-nav-item-label">Ver prévia do site</span>
+          </a>
+        </div>
+      )}
+
+      {site.publish ? (
+        <SidebarPublishCard publish={site.publish} isLive={site.isLive} onNavigate={onNavigate} />
+      ) : null}
+    </div>
+  );
+}
+
+const PUBLISH_STATE_TEXT: Record<string, { title: string; body: string; cta?: string }> = {
+  pending: { title: "Pedido enviado", body: "A equipe MindCare publica em até 2 dias úteis.", cta: "Ver pedido" },
+  in_progress: { title: "Equipe finalizando", body: "Estamos cuidando dos últimos detalhes.", cta: "Ver pedido" },
+  awaiting_approval: { title: "Sua aprovação", body: "A equipe ajustou algumas coisas. Confira antes de ir ao ar.", cta: "Revisar e aprovar" },
+  approved: { title: "Aprovado", body: "A equipe vai colocar o site no ar.", cta: "Ver pedido" },
+  live: { title: "No ar e atualizado", body: "Mudou algo? O botão de envio volta a aparecer aqui." },
+};
+
+/**
+ * "Enviar para publicação" sempre à vista no menu do site, com o progresso
+ * dos itens essenciais. Quando tudo está pronto, o botão ganha destaque.
+ */
+function SidebarPublishCard({
+  publish,
+  isLive,
+  onNavigate,
+}: {
+  publish: SitePublishSummary;
+  isLive: boolean;
+  onNavigate: () => void;
+}) {
+  if (publish.state !== "draft") {
+    const text = PUBLISH_STATE_TEXT[publish.state];
+    const needsMe = publish.state === "awaiting_approval";
+    return (
+      <div className="mc-publish-card" data-state={publish.state}>
+        <p className="mc-publish-title">{text.title}</p>
+        <p className="mc-publish-body">{text.body}</p>
+        {text.cta ? (
+          <Link
+            href={publish.href}
+            className={needsMe ? "mc-publish-btn" : "mc-publish-link"}
+            data-ready={needsMe ? "true" : undefined}
+            onClick={onNavigate}
+          >
+            {needsMe ? <span className="mc-publish-shine" aria-hidden="true" /> : null}
+            <span>{text.cta}</span>
+          </Link>
+        ) : null}
       </div>
+    );
+  }
+
+  const missing = publish.essentialsTotal - publish.essentialsDone;
+  const ready = missing === 0;
+  const progress = publish.essentialsTotal > 0 ? publish.essentialsDone / publish.essentialsTotal : 0;
+  return (
+    <div className="mc-publish-card" data-state="draft" data-ready={ready ? "true" : undefined}>
+      <div className="mc-publish-head">
+        <span
+          className="mc-publish-ring"
+          style={{ "--mc-publish-progress": `${Math.round(progress * 100)}%` } as CSSProperties}
+          aria-hidden="true"
+        >
+          <span>
+            {publish.essentialsDone}/{publish.essentialsTotal}
+          </span>
+        </span>
+        <div>
+          <p className="mc-publish-title">{isLive ? "Mudanças fora do ar" : "Publicar o site"}</p>
+          <p className="mc-publish-body">
+            {ready
+              ? "Tudo pronto para ir ao ar!"
+              : `Falta${missing > 1 ? "m" : ""} ${missing} ${missing > 1 ? "itens essenciais" : "item essencial"}:`}
+          </p>
+        </div>
+      </div>
+      {!ready && publish.missing.length > 0 ? (
+        <ul className="mc-publish-missing">
+          {publish.missing.slice(0, 3).map((item) => (
+            <li key={item.key}>
+              <Link href={item.href} onClick={onNavigate} title={`Resolver: ${item.label}`}>
+                <span className="mc-publish-missing-dot" aria-hidden="true" />
+                <span className="mc-publish-missing-label">{item.label}</span>
+                <span className="mc-publish-missing-go" aria-hidden="true">
+                  →
+                </span>
+              </Link>
+            </li>
+          ))}
+          {publish.missing.length > 3 ? (
+            <li className="mc-publish-missing-more">e mais {publish.missing.length - 3} no checklist</li>
+          ) : null}
+        </ul>
+      ) : null}
+      <Link
+        href={publish.href}
+        className="mc-publish-btn"
+        data-ready={ready ? "true" : undefined}
+        onClick={onNavigate}
+      >
+        {ready ? <span className="mc-publish-shine" aria-hidden="true" /> : null}
+        <span>Enviar para publicação</span>
+      </Link>
     </div>
   );
 }

@@ -61,6 +61,34 @@ export const specialtiesContentSchema = z.object({
   items: z.array(z.string().trim().min(1).max(120)).default([]),
 });
 
+/** Formato da seção escolhido no editor (ver modules/layouts.ts). */
+/** Ponto da foto que fica sempre visível (em % da largura e da altura). */
+const photoFocusSchema = z.object({
+  x: z.number().min(0).max(100),
+  y: z.number().min(0).max(100),
+});
+export const heroSettingsSchema = z.object({
+  layout: z.enum(["lado", "fundo", "centro", "circulo"]).optional(),
+  focus: photoFocusSchema.optional(),
+});
+export const aboutSettingsSchema = z.object({
+  layout: z.enum(["foto-esquerda", "foto-direita", "foto-larga", "texto"]).optional(),
+  focus: photoFocusSchema.optional(),
+});
+export const servicesSettingsSchema = z.object({
+  layout: z.enum(["cartoes", "lista", "colunas", "numerada"]).optional(),
+});
+/** Diferenciais e abordagem. */
+export const itemsSettingsSchema = z.object({
+  layout: z.enum(["cartoes", "lista", "colunas", "numerada"]).optional(),
+});
+export const stepsSettingsSchema = z.object({
+  layout: z.enum(["linha", "colunas", "cartoes"]).optional(),
+});
+export const faqSettingsSchema = z.object({
+  layout: z.enum(["abre-fecha", "aberta"]).optional(),
+});
+
 export const specialtiesSettingsSchema = z.object({
   display: z.enum(["tags", "cards"]).default("tags"),
 });

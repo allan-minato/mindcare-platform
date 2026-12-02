@@ -2,8 +2,10 @@ import {
   Cormorant_Garamond,
   DM_Sans,
   DM_Serif_Display,
+  Fraunces,
   Instrument_Sans,
   Instrument_Serif,
+  Inter_Tight,
   Lora,
   Nunito_Sans,
   Outfit,
@@ -53,6 +55,13 @@ const lora = Lora({
   preload: false,
 });
 const nunitoSans = Nunito_Sans({ subsets: ["latin"], preload: false });
+const fraunces = Fraunces({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  preload: false,
+});
+const interTight = Inter_Tight({ subsets: ["latin"], preload: false });
 
 export const FONT_PAIR_FAMILIES: Record<
   FontPairKey,
@@ -77,5 +86,9 @@ export const FONT_PAIR_FAMILIES: Record<
   humanista: {
     display: lora.style.fontFamily,
     body: nunitoSans.style.fontFamily,
+  },
+  revista: {
+    display: fraunces.style.fontFamily,
+    body: interTight.style.fontFamily,
   },
 };

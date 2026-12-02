@@ -2,11 +2,13 @@ import type { ReactNode } from "react";
 
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { AcolhedorBlogList, AcolhedorBlogPost } from "@/templates/acolhedor/blog";
+import { AssinaturaBlogList, AssinaturaBlogPost } from "@/templates/assinatura/blog";
 import {
   MinimalistaBlogList,
   MinimalistaBlogPost,
 } from "@/templates/minimalista/blog";
 import { PremiumBlogList, PremiumBlogPost } from "@/templates/premium/blog";
+import { RevistaBlogList, RevistaBlogPost } from "@/templates/revista/blog";
 import { PREVIEW_BANNER_CLASS } from "@/templates/shared";
 
 type BlogListProps = {
@@ -46,6 +48,22 @@ export function BlogListRenderer({
           basePath={basePath}
         />
       );
+    case "assinatura":
+      return (
+        <AssinaturaBlogList
+          document={document}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
+    case "revista":
+      return (
+        <RevistaBlogList
+          document={document}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
     case "premium":
       return (
         <PremiumBlogList
@@ -80,6 +98,24 @@ export function BlogPostRenderer({
     case "minimalista":
       return (
         <MinimalistaBlogPost
+          document={document}
+          post={post}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
+    case "assinatura":
+      return (
+        <AssinaturaBlogPost
+          document={document}
+          post={post}
+          banner={previewBanner}
+          basePath={basePath}
+        />
+      );
+    case "revista":
+      return (
+        <RevistaBlogPost
           document={document}
           post={post}
           banner={previewBanner}

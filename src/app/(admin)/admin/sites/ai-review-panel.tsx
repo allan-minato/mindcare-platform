@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, type ReactNode } from "react";
+import { useActionState, useState, type CSSProperties, type ReactNode } from "react";
 import Link from "next/link";
 
 import {
@@ -11,11 +11,13 @@ import { StatusChip } from "@/components/portal";
 import { useActionToast } from "@/components/portal/toast";
 import {
   IconAlertCircle,
+  IconArrowLeft,
   IconArrowRight,
   IconCheck,
   IconCheckCircle,
   IconChevronDown,
-  IconLock,
+  IconSparkles,
+  IconUser,
 } from "@/components/portal/icons";
 import type { ReviewContext } from "@/lib/ai-content/apply";
 import type { MappedDraft } from "@/lib/ai-content/map-to-site-draft";
@@ -34,6 +36,8 @@ type AiReviewPanelProps = {
   /** Quando a proposta já foi aplicada ao rascunho (null = ainda não). */
   appliedAt: string | null;
   editorHref: string;
+  /** Volta para "IA e documentos" (antes de aplicar). */
+  studioHref: string;
 };
 
 /** Mesmos nomes de campo do editor de seções. */
@@ -58,6 +62,9 @@ const MISSING_LABELS: Record<string, string> = {
   "professional_facts.education": "Formação",
   "professional_facts.trajectory_summary": "Trajetória",
   "professional_facts.philosophy": "Filosofia de trabalho",
+  "professional_facts.approaches": "Abordagens",
+  "professional_facts.specialties": "Áreas de atuação",
+  "professional_facts.differentials": "Diferenciais",
   "site_copy.about.credential": "Registro no Sobre",
   "site_copy.education_items": "Itens de formação",
   "site_copy.location_body": "Texto de atendimento",
@@ -66,8 +73,23 @@ const MISSING_LABELS: Record<string, string> = {
   "site_copy.professional_suggestions.bio": "Bio do perfil",
 };
 
+/** Último pedaço do caminho, quando não há nome pronto (inglês → português). */
+const MISSING_WORDS: Record<string, string> = {
+  approaches: "Abordagens",
+  specialties: "Áreas de atuação",
+  differentials: "Diferenciais",
+  education: "Formação",
+  trajectory_summary: "Trajetória",
+  philosophy: "Filosofia de trabalho",
+  credentials_summary: "Registro e títulos",
+  display_name: "Nome profissional",
+  bio: "Bio",
+};
+
 function missingLabel(path: string): string {
-  return MISSING_LABELS[path] ?? path.split(".").pop()?.replace(/_/g, " ") ?? path;
+  if (MISSING_LABELS[path]) return MISSING_LABELS[path];
+  const last = path.split(".").pop() ?? path;
+  return MISSING_WORDS[last] ?? last.replace(/_/g, " ");
 }
 
 type FieldValue = { text: string } | { list: string[] };
@@ -126,17 +148,19 @@ function CompareField({
   label,
   current,
   suggested,
+  currentTag = "Hoje no site",
 }: {
   label: string;
-  /** undefined = valor atual não disponível; mostra só a sugestão. */
+  currentTag?: string;
+  /** undefined = não há texto atual para comparar; mostra só a sugestão. */
   current: FieldValue | null | undefined;
   suggested: FieldValue | null;
 }) {
-  if (current === undefined) {
+  if (current === undefined || current === null) {
     return (
       <div className="ai-review-field">
         <span className="ai-review-field-label">{label}</span>
-        <div className="ai-review-cell ai-review-cell-suggested">
+        <div className="ai-review-cell ai-review-cell-suggested ai-review-cell-solo">
           <ValueView value={suggested} />
         </div>
       </div>
@@ -156,11 +180,11 @@ function CompareField({
       ) : (
         <div className="ai-review-compare">
           <div className="ai-review-cell ai-review-cell-current">
-            <span className="ai-review-cell-tag">Atual</span>
+            <span className="ai-review-cell-tag">{currentTag}</span>
             <ValueView value={current} />
           </div>
           <div className="ai-review-cell ai-review-cell-suggested">
-            <span className="ai-review-cell-tag">Sugerido</span>
+            <span className="ai-review-cell-tag">Sugestão da IA</span>
             <ValueView value={suggested} />
           </div>
         </div>
@@ -170,212 +194,250 @@ function CompareField({
 }
 
 function ReviewCard({
+  id,
+  index,
   title,
   description,
   checked,
   onToggle,
   checkboxName,
   checkboxValue,
-  optional,
+  badge,
+  notes,
+  collapsible,
+  keepBodyWhenOff = false,
+  offNote = "Esta parte não será usada. O texto de hoje continua como está.",
   children,
 }: {
+  id?: string;
+  /** Número da parte no passo a passo (1, 2, 3…). */
+  index?: number;
   title: string;
   description?: string;
   checked: boolean;
   onToggle: (checked: boolean) => void;
   checkboxName: string;
   checkboxValue?: string;
-  optional?: ReactNode;
+  badge?: ReactNode;
+  /** Avisos que valem para esta parte. */
+  notes?: string[];
+  /** Só quando há comparação lado a lado: o texto começa recolhido. */
+  collapsible: boolean;
+  /** Mostra a sugestão mesmo desmarcada (ex.: perfil, que vem desmarcado). */
+  keepBodyWhenOff?: boolean;
+  /** Texto mostrado quando a parte fica de fora. */
+  offNote?: string;
   children: ReactNode;
 }) {
   const [expanded, setExpanded] = useState(false);
   return (
-    <section className={`ai-review-card mc-card-rise${checked ? "" : " is-skipped"}`}>
+    <section
+      id={id}
+      className={`ai-review-card mc-card-rise${checked ? "" : " is-skipped"}`}
+      data-has-notes={notes?.length ? "true" : undefined}
+    >
       <div className="ai-review-card-head">
         <div className="ai-review-card-check">
-          <span className="ai-review-card-title">{title}</span>
-          {optional}
+          {index !== undefined ? (
+            <span className="ai-review-card-index" aria-hidden="true">
+              {checked ? index : "–"}
+            </span>
+          ) : null}
+          <div className="ai-review-card-heading">
+            <span className="ai-review-card-title">{title}</span>
+            {description ? <span className="ai-review-card-desc">{description}</span> : null}
+          </div>
+          {badge}
         </div>
-        <label className="mc-switch" title={checked ? "Será aplicado" : "Não será aplicado"}>
-          <input
-            type="checkbox"
-            name={checkboxName}
-            value={checkboxValue}
-            checked={checked}
-            onChange={(event) => onToggle(event.target.checked)}
-          />
-          <span className="mc-switch-track" aria-hidden="true" />
-          <span className="sr-only">Aplicar {title}</span>
+        <label className="ai-review-use">
+          <span className="ai-review-use-label">{checked ? "Usar esta parte" : "Não usar"}</span>
+          <span className="mc-switch">
+            <input
+              type="checkbox"
+              name={checkboxName}
+              value={checkboxValue}
+              checked={checked}
+              onChange={(event) => onToggle(event.target.checked)}
+            />
+            <span className="mc-switch-track" aria-hidden="true" />
+          </span>
+          <span className="sr-only">Usar {title}</span>
         </label>
       </div>
-      {description ? <p className="ai-review-card-desc">{description}</p> : null}
-      <div className={`ai-review-card-body${expanded ? " is-expanded" : ""}`}>
+      {!checked && !keepBodyWhenOff ? (
+        <p className="ai-review-skipped-note">
+          {offNote}
+        </p>
+      ) : null}
+      {checked && notes?.length ? (
+        <ul className="ai-review-notes" aria-label={`Pontos para conferir em ${title}`}>
+          {notes.map((note) => (
+            <li key={note}>
+              <IconAlertCircle size={14} />
+              <span>{note}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <div
+        className={`ai-review-card-body${!collapsible || expanded ? " is-expanded" : ""}`}
+        hidden={!checked && !keepBodyWhenOff}
+      >
         {children}
       </div>
-      <button
-        type="button"
-        className="ai-review-toggle"
-        onClick={() => setExpanded((value) => !value)}
-        aria-expanded={expanded}
-      >
-        {expanded ? "Mostrar menos" : "Ver texto completo"}
-      </button>
+      {collapsible && (checked || keepBodyWhenOff) ? (
+        <button
+          type="button"
+          className="ai-review-toggle"
+          onClick={() => setExpanded((value) => !value)}
+          aria-expanded={expanded}
+        >
+          {expanded ? "Mostrar menos" : "Ver texto completo"}
+        </button>
+      ) : null}
     </section>
   );
 }
 
-type CheckGroup = {
-  key: string;
-  tone: "danger" | "warn" | "info";
-  title: string;
-  items: string[];
-  hint: string;
-};
-
 /**
- * Um card só com tudo o que vale conferir antes de aplicar. Documentos de
- * outra pessoa abrem o card sozinhos e vêm primeiro; o resto fica resumido.
+ * Resumo do topo. Documentos de outra pessoa continuam com destaque; os
+ * outros avisos aparecem dentro de cada parte, e aqui viram atalhos até ela.
  */
-function ReviewChecks({
+const REVIEW_STEPS = [
+  "Documentos",
+  "Gerar",
+  "Revisar e aplicar",
+  "Modelo e textos",
+  "Publicação pela equipe",
+];
+
+function ReviewSummary({
   identity,
-  sensitive,
-  concept,
+  noteTargets,
   missing,
+  applied,
 }: {
   identity: string[];
-  sensitive: string[];
-  concept: string[];
+  noteTargets: Array<{ id: string; label: string; count: number }>;
   missing: string[];
+  applied: boolean;
 }) {
-  const groups: CheckGroup[] = [
-    {
-      key: "identity",
-      tone: "danger" as const,
-      title: "Documentos de outra pessoa?",
-      items: identity,
-      hint: "Se os PDFs forem de outra pessoa, não aplique: volte ao estúdio e troque os documentos.",
-    },
-    {
-      key: "sensitive",
-      tone: "warn" as const,
-      title: "Ética profissional",
-      items: sensitive,
-      hint: "Ajuste no editor depois de aplicar, ou desligue a seção.",
-    },
-    {
-      key: "concept",
-      tone: "warn" as const,
-      title: "Conceito característico",
-      items: concept,
-      hint: "Dá para incluir no editor depois de aplicar.",
-    },
-    {
-      key: "missing",
-      tone: "info" as const,
-      title: "Não encontrado nos PDFs",
-      items: missing,
-      hint: "A IA não inventou esses dados. Preencha no editor ou no perfil, se quiser.",
-    },
-  ].filter((group) => group.items.length > 0);
-
-  if (groups.length === 0) {
-    return (
-      <div className="ai-checks ai-checks-ok mc-card-rise" role="status">
-        <span className="ai-checks-icon" aria-hidden="true">
-          <IconCheck size={16} />
-        </span>
-        <div>
-          <strong>Nada para conferir</strong>
-          <p>A proposta passou em todas as verificações automáticas.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const total = groups.reduce(
-    (sum, group) => sum + (group.key === "missing" ? 1 : group.items.length),
-    0,
-  );
-  const urgent = identity.length > 0;
+  const noteTotal = noteTargets.reduce((sum, item) => sum + item.count, 0);
+  const currentStep = applied ? 3 : 2;
 
   return (
-    <details
-      className="ai-checks mc-card-rise"
-      data-tone={urgent ? "danger" : "warn"}
-      open={urgent}
-    >
-      <summary>
-        <span className="ai-checks-icon" aria-hidden="true">
-          <IconAlertCircle size={16} />
-        </span>
-        <span className="ai-checks-head">
-          <strong>
-            {total} {total === 1 ? "ponto para conferir" : "pontos para conferir"}
-          </strong>
-          <span className="ai-checks-tags">
-            {groups.map((group) => (
-              <span key={group.key} className="ai-checks-tag" data-tone={group.tone}>
-                {group.title}
+    <div className="ai-review-summary mc-card-rise">
+      <ol className="ai-progress-steps" aria-label="Etapas">
+        {REVIEW_STEPS.map((label, index) => {
+          const state = index < currentStep ? "done" : index === currentStep ? "current" : "todo";
+          return (
+            <li
+              key={label}
+              data-state={state}
+              style={{ "--step-delay": `${index * 90}ms` } as CSSProperties}
+            >
+              <span className="ai-progress-bar" aria-hidden="true">
+                <span />
               </span>
+              <span className="ai-progress-label">
+                {state === "done" ? <IconCheck size={11} /> : null}
+                {label}
+              </span>
+            </li>
+          );
+        })}
+      </ol>
+      {identity.length > 0 ? (
+        <section className="ai-checks-group" data-tone="danger">
+          <span className="ai-checks-group-title">Documentos de outra pessoa?</span>
+          <ul>
+            {identity.map((item) => (
+              <li key={item}>{item}</li>
             ))}
+          </ul>
+          <span className="ai-checks-hint">
+            Se os PDFs forem de outra pessoa, não aplique: volte e troque os documentos.
           </span>
-        </span>
-        <IconChevronDown size={16} className="ai-checks-chevron" />
-      </summary>
-      <div className="ai-checks-body">
-        {groups.map((group) => (
-          <section key={group.key} className="ai-checks-group" data-tone={group.tone}>
-            <span className="ai-checks-group-title">{group.title}</span>
-            {group.key === "missing" ? (
-              <div className="flex flex-wrap gap-1.5">
-                {group.items.map((item) => (
-                  <span key={item} className="beta-pill">
-                    {item}
-                  </span>
-                ))}
-              </div>
-            ) : (
-              <ul>
-                {group.items.map((item) => (
-                  <li key={item}>{item}</li>
-                ))}
-              </ul>
-            )}
-            <span className="ai-checks-hint">{group.hint}</span>
-          </section>
-        ))}
-      </div>
-    </details>
-  );
-}
+        </section>
+      ) : null}
 
-function runStatusLabel(status: string) {
-  switch (status) {
-    case "applied":
-      return "Aplicada ao rascunho";
-    case "completed":
-    case "completed_with_gaps":
-      return "Pronta para revisão";
-    default:
-      return status;
-  }
+      {noteTotal > 0 ? (
+        <div className="ai-review-summary-row">
+          <span className="ai-review-summary-icon" data-tone="warn" aria-hidden="true">
+            <IconAlertCircle size={15} />
+          </span>
+          <div className="ai-review-summary-text">
+            <strong>
+              {noteTotal} {noteTotal === 1 ? "ponto para conferir" : "pontos para conferir"}
+            </strong>
+            <span>Estão marcados dentro de cada parte. Toque para ir até lá:</span>
+            <span className="ai-review-summary-links">
+              {noteTargets.map((item) => (
+                <a key={item.id} href={`#${item.id}`} className="ai-review-summary-link">
+                  {item.label}
+                  <span>{item.count}</span>
+                </a>
+              ))}
+            </span>
+          </div>
+        </div>
+      ) : identity.length === 0 ? (
+        <div className="ai-review-summary-row">
+          <span className="ai-review-summary-icon" data-tone="ok" aria-hidden="true">
+            <IconCheck size={15} />
+          </span>
+          <div className="ai-review-summary-text">
+            <strong>Nada para conferir</strong>
+            <span>A proposta passou em todas as verificações automáticas.</span>
+          </div>
+        </div>
+      ) : null}
+
+      {missing.length > 0 ? (
+        <details className="ai-review-missing">
+          <summary>
+            <span>
+              <strong>{missing.length}</strong>{" "}
+              {missing.length === 1
+                ? "informação não estava nos PDFs"
+                : "informações não estavam nos PDFs"}
+              . A IA não inventou nada.
+            </span>
+            <IconChevronDown size={15} className="ai-checks-chevron" />
+          </summary>
+          <div className="ai-review-missing-body">
+            <div className="flex flex-wrap gap-1.5">
+              {missing.map((item) => (
+                <span key={item} className="beta-pill">
+                  {item}
+                </span>
+              ))}
+            </div>
+            <span className="ai-checks-hint">
+              Se quiser, complete depois no editor ou em Meu perfil.
+            </span>
+          </div>
+        </details>
+      ) : null}
+    </div>
+  );
 }
 
 export function AiReviewPanel({
   siteId,
   portal,
   runId,
-  status,
   missingFields,
   mapped,
   review,
   appliedAt,
   editorHref,
+  studioHref,
 }: AiReviewPanelProps) {
   const action = applySiteGeneration.bind(null, siteId, portal, runId);
   const [state, formAction, pending] = useActionState(action, initialState);
   // O botão fica no fim da página: o aviso flutuante confirma onde o usuário está.
-  useActionToast(pending, state, "Proposta aplicada ao rascunho");
+  useActionToast(pending, state, "Proposta aplicada ao seu site");
   const applied = Boolean(appliedAt) || Boolean(state.success);
   const appliedLabel = appliedAt
     ? `Aplicada em ${new Date(appliedAt).toLocaleString("pt-BR", {
@@ -386,9 +448,12 @@ export function AiReviewPanel({
       })}`
     : "Aplicada ao rascunho";
 
-  const [selectedModules, setSelectedModules] = useState<
-    Record<string, boolean>
-  >(() =>
+  // Primeira revisão: o site ainda não tem texto, então não há o que comparar.
+  const hasCurrentText = Object.values(review.currentSections).some((content) =>
+    Object.values(content ?? {}).some((value) => formatValue(value) !== null),
+  );
+
+  const [selectedModules, setSelectedModules] = useState<Record<string, boolean>>(() =>
     Object.fromEntries(mapped.sections.map((s) => [s.module_key, true])),
   );
   const [applySeo, setApplySeo] = useState(Boolean(mapped.seo));
@@ -397,6 +462,7 @@ export function AiReviewPanel({
   const selectedModuleCount = mapped.sections.filter(
     (s) => selectedModules[s.module_key],
   ).length;
+  const siteParts = mapped.sections.length + (mapped.seo ? 1 : 0);
   const totalSelected =
     selectedModuleCount +
     (mapped.seo && applySeo ? 1 : 0) +
@@ -406,7 +472,32 @@ export function AiReviewPanel({
     setSelectedModules(
       Object.fromEntries(mapped.sections.map((s) => [s.module_key, checked])),
     );
+    if (mapped.seo) setApplySeo(checked);
   }
+
+  const notesFor = (key: string) => review.sectionNotes[key] ?? [];
+  const outline = [
+    ...mapped.sections.map((section) => ({
+      id: `revisar-${section.module_key}`,
+      label: moduleLabel(section.module_key as ModuleKey),
+      checked: Boolean(selectedModules[section.module_key]),
+      notes: notesFor(section.module_key).length,
+    })),
+    ...(mapped.seo
+      ? [{ id: "revisar-seo", label: "Google", checked: applySeo, notes: notesFor("seo").length }]
+      : []),
+  ];
+  const totalParts = outline.length + (mapped.professional ? 1 : 0);
+  const noteTargets = [
+    ...mapped.sections.map((section) => ({
+      id: `revisar-${section.module_key}`,
+      label: moduleLabel(section.module_key as ModuleKey),
+      count: notesFor(section.module_key).length,
+    })),
+    ...(mapped.seo
+      ? [{ id: "revisar-seo", label: "Google", count: notesFor("seo").length }]
+      : []),
+  ].filter((item) => item.count > 0);
 
   return (
     <div className="flex flex-col gap-5">
@@ -424,65 +515,91 @@ export function AiReviewPanel({
           <div className="flex items-start gap-2.5">
             <IconCheckCircle size={18} className="shrink-0 mt-0.5" />
             <div>
-              <strong>Alterações aplicadas ao rascunho.</strong>{" "}
+              <strong>Pronto, o texto já está no seu site.</strong>{" "}
               <span>{state.success}</span>
             </div>
           </div>
-          <Link
-            href={editorHref}
-            className="portal-btn portal-btn-primary portal-btn-sm"
-          >
-            <span>Abrir no editor</span>
+          <Link href={editorHref} className="portal-btn portal-btn-primary portal-btn-sm">
+            <span>Ver e ajustar os textos</span>
             <IconArrowRight size={14} />
           </Link>
         </div>
       ) : null}
 
-      <ReviewChecks
+      <ReviewSummary
         identity={review.identityWarnings}
-        sensitive={review.sensitiveWarnings}
-        concept={review.conceptWarnings}
+        noteTargets={noteTargets}
         missing={[...new Set(missingFields.map(missingLabel))]}
+        applied={applied}
       />
 
       <div className="ai-review-controls">
         <div className="flex flex-wrap items-center gap-2.5">
-          <StatusChip
-            live={applied}
-            pending={!applied}
-            label={applied ? appliedLabel : runStatusLabel(status)}
-          />
+          {applied ? <StatusChip live label={appliedLabel} /> : null}
           <span className="text-sm text-[var(--portal-muted)]">
-            Cada seção ligada substitui o texto atual dela no rascunho.
+            {hasCurrentText
+              ? "Cada parte marcada troca o texto de hoje pela sugestão."
+              : `As ${siteParts} partes vêm marcadas. Desmarque o que não quiser usar.`}
           </span>
         </div>
 
-        {mapped.sections.length > 1 ? (
+        {siteParts > 1 ? (
           <div className="flex items-center gap-1.5">
             <button
               type="button"
               className="portal-btn portal-btn-ghost portal-btn-sm"
               onClick={() => setAllModules(true)}
             >
-              Ligar todas
+              Marcar todas
             </button>
             <button
               type="button"
               className="portal-btn portal-btn-ghost portal-btn-sm"
               onClick={() => setAllModules(false)}
             >
-              Desligar todas
+              Desmarcar todas
             </button>
           </div>
         ) : null}
       </div>
 
-      <form action={formAction} className="flex flex-col gap-3.5">
-        {mapped.sections.map((section) => {
-          const current = review.currentSections[section.module_key];
+      <form action={formAction} className="ai-review-layout">
+        <nav className="ai-review-outline" aria-label="Partes da proposta">
+          <span className="ai-review-outline-title">Partes do site</span>
+          <ol>
+            {outline.map((item, index) => (
+              <li key={item.id}>
+                <a
+                  href={`#${item.id}`}
+                  className="ai-review-outline-link"
+                  data-off={item.checked ? undefined : "true"}
+                >
+                  <span className="ai-review-outline-mark" aria-hidden="true">
+                    {item.checked ? <IconCheck size={11} /> : index + 1}
+                  </span>
+                  <span className="ai-review-outline-label">{item.label}</span>
+                  {item.notes > 0 && item.checked ? (
+                    <span className="ai-review-outline-warn" title={`${item.notes} para conferir`}>
+                      {item.notes}
+                    </span>
+                  ) : null}
+                </a>
+              </li>
+            ))}
+          </ol>
+          <span className="ai-review-outline-foot">
+            {outline.filter((item) => item.checked).length} de {outline.length} em uso
+          </span>
+        </nav>
+
+        <div className="ai-review-parts">
+        {mapped.sections.map((section, sectionIndex) => {
+          const current = hasCurrentText ? review.currentSections[section.module_key] : undefined;
           return (
             <ReviewCard
               key={section.module_key}
+              id={`revisar-${section.module_key}`}
+              index={sectionIndex + 1}
               title={moduleLabel(section.module_key as ModuleKey)}
               description={moduleDescription(section.module_key)}
               checked={Boolean(selectedModules[section.module_key])}
@@ -494,12 +611,19 @@ export function AiReviewPanel({
               }
               checkboxName="modules"
               checkboxValue={section.module_key}
+              notes={notesFor(section.module_key)}
+              collapsible={hasCurrentText}
+              offNote={
+                hasCurrentText
+                  ? undefined
+                  : "Esta parte não será usada. Ela fica vazia, e você pode escrever depois no editor."
+              }
             >
               {fieldKeys(section.content).map((key) => (
                 <CompareField
                   key={key}
                   label={FIELD_LABELS[key] ?? key}
-                  current={formatValue(current?.[key])}
+                  current={current ? formatValue(current[key]) : undefined}
                   suggested={formatValue(section.content[key])}
                 />
               ))}
@@ -509,11 +633,15 @@ export function AiReviewPanel({
 
         {mapped.seo ? (
           <ReviewCard
-            title="Como aparece no Google (SEO)"
+            id="revisar-seo"
+            index={mapped.sections.length + 1}
+            title="Como aparece no Google"
             description="Título e descrição do resultado de busca."
             checked={applySeo}
             onToggle={setApplySeo}
             checkboxName="apply_seo"
+            notes={notesFor("seo")}
+            collapsible={false}
           >
             <CompareField
               label="Título"
@@ -529,72 +657,115 @@ export function AiReviewPanel({
         ) : null}
 
         {mapped.professional ? (
-          <ReviewCard
-            title="Sugestões de perfil"
-            description="Bio, especialidade e formação. Desmarcado por padrão: CRP, WhatsApp e dados factuais nunca são alterados pela IA."
-            checked={applyProfile}
-            onToggle={setApplyProfile}
-            checkboxName="apply_professional"
-            optional={
-              <span className="beta-pill inline-flex items-center gap-1">
-                <IconLock size={11} />
-                Opcional
+          <div className="ai-review-profile">
+            <div className="ai-review-profile-head">
+              <span className="ai-review-profile-icon" aria-hidden="true">
+                <IconUser size={16} />
               </span>
-            }
-          >
-            {mapped.professional.bio ? (
-              <CompareField
-                label="Bio"
-                current={formatValue(review.currentBio)}
-                suggested={formatValue(mapped.professional.bio)}
-              />
-            ) : null}
-            {mapped.professional.specialty ? (
-              <CompareField
-                label="Especialidade"
-                current={undefined}
-                suggested={formatValue(mapped.professional.specialty)}
-              />
-            ) : null}
-            {mapped.professional.education?.length ? (
-              <CompareField
-                label="Formação"
-                current={undefined}
-                suggested={formatValue(mapped.professional.education)}
-              />
-            ) : null}
-          </ReviewCard>
+              <div>
+                <strong>Sugestões para o seu perfil</strong>
+                <span>
+                  Opcional e separado do site: muda o que está em Meu perfil. Vem
+                  desmarcado. Registro, WhatsApp e dados oficiais nunca são
+                  alterados pela IA.
+                </span>
+              </div>
+            </div>
+            <ReviewCard
+              title="Bio, especialidade e formação"
+              checked={applyProfile}
+              onToggle={setApplyProfile}
+              checkboxName="apply_professional"
+              collapsible={false}
+              keepBodyWhenOff
+            >
+              {mapped.professional.bio ? (
+                <CompareField
+                  label="Bio"
+                  currentTag="Hoje no perfil"
+                  current={formatValue(review.currentBio)}
+                  suggested={formatValue(mapped.professional.bio)}
+                />
+              ) : null}
+              {mapped.professional.specialty ? (
+                <CompareField
+                  label="Especialidade"
+                  current={undefined}
+                  suggested={formatValue(mapped.professional.specialty)}
+                />
+              ) : null}
+              {mapped.professional.education?.length ? (
+                <CompareField
+                  label="Formação"
+                  current={undefined}
+                  suggested={formatValue(mapped.professional.education)}
+                />
+              ) : null}
+            </ReviewCard>
+          </div>
         ) : null}
 
-        <div className="ai-review-applybar">
-          <span className="ai-review-applybar-count">
-            <strong key={totalSelected} className="mc-pop">
-              {totalSelected} {totalSelected === 1 ? "item" : "itens"}
-            </strong>{" "}
-            {applied ? "na última aplicação" : "serão aplicados ao rascunho"}
-          </span>
-          <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={editorHref}
-            className={`portal-btn ${applied ? "portal-btn-primary" : "portal-btn-ghost"}`}
-          >
-            {applied ? "Ver no editor" : "Voltar ao editor"}
-          </Link>
-          <button
-            type="submit"
-            className={`portal-btn ${applied ? "portal-btn-ghost" : "portal-btn-primary"}`}
-            disabled={pending || totalSelected === 0}
-          >
-            <IconCheck size={15} />
-            <span>
-              {pending
-                ? "Aplicando ao rascunho…"
-                : applied
-                  ? "Aplicar de novo"
-                  : "Aplicar"}
+        <div className="ai-review-applybar" data-applied={applied ? "true" : undefined}>
+          <div className="ai-review-applybar-info">
+            <span
+              className="ai-review-applybar-ring"
+              style={{ "--ring": `${Math.round((totalSelected / Math.max(totalParts, 1)) * 100)}` } as CSSProperties}
+              aria-hidden="true"
+            >
+              <span key={totalSelected} className="mc-pop">
+                {totalSelected}
+              </span>
             </span>
-          </button>
+            <span className="ai-review-applybar-count">
+              <strong>
+                {totalSelected} {totalSelected === 1 ? "parte" : "partes"}
+              </strong>
+              <span>
+                {applied
+                  ? "na última aplicação"
+                  : totalSelected === 1
+                    ? "será usada no seu site"
+                    : "serão usadas no seu site"}
+              </span>
+            </span>
           </div>
+          <div className="ai-review-applybar-actions">
+            {applied ? (
+              <>
+                <button
+                  type="submit"
+                  className="portal-btn portal-btn-ghost"
+                  disabled={pending || totalSelected === 0}
+                >
+                  {pending ? "Aplicando…" : "Aplicar de novo"}
+                </button>
+                <Link href={editorHref} className="ai-launch-btn ai-review-apply-btn">
+                  <span className="ai-launch-btn-shine" aria-hidden="true" />
+                  <span>Ver e ajustar os textos</span>
+                  <IconArrowRight size={16} />
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href={studioHref} className="portal-btn portal-btn-ghost">
+                  <IconArrowLeft size={14} />
+                  <span>Voltar</span>
+                </Link>
+                <button
+                  type="submit"
+                  className="ai-launch-btn ai-review-apply-btn"
+                  data-busy={pending ? "true" : undefined}
+                  disabled={pending || totalSelected === 0}
+                >
+                  <span className="ai-launch-btn-halo" aria-hidden="true" />
+                  <span className="ai-launch-btn-shine" aria-hidden="true" />
+                  <IconSparkles size={17} className="ai-launch-btn-icon" />
+                  <span>{pending ? "Aplicando ao seu site…" : "Aplicar ao meu site"}</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
         </div>
       </form>
     </div>

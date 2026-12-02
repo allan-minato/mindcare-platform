@@ -26,13 +26,21 @@ export default async function ProfessionalsPage() {
         lead="Gerencie psicólogos e psiquiatras cadastrados, registros profissionais e convites de acesso ao portal."
         actions={
           canWrite ? (
-            <Link
-              href="/admin/professionals/new"
-              className="portal-btn portal-btn-primary"
-            >
-              <IconPlus size={15} />
-              <span>Novo profissional</span>
-            </Link>
+            <>
+              <Link
+                href="/admin/professionals/new"
+                className="portal-btn portal-btn-ghost"
+              >
+                Cadastro completo
+              </Link>
+              <Link
+                href="/admin/professionals/liberar"
+                className="portal-btn portal-btn-primary"
+              >
+                <IconPlus size={15} />
+                <span>Liberar acesso</span>
+              </Link>
+            </>
           ) : null
         }
       />

@@ -25,7 +25,7 @@ export type SiteWorkspaceArea =
 type SiteWorkspaceNavProps = {
   siteId: string;
   basePath: "/admin" | "/app";
-  /** Domínios só no admin por enquanto. */
+  /** Endereço do site (domínio próprio). */
   showDomains?: boolean;
 };
 
@@ -34,23 +34,23 @@ export const SITE_AREA_META: Record<
   { label: string; hint: string; icon: ComponentType<IconProps> }
 > = {
   editor: {
-    label: "Página inicial",
-    hint: "Textos e seções do site",
+    label: "Textos e seções",
+    hint: "Escreva, ordene e mostre as seções",
     icon: IconLayout,
   },
   visual: {
     label: "Identidade visual",
-    hint: "Cores, fontes e logo",
+    hint: "Direções, fotos, cores e fontes",
     icon: IconImage,
   },
   ai: {
-    label: "Criar com IA",
+    label: "IA e documentos",
     hint: "PDFs e propostas de conteúdo",
     icon: IconSparkles,
   },
-  seo: { label: "SEO", hint: "Busca e compartilhamento", icon: IconSearch },
+  seo: { label: "Aparecer no Google", hint: "Busca, região e link no WhatsApp", icon: IconSearch },
   blog: { label: "Blog", hint: "Artigos do site", icon: IconBookOpen },
-  domains: { label: "Domínios", hint: "Endereço próprio", icon: IconGlobe },
+  domains: { label: "Endereço do site", hint: "Seu domínio próprio", icon: IconGlobe },
 };
 
 export function resolveSiteArea(
@@ -61,7 +61,8 @@ export function resolveSiteArea(
     return "visual";
   }
   if (pathname.startsWith(`${root}/ai`)) {
-    return "ai";
+    // A revisão das propostas faz parte de "Textos e seções".
+    return "editor";
   }
   if (pathname.startsWith(`${root}/seo`)) {
     return "seo";
@@ -84,7 +85,6 @@ export function siteWorkspaceItems(
   const items: Array<{ area: SiteWorkspaceArea; href: string }> = [
     { area: "editor", href: root },
     { area: "visual", href: `${root}/visual` },
-    { area: "ai", href: `${root}/ai` },
     { area: "seo", href: `${root}/seo` },
     { area: "blog", href: `${root}/blog` },
   ];
@@ -101,7 +101,7 @@ export function siteWorkspaceItems(
 export function SiteWorkspaceNav({
   siteId,
   basePath,
-  showDomains = basePath === "/admin",
+  showDomains = true,
 }: SiteWorkspaceNavProps) {
   const pathname = usePathname();
   const root = `${basePath}/sites/${siteId}`;

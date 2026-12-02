@@ -1,4 +1,4 @@
-export const templateKeys = ["acolhedor", "minimalista", "premium"] as const;
+export const templateKeys = ["acolhedor", "minimalista", "premium", "assinatura", "revista"] as const;
 
 export type TemplateKey = (typeof templateKeys)[number];
 
@@ -36,7 +36,16 @@ export function templateLabel(key: TemplateKey) {
       return "Minimalista";
     case "premium":
       return "Premium";
+    case "assinatura":
+      return "Assinatura";
+    case "revista":
+      return "Revista";
   }
+}
+
+/** Artigo do nome do modelo: "o Acolhedor", "a Assinatura", "a Revista". */
+export function templateArticle(key: TemplateKey): "o" | "a" {
+  return key === "assinatura" || key === "revista" ? "a" : "o";
 }
 
 export function sectionsForTemplate(key: TemplateKey): SectionBlueprint[] {

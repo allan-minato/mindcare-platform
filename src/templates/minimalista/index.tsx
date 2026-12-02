@@ -1,7 +1,10 @@
 import type { ReactNode } from "react";
 
 import type { SiteDocument } from "@/lib/sites/document";
-import { renderMinimalistaSection } from "@/templates/minimalista/sections";
+import {
+  minimalistaSectionsCss,
+  renderMinimalistaSection,
+} from "@/templates/minimalista/sections";
 import { MinimalistaShell } from "@/templates/minimalista/shell";
 import { homeSections, ScrollReveal } from "@/templates/shared";
 
@@ -20,6 +23,7 @@ export function MinimalistaTemplate({
 
   return (
     <MinimalistaShell document={document} banner={banner} basePath={basePath}>
+      <style>{minimalistaSectionsCss}</style>
       {sections.map((section, index) => {
         const node = renderMinimalistaSection(section, document);
         const isHero = section.module === "hero";

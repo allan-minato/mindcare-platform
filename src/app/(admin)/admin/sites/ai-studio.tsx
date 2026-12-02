@@ -2,10 +2,6 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { AiDocumentsPanel } from "@/app/(admin)/admin/sites/ai-documents-panel";
-import {
-  AiImprovePanel,
-  type ImproveSectionOption,
-} from "@/app/(admin)/admin/sites/ai-improve-panel";
 import { StatusChip } from "@/components/portal";
 import { SegmentedTabs } from "@/components/portal/segmented-tabs";
 import {
@@ -14,9 +10,12 @@ import {
   IconChevronRight,
   IconLock,
   IconSparkles,
+  IconUpload,
 } from "@/components/portal/icons";
 import {
+  AI_DOCUMENT_TYPE_LABELS,
   MAX_GENERATION_RUNS_PER_SITE_PER_DAY,
+  aiDocumentTypes,
   countRunsToday,
   documentsReadyForGenerate,
   formatShortDate,
@@ -33,7 +32,6 @@ import {
   conceptWarnings,
   sensitiveCopyWarnings,
 } from "@/lib/ai-content/identity-check";
-import type { SiteSection } from "@/lib/sites/schema";
 import { moduleLabel, type ModuleKey } from "@/modules/registry";
 
 type AiStudioProps = {
@@ -41,35 +39,9 @@ type AiStudioProps = {
   portal: "admin" | "app";
   /** Site no ar e sem mudanças esperando publicação. */
   publishedUpToDate: boolean;
-  /** Seções do rascunho, para o refinamento mostrar o texto atual. */
-  sections: SiteSection[];
-  /** Seção já escolhida no refinamento (?secao= vindo do editor). */
-  initialModule?: string;
+  /** Site nunca publicado: o próprio profissional ainda escolhe o modelo. */
+  neverPublished?: boolean;
 };
-
-/** Primeiros textos da seção, para a pessoa reconhecer o que vai refinar. */
-function sectionPreview(content: Record<string, unknown>): string {
-  const parts: string[] = [];
-  for (const key of ["headline", "title", "support", "body", "note"]) {
-    const value = content[key];
-    if (typeof value === "string" && value.trim()) parts.push(value.trim());
-  }
-  for (const key of ["items", "pillars", "steps", "badges"]) {
-    const value = content[key];
-    if (Array.isArray(value)) {
-      for (const item of value.slice(0, 4)) {
-        if (typeof item === "string") parts.push(item);
-        else if (item && typeof item === "object") {
-          const obj = item as Record<string, unknown>;
-          const label = obj.title ?? obj.question;
-          if (typeof label === "string") parts.push(label);
-        }
-      }
-    }
-  }
-  const text = parts.join(" · ");
-  return text.length > 260 ? `${text.slice(0, 259).trimEnd()}…` : text;
-}
 
 /** Uma linha que resume a geração no histórico. */
 function runSummary(run: ContentGenerationRun): string | null {
@@ -95,6 +67,14 @@ function runSummary(run: ContentGenerationRun): string | null {
     .join(" · ");
 }
 
+/** "Dossiê de Marca e Posicionamento" → "o Dossiê de Marca", para caber no botão. */
+function shortDocLabel(label: string) {
+  if (label.startsWith("Dossiê")) return "o Dossiê de Marca";
+  if (label.startsWith("Ficha")) return "a Ficha do Paciente";
+  if (label.startsWith("Mapa")) return "o Mapa de Identidade";
+  return label;
+}
+
 function actionLabel(action: string) {
   if (action === "generate") return "Geração completa do site";
   if (action === "improve") return "Refinamento de seção";
@@ -107,7 +87,8 @@ type NextStep = {
   eyebrow: string;
   title: string;
   description: string;
-  primary?: { label: string; href: string };
+  /** Link para outra tela, ou `pickFile`: abre direto o seletor de PDF do campo. */
+  primary?: { label: string; href?: string; pickFile?: string };
   secondary?: { label: string; href: string };
 };
 
@@ -136,7 +117,17 @@ function NextStepCard({
               {step.secondary.label}
             </Link>
           ) : null}
-          {step.primary ? (
+          {step.primary?.pickFile ? (
+            // O <label> aponta para o campo de arquivo do documento que falta:
+            // um clique já abre a escolha do PDF.
+            <label
+              htmlFor={`pdf-${step.primary.pickFile}`}
+              className="portal-btn portal-btn-primary mc-press ai-next-pick"
+            >
+              <IconUpload size={14} />
+              <span>{step.primary.label}</span>
+            </label>
+          ) : step.primary?.href ? (
             <Link href={step.primary.href} className="portal-btn portal-btn-primary mc-press">
               <span>{step.primary.label}</span>
               <IconArrowRight size={14} />
@@ -240,8 +231,7 @@ export async function AiStudio({
   siteId,
   portal,
   publishedUpToDate,
-  sections,
-  initialModule,
+  neverPublished = false,
 }: AiStudioProps) {
   const base = portal === "admin" ? "/admin/sites" : "/app/sites";
   const [documents, runs, usedToday] = await Promise.all([
@@ -257,11 +247,6 @@ export async function AiStudio({
     (run): run is ContentGenerationRun & { canonical_package: CanonicalContentPackage } =>
       run.action === "generate" && Boolean(run.canonical_package),
   );
-  const improveOptions: ImproveSectionOption[] = sections.map((section) => ({
-    moduleKey: section.module_key,
-    label: moduleLabel(section.module_key as ModuleKey),
-    preview: sectionPreview(section.content as Record<string, unknown>),
-  }));
   const latestReviewable = withStatus.find(({ status }) => status.reviewable);
   // A etapa segue a proposta mais recente: se há uma nova esperando revisão,
   // é ela que conta, mesmo que uma anterior já tenha sido aplicada.
@@ -273,31 +258,59 @@ export async function AiStudio({
         ? 2
         : !publishedUpToDate
           ? 3
-          : 4;
+          : 5;
   const stateFor = (index: number): StepState =>
     index < stage ? "done" : index === stage ? "current" : "todo";
   const progress = [
     { label: "Documentos", state: stateFor(0) },
     { label: "Gerar", state: stateFor(1) },
     { label: "Revisar e aplicar", state: stateFor(2) },
-    { label: "Publicação pela equipe", state: stateFor(3) },
+    { label: "Modelo e textos", state: stateFor(3) },
+    { label: "Publicação pela equipe", state: stateFor(4) },
   ];
 
   const reviewHref = (runId: string) => `${base}/${siteId}/ai/${runId}`;
+
+  // Passo a passo: cada aba só abre depois do passo anterior.
+  const tabLocks = {
+    marca: latestUnderstanding
+      ? undefined
+      : ready
+        ? "Liberado depois de gerar a proposta"
+        : "Primeiro envie os 3 documentos e gere a proposta",
+    historico: runs.length > 0 ? undefined : "Aparece depois da primeira geração",
+  };
   let nextStep: NextStep;
   if (!ready) {
+    // O botão já abre o seletor do primeiro PDF que falta, na ordem da mentoria.
+    const nextMissing = aiDocumentTypes.find(
+      (type) => documents[type]?.status !== "extracted",
+    );
+    const sentCount = aiDocumentTypes.length - missing.length;
     nextStep = {
-      eyebrow: "Para começar",
-      title: "Envie os 3 documentos da mentoria",
-      description: `Ainda faltam: ${missing.join(", ") || "PDFs válidos"}.`,
-      primary: { label: "Enviar documentos", href: "#gerar" },
+      eyebrow: sentCount === 0 ? "Para começar" : `${sentCount} de 3 enviados`,
+      title:
+        sentCount === 0
+          ? "Envie os 3 documentos da mentoria"
+          : `Falta${missing.length > 1 ? "m" : ""} ${missing.length} documento${missing.length > 1 ? "s" : ""}`,
+      description:
+        sentCount === 0
+          ? "Comece pelo Dossiê de Marca. Você também pode arrastar cada PDF para o seu campo, logo abaixo."
+          : `Ainda falta${missing.length > 1 ? "m" : ""}: ${missing.join(", ")}.`,
+      primary: nextMissing
+        ? {
+            label: `Enviar ${shortDocLabel(AI_DOCUMENT_TYPE_LABELS[nextMissing])}`,
+            pickFile: nextMissing,
+          }
+        : undefined,
     };
   } else if (!latestReviewable) {
     nextStep = {
       eyebrow: "Próximo passo",
-      title: "Gere a proposta do seu site",
-      description: "A IA escreve todas as seções a partir dos seus documentos em cerca de 1 minuto.",
-      primary: { label: "Ir para gerar", href: "#gerar" },
+      title: "Seus documentos estão prontos",
+      description: "Agora é só clicar em “Gerar o meu site com IA”, logo abaixo. A IA escreve todas as seções em cerca de 1 minuto.",
+      // Sem botão próprio: o destaque é o botão verde de gerar, logo abaixo.
+      secondary: { label: "Ir para o botão", href: "#gerar" },
     };
   } else if (!latestReviewable.status.applied) {
     nextStep = {
@@ -310,17 +323,21 @@ export async function AiStudio({
   } else if (!publishedUpToDate) {
     nextStep = {
       eyebrow: "Quase lá",
-      title: "Aguardando publicação pela equipe",
-      description: "A proposta já está no rascunho. Revise os textos no editor; a equipe MindCare publica o site.",
-      primary: { label: "Ver no editor", href: `${base}/${siteId}` },
-      secondary: { label: "Refinar uma seção", href: "#refinar" },
+      title: "Escolha o modelo e ajuste os textos",
+      description:
+        "A proposta já está no site. Confira o modelo, revise os textos no editor e, quando estiver tudo certo, envie para publicação (ou peça para a equipe finalizar).",
+      primary: { label: "Ajustar os textos", href: `${base}/${siteId}?vista=conteudo` },
+      secondary:
+        portal === "app" && neverPublished
+          ? { label: "Escolher o modelo", href: `${base}/${siteId}/modelo` }
+          : { label: "Cores e logo", href: `${base}/${siteId}/visual` },
     };
   } else {
     nextStep = {
       eyebrow: "Tudo em dia",
       title: "Seu site está no ar com o conteúdo aplicado",
-      description: "Quer ajustar algo? Refine uma seção ou gere uma nova proposta.",
-      primary: { label: "Refinar uma seção", href: "#refinar" },
+      description: "Quer ajustar algo? Edite os textos com as suas palavras e acompanhe na prévia ao vivo.",
+      primary: { label: "Editar os textos", href: `${base}/${siteId}?vista=conteudo` },
     };
   }
 
@@ -362,8 +379,8 @@ export async function AiStudio({
       <NextStepCard step={nextStep} progress={progress} />
 
       <SegmentedTabs
-        label="Áreas do Criar com IA"
-        initial={initialModule ? "refinar" : "gerar"}
+        label="Áreas de IA e documentos"
+        initial="gerar"
         tabs={[
           {
             key: "gerar",
@@ -376,12 +393,14 @@ export async function AiStudio({
                 readyToGenerate={ready}
                 missingLabels={missing}
                 usage={{ used: usedToday, limit: MAX_GENERATION_RUNS_PER_SITE_PER_DAY }}
+                hasGenerated={runs.some((run) => run.action === "generate" && run.status !== "failed")}
               />
             ),
           },
           {
             key: "marca",
             label: "Sua marca",
+            locked: tabLocks.marca,
             content: latestUnderstanding ? (
               <BrandUnderstanding
                 pkg={latestUnderstanding.canonical_package}
@@ -395,22 +414,9 @@ export async function AiStudio({
             ),
           },
           {
-            key: "refinar",
-            label: "Refinar",
-            content: (
-              <div id="refinar" className="scroll-mt-24">
-                <AiImprovePanel
-                  siteId={siteId}
-                  portal={portal}
-                  sections={improveOptions}
-                  initialModule={initialModule}
-                />
-              </div>
-            ),
-          },
-          {
             key: "historico",
             label: "Histórico",
+            locked: tabLocks.historico,
             count: withStatus.length || undefined,
             content: historyTab,
           },

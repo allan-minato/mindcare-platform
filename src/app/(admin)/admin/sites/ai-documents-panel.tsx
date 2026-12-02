@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 
 import {
   deleteSiteAiDocument,
@@ -36,6 +36,8 @@ type AiDocumentsPanelProps = {
   missingLabels: string[];
   /** Gerações feitas hoje e o limite diário (completas e refinamentos). */
   usage?: { used: number; limit: number };
+  /** Já existe alguma geração completa: aí o convite fica discreto. */
+  hasGenerated?: boolean;
 };
 
 const DOC_HINTS: Record<AiDocumentType, { step: string; desc: string }> = {
@@ -103,6 +105,7 @@ export function AiDocumentsPanel({
   readyToGenerate,
   missingLabels,
   usage,
+  hasGenerated = false,
 }: AiDocumentsPanelProps) {
   const uploadAction = uploadSiteAiDocument.bind(null, siteId, portal);
   const generateAction = generateSiteContent.bind(null, siteId, portal);
@@ -126,8 +129,76 @@ export function AiDocumentsPanel({
   const remaining = usage ? Math.max(0, usage.limit - usage.used) : null;
   const limitReached = remaining === 0;
   const showCards = !readyToGenerate || managing;
+  // Primeira geração: o convite para gerar vira o destaque da tela.
+  const firstLaunch = readyToGenerate && !hasGenerated;
 
-  const generateBlock = (
+  // O 3º PDF acabou de ficar pronto nesta visita: comemora e leva até o botão.
+  const [wasReady, setWasReady] = useState(readyToGenerate);
+  const [justReady, setJustReady] = useState(false);
+  if (wasReady !== readyToGenerate) {
+    setWasReady(readyToGenerate);
+    if (readyToGenerate) setJustReady(true);
+  }
+  const launchRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!justReady) return;
+    launchRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [justReady]);
+
+  const launchBlock = (
+    <div
+      ref={launchRef}
+      className="ai-launch"
+      data-just-ready={justReady ? "true" : undefined}
+      data-busy={generatePending ? "true" : undefined}
+    >
+      <div className="ai-launch-copy">
+        <span className="ai-launch-eyebrow">
+          <IconCheckCircle size={14} />
+          Documentos prontos
+        </span>
+        <h3 className="ai-launch-title">Tudo pronto para criar o seu site</h3>
+        <p className="ai-launch-desc">
+          A IA lê os 3 documentos e escreve todas as seções no seu tom. Leva
+          cerca de 1 minuto, e nada entra no site sem a sua revisão.
+        </p>
+        <ul className="ai-launch-docs" aria-label="Documentos recebidos">
+          {aiDocumentTypes.map((type, index) => (
+            <li key={type} style={{ animationDelay: `${0.15 + index * 0.12}s` }}>
+              <IconCheckCircle size={14} />
+              {AI_DOCUMENT_TYPE_LABELS[type]
+                .replace(" e Posicionamento", "")
+                .replace(" Profissional", "")}
+            </li>
+          ))}
+        </ul>
+      </div>
+      <form action={generateFormAction} className="ai-launch-action">
+        <button
+          type="submit"
+          className="ai-launch-btn"
+          disabled={generatePending || limitReached}
+        >
+          <span className="ai-launch-btn-halo" aria-hidden="true" />
+          <span className="ai-launch-btn-shine" aria-hidden="true" />
+          <IconSparkles size={18} className="ai-launch-btn-icon" />
+          <span>{generatePending ? "Criando o seu site…" : "Gerar o meu site com IA"}</span>
+        </button>
+        {usage ? (
+          <span className="ai-usage" data-low={remaining !== null && remaining <= 2 ? "true" : undefined}>
+            {limitReached
+              ? `Limite de ${usage.limit} gerações de hoje atingido`
+              : `Você pode gerar ${remaining} ${remaining === 1 ? "vez" : "vezes"} hoje`}
+          </span>
+        ) : null}
+      </form>
+      <div className="ai-launch-progress">
+        <AiProgressPanel active={generatePending} mode="generate" />
+      </div>
+    </div>
+  );
+
+  const generateBlock = firstLaunch ? launchBlock : (
     <div className="ai-generate">
       <div className="ai-generate-head">
         <div className="grid gap-1 max-w-2xl">
@@ -138,7 +209,7 @@ export function AiDocumentsPanel({
           </h3>
           <p className="portal-hint">
             {readyToGenerate
-              ? "A IA propõe títulos, textos, perguntas frequentes e SEO para todas as seções. Leva cerca de 1 minuto."
+              ? "A IA propõe títulos, textos, perguntas frequentes e como o site aparece no Google. Leva cerca de 1 minuto."
               : `Envie os três PDFs para liberar a geração. Ainda faltam: ${missingLabels.join(", ") || "PDFs válidos"}.`}
           </p>
         </div>

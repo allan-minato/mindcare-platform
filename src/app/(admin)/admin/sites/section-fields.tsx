@@ -3,6 +3,8 @@
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
 import { IconPlus, IconTrash } from "@/components/portal/icons";
 import type { ModuleKey } from "@/modules/registry";
+import { PhotoFocusField } from "@/app/(admin)/admin/sites/photo-focus-field";
+import { SECTION_LAYOUT_OPTIONS, type LayoutOption } from "@/modules/layouts";
 
 type SectionFieldsProps = {
   siteId: string;
@@ -11,17 +13,175 @@ type SectionFieldsProps = {
   settings: Record<string, unknown>;
   onContentChange: (content: Record<string, unknown>) => void;
   onSettingsChange: (settings: Record<string, unknown>) => void;
+  /** Foto do perfil: a abertura usa quando a seção não tem imagem própria. */
+  fallbackPhotoUrl?: string;
 };
 
-export function SectionFields({
+/** Campos da seção, com o seletor de formato no topo quando a seção tem formatos. */
+export function SectionFields(props: SectionFieldsProps) {
+  const options = SECTION_LAYOUT_OPTIONS[props.moduleKey as ModuleKey];
+  if (!options) {
+    return <ModuleFields {...props} />;
+  }
+  // Sem escolha salva, vale o padrão do modelo (que varia de um modelo para outro).
+  const current = typeof props.settings.layout === "string" ? props.settings.layout : "";
+  return (
+    <div className="grid gap-4">
+      <LayoutPicker
+        moduleKey={props.moduleKey}
+        options={options}
+        value={current}
+        onChange={(layout) => props.onSettingsChange({ ...props.settings, layout })}
+      />
+      <ModuleFields {...props} />
+    </div>
+  );
+}
+
+/** Formatos com um desenho pequeno de cada um: escolher é ver. */
+function LayoutPicker({
+  moduleKey,
+  options,
+  value,
+  onChange,
+}: {
+  moduleKey: string;
+  options: LayoutOption[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <div className="portal-label">
+      <span>
+        Formato da seção
+        {value ? null : <em className="layout-picker-default"> · usando o padrão do modelo</em>}
+      </span>
+      <div className="layout-picker" role="radiogroup" aria-label="Formato da seção">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            role="radio"
+            aria-checked={option.value === value}
+            className="layout-option"
+            data-selected={option.value === value ? "true" : undefined}
+            title={option.hint}
+            onClick={() => onChange(option.value)}
+          >
+            <LayoutSketch moduleKey={moduleKey} layout={option.value} />
+            <span>{option.label}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Esboço em SVG de cada formato (texto = linhas, foto = bloco). */
+function LayoutSketch({ moduleKey, layout }: { moduleKey: string; layout: string }) {
+  const text = (x: number, y: number, w: number) => (
+    <>
+      <rect x={x} y={y} width={w} height={3} rx={1.5} className="sk-strong" />
+      <rect x={x} y={y + 6} width={w * 0.8} height={2} rx={1} />
+      <rect x={x} y={y + 10} width={w * 0.65} height={2} rx={1} />
+    </>
+  );
+  const photo = (x: number, y: number, w: number, h: number, round = false) => (
+    <rect x={x} y={y} width={w} height={h} rx={round ? Math.min(w, h) / 2 : 2} className="sk-photo" />
+  );
+  let body: React.ReactNode = null;
+
+  if (moduleKey === "hero") {
+    if (layout === "fundo") body = <>{photo(2, 2, 56, 36)}{text(8, 14, 26)}</>;
+    else if (layout === "centro") body = text(17, 13, 26);
+    else if (layout === "circulo") body = <>{photo(23, 3, 14, 14, true)}{text(17, 21, 26)}</>;
+    else body = <>{text(5, 13, 26)}{photo(36, 6, 19, 28)}</>;
+  } else if (moduleKey === "about") {
+    if (layout === "texto") body = <>{text(10, 8, 40)}{text(10, 22, 34)}</>;
+    else if (layout === "foto-larga") body = <>{photo(6, 4, 48, 14)}{text(10, 23, 40)}</>;
+    else {
+      const left = layout === "foto-esquerda";
+      body = <>{photo(left ? 5 : 36, 6, 19, 28)}{text(left ? 29 : 5, 13, 26)}</>;
+    }
+  } else if (moduleKey === "faq") {
+    body =
+      layout === "aberta"
+        ? [5, 19].map((y) => (
+            <g key={y}>
+              <rect x={6} y={y} width={36} height={3} rx={1.5} className="sk-strong" />
+              <rect x={6} y={y + 6} width={46} height={2} rx={1} />
+              <rect x={6} y={y + 10} width={34} height={2} rx={1} />
+            </g>
+          ))
+        : [7, 17, 27].map((y) => (
+            <g key={y}>
+              <rect x={6} y={y} width={36} height={3} rx={1.5} className="sk-strong" />
+              <rect x={50} y={y} width={4} height={3} rx={1} className="sk-strong" />
+              <rect x={6} y={y + 6} width={48} height={0.8} />
+            </g>
+          ));
+  } else if (layout === "lista") {
+    body = [8, 18, 28].map((y) => (
+      <g key={y}>
+        <rect x={6} y={y} width={22} height={3} rx={1.5} className="sk-strong" />
+        <rect x={32} y={y} width={22} height={2} rx={1} />
+        <rect x={6} y={y + 6} width={48} height={0.8} />
+      </g>
+    ));
+  } else if (layout === "colunas") {
+    body = [5, 23, 41].map((x) => <g key={x}>{text(x, 12, 14)}</g>);
+  } else if (layout === "numerada") {
+    body = [6, 18, 30].map((y, index) => (
+      <g key={y}>
+        <text x={6} y={y + 6} className="sk-num">
+          {index + 1}
+        </text>
+        <rect x={16} y={y} width={26} height={3} rx={1.5} className="sk-strong" />
+        <rect x={16} y={y + 5} width={36} height={2} rx={1} />
+      </g>
+    ));
+  } else if (layout === "linha") {
+    body = (
+      <>
+        <rect x={9.6} y={8} width={0.8} height={26} />
+        {[6, 18, 30].map((y) => (
+          <g key={y}>
+            <circle cx={10} cy={y + 2} r={2.6} className="sk-dot" />
+            <rect x={17} y={y} width={26} height={3} rx={1.5} className="sk-strong" />
+            <rect x={17} y={y + 5} width={34} height={2} rx={1} />
+          </g>
+        ))}
+      </>
+    );
+  } else {
+    body = [4, 22, 40].map((x) => (
+      <g key={x}>
+        <rect x={x} y={8} width={16} height={24} rx={2.5} className="sk-card" />
+        {text(x + 3, 13, 10)}
+      </g>
+    ));
+  }
+  return (
+    <svg viewBox="0 0 60 40" className="layout-sketch" aria-hidden="true">
+      {body}
+    </svg>
+  );
+}
+
+function ModuleFields({
   siteId,
   moduleKey,
   content,
   settings,
   onContentChange,
   onSettingsChange,
+  fallbackPhotoUrl,
 }: SectionFieldsProps) {
   const key = moduleKey as ModuleKey;
+  const focusField = (imageUrl: string, hidden: boolean) =>
+    imageUrl && !hidden ? (
+      <PhotoFocusField imageUrl={imageUrl} settings={settings} onSettingsChange={onSettingsChange} />
+    ) : null;
 
   switch (key) {
     case "hero":
@@ -50,6 +210,7 @@ export function SectionFields({
               onContentChange({ ...content, image_url })
             }
           />
+          {focusField(stringValue(content.image_url) || (fallbackPhotoUrl ?? ""), settings.layout === "centro")}
         </div>
       );
     case "recognition":
@@ -100,6 +261,7 @@ export function SectionFields({
               onContentChange({ ...content, image_url })
             }
           />
+          {focusField(stringValue(content.image_url), settings.layout === "texto")}
         </div>
       );
     case "approach":

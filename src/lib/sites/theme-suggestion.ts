@@ -138,7 +138,7 @@ export async function suggestThemeFromDocuments(
       : [];
   });
   if (documents.length === 0) {
-    return { ok: false, error: "Envie o Dossiê de Marca em \"Criar com IA\" primeiro." };
+    return { ok: false, error: "Envie o Dossiê de Marca em \"Textos e seções\", na aba \"IA e documentos\"." };
   }
 
   try {

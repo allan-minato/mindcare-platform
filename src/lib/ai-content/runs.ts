@@ -291,3 +291,16 @@ export async function startGenerationRun(
 
   return { ok: true, run: asRun(completed) };
 }
+
+/**
+ * Se alguma proposta da IA já foi aplicada ao rascunho deste site. Enquanto
+ * não, "Textos e seções" começa pelos documentos da mentoria.
+ */
+export async function hasAppliedGeneration(siteId: string): Promise<boolean> {
+  const runs = await listRecentRuns(siteId, 30);
+  return runs.some((run) =>
+    Object.values(run.field_decisions ?? {}).some(
+      (decision) => decision.status === "applied",
+    ),
+  );
+}

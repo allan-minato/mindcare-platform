@@ -7,6 +7,7 @@ import {
 import {
   conceptWarnings,
   identityWarnings,
+  sectionReviewNotes,
   sensitiveCopyWarnings,
   type ProfileIdentity,
 } from "@/lib/ai-content/identity-check";
@@ -31,6 +32,8 @@ export type ReviewContext = {
   identityWarnings: string[];
   conceptWarnings: string[];
   sensitiveWarnings: string[];
+  /** Avisos agrupados pela seção onde aparecem (chave do módulo ou "seo"). */
+  sectionNotes: Record<string, string[]>;
 };
 
 async function loadReviewContext(
@@ -87,6 +90,7 @@ async function loadReviewContext(
       pkg && professional ? identityWarnings(pkg, professional) : [],
     conceptWarnings: pkg ? conceptWarnings(pkg) : [],
     sensitiveWarnings: pkg ? sensitiveCopyWarnings(pkg) : [],
+    sectionNotes: pkg ? sectionReviewNotes(pkg) : {},
   };
 }
 
@@ -234,7 +238,7 @@ export async function applyGenerationRun(params: {
       .eq("id", params.siteId);
 
     if (error) {
-      return { ok: false, error: "Falha ao aplicar o SEO sugerido." };
+      return { ok: false, error: "Falha ao aplicar o título e a descrição para o Google." };
     }
 
     for (const path of mapped.seo.applied_paths) {

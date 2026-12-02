@@ -46,6 +46,8 @@ const MOBILE = {
 } as const;
 
 const DESKTOP_WIDTH = 1280;
+/** Tela mais "alta" considerada no desktop (1280 × 900 ≈ 0,7). */
+const DESKTOP_MAX_ASPECT = 0.7;
 
 const ZOOM_MIN = 0.4;
 const ZOOM_MAX = 1.25;
@@ -182,6 +184,14 @@ export function LiveSitePreview({
   const scale = fitScale * zoom;
   const zoomPercent = Math.round(zoom * 100);
   const desktopSiteVh = Math.round(desktopFrameH / scale);
+  // Altura de "tela" que o site enxerga (100vh). A caixa de rolagem usa a
+  // altura toda da prévia, mas uma tela de computador de 1280px de largura
+  // não passa de ~900px de altura: sem o teto, numa prévia alta e estreita
+  // a abertura do site ganhava um vão branco enorme.
+  const desktopViewportH = Math.min(
+    desktopSiteVh,
+    Math.round(DESKTOP_WIDTH * DESKTOP_MAX_ASPECT),
+  );
 
   return (
     <div className={`flex h-full min-h-0 flex-col gap-2 ${className ?? ""}`}>
@@ -333,7 +343,7 @@ export function LiveSitePreview({
                     width: DESKTOP_WIDTH,
                     height: desktopSiteVh,
                     zoom: scale,
-                    ["--site-vh" as string]: `${desktopSiteVh}px`,
+                    ["--site-vh" as string]: `${desktopViewportH}px`,
                   } as CSSProperties
                 }
               >

@@ -25,19 +25,19 @@ export const PIPELINE_STAGE_META: Record<
     label: "Aguardando PDFs",
     hint: "Faltam documentos da mentoria",
     action: "Enviar PDFs",
-    path: (id) => `/admin/sites/${id}/ai`,
+    path: (id) => `/admin/sites/${id}?vista=ia`,
   },
   generate: {
     label: "Pronto para gerar",
     hint: "3 PDFs prontos, falta gerar",
     action: "Gerar com IA",
-    path: (id) => `/admin/sites/${id}/ai`,
+    path: (id) => `/admin/sites/${id}?vista=ia`,
   },
   review: {
     label: "Em revisão",
     hint: "Proposta da IA aguardando revisão",
     action: "Revisar proposta",
-    path: (id) => `/admin/sites/${id}/ai`,
+    path: (id) => `/admin/sites/${id}?vista=ia`,
   },
   publish: {
     label: "Pronto para publicar",

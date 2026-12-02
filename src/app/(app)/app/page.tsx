@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { redirect } from "next/navigation";
+
+import { SiteStartShowcase } from "@/app/(app)/app/site-start-showcase";
+import { isProfileSetupComplete } from "@/lib/professionals/schema";
+import { hasAppliedGeneration } from "@/lib/ai-content";
+import { siteHasDraftText } from "@/app/(admin)/admin/sites/site-home-view";
 import type { ComponentType, CSSProperties } from "react";
 
 import { PortalPage, PortalPageHeader } from "@/components/portal";
@@ -18,12 +24,18 @@ import {
   type IconProps,
 } from "@/components/portal/icons";
 import { AvatarImage } from "@/components/portal/avatar-image";
-import { PortalEmptyState } from "@/components/portal/portal-empty-state";
 import { SiteThumb } from "@/components/site-editor/site-thumb";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getMyProfessional } from "@/lib/professionals/queries";
 import { publicSiteUrl } from "@/lib/sites/host";
 import { listSitePosts } from "@/lib/sites/post-queries";
+import {
+  PUBLICATION_STATUS_META,
+  buildPublishChecklist,
+  getLatestPublicationRequest,
+  isOpenRequest,
+} from "@/lib/sites/publication-request";
+import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite, listMySites } from "@/lib/sites/queries";
 import { siteSeoFromRecord } from "@/lib/sites/seo";
 import {
@@ -93,12 +105,22 @@ function ProgressRing({
   );
 }
 
-export default async function PortalHomePage() {
+type PageProps = {
+  searchParams: Promise<{ cadastro?: string }>;
+};
+
+export default async function PortalHomePage({ searchParams }: PageProps) {
+  const { cadastro } = await searchParams;
   const profile = await requireProfessionalProfile();
   const [professional, sites] = await Promise.all([
     getMyProfessional(),
     listMySites(profile.professionalId),
   ]);
+
+  // Primeiro acesso: antes do site, o cadastro mínimo.
+  if (!isProfileSetupComplete(professional)) {
+    redirect("/app/boas-vindas");
+  }
 
   const firstName = profile.fullName.split(/\s+/)[0] || profile.fullName;
   // Um site por profissional no portal: o que está no ar; entre iguais, o
@@ -110,9 +132,30 @@ export default async function PortalHomePage() {
         Number(Boolean(a.live_publication_id)),
     )[0] ?? null;
 
-  const [site, posts] = primary
-    ? await Promise.all([getSite(primary.id), listSitePosts(primary.id)])
-    : [null, []];
+  const [site, posts, hasContent, latestRequest, draftDocument] = primary
+    ? await Promise.all([
+        getSite(primary.id),
+        listSitePosts(primary.id),
+        hasAppliedGeneration(primary.id),
+        getLatestPublicationRequest(primary.id),
+        getPreviewDocument(primary.id),
+      ])
+    : [null, [], false, null, null];
+  const openRequest = isOpenRequest(latestRequest) ? latestRequest : null;
+  // Com os itens essenciais prontos, "Enviar para publicação" vira o botão principal.
+  const essentialsReady =
+    primary && draftDocument
+      ? buildPublishChecklist(draftDocument, { siteId: primary.id, overlapSections: 0 }).items.every(
+          (item) => item.level !== "obrigatorio" || item.ok,
+        )
+      : false;
+  const canSendPublication = Boolean(
+    site &&
+      !openRequest &&
+      (hasContent || siteHasDraftText(site)) &&
+      (!site.live_publication_id || site.has_pending_changes),
+  );
+  const publishIsMain = canSendPublication && essentialsReady;
 
   // Perfil: dados que alimentam o site público.
   const profileChecks = [
@@ -133,20 +176,14 @@ export default async function PortalHomePage() {
       <PortalPage wide className="pro-home">
         <PortalPageHeader
           title={`Olá, ${firstName}`}
-          lead="Seu site está sendo preparado pela equipe MindCare."
+          lead="Que bom ter você aqui. Vamos montar o seu site juntos."
         />
-        <section className="bento-card">
-          <PortalEmptyState
-            icon={IconGlobe}
-            title="Seu site ainda está sendo criado"
-            description="A equipe MindCare monta o site a partir dos seus documentos. Enquanto isso, complete seu perfil: essas informações já aparecem na página."
-            action={
-              <Link href="/app/profile" className="portal-btn portal-btn-primary">
-                Completar meu perfil
-              </Link>
-            }
-          />
-        </section>
+        <SiteStartShowcase
+          name={professional?.professional_name?.trim() || professional?.full_name || profile.fullName}
+          photoUrl={professional?.photo_url ?? null}
+          firstName={firstName}
+          justCompleted={cadastro === "ok"}
+        />
       </PortalPage>
     );
   }
@@ -264,11 +301,13 @@ export default async function PortalHomePage() {
             <span className="bento-eyebrow">Seu site</span>
             <span className="bento-pill" data-live={isLive ? "true" : "false"}>
               <span className="bento-pill-dot" aria-hidden="true" />
-              {isLive
-                ? site.has_pending_changes
-                  ? "No ar · mudanças aguardando publicação"
-                  : "No ar"
-                : "Em preparação"}
+              {openRequest
+                ? PUBLICATION_STATUS_META[openRequest.status].label
+                : isLive
+                  ? site.has_pending_changes
+                    ? "No ar · mudanças ainda não publicadas"
+                    : "No ar"
+                  : "Em preparação"}
             </span>
           </div>
           <h2 className="bento-hero-title">{site.name}</h2>
@@ -278,8 +317,10 @@ export default async function PortalHomePage() {
                 {publicHost}
                 <IconExternalLink size={12} />
               </a>
+            ) : openRequest ? (
+              PUBLICATION_STATUS_META[openRequest.status].professional
             ) : (
-              "A equipe MindCare publica quando estiver pronto."
+              "Quando estiver do seu jeito, envie para a equipe MindCare publicar."
             )}
           </p>
 
@@ -299,18 +340,37 @@ export default async function PortalHomePage() {
           </Link>
 
           <div className="bento-hero-actions">
-            <Link href={siteRoot} className="portal-btn portal-btn-primary">
+            <Link
+              href={siteRoot}
+              className={`portal-btn ${publishIsMain ? "portal-btn-ghost" : "portal-btn-primary"}`}
+            >
               <IconLayout size={15} />
               <span>Editar meu site</span>
             </Link>
-            <Link
-              href={`/preview/${site.id}`}
-              target="_blank"
-              rel="noreferrer"
-              className="portal-btn portal-btn-ghost"
-            >
-              Ver como está ficando
-            </Link>
+            {/* Antes da 1ª proposta aplicada, a prévia mostra um site quase vazio. */}
+            {hasContent || siteHasDraftText(site) ? (
+              <Link
+                href={`/preview/${site.id}`}
+                target="_blank"
+                rel="noreferrer"
+                className="portal-btn portal-btn-ghost"
+              >
+                Ver como está ficando
+              </Link>
+            ) : null}
+            {openRequest?.status === "awaiting_approval" ? (
+              <Link href={`${siteRoot}/publicar`} className="portal-btn portal-btn-primary bento-publish-btn">
+                Revisar e aprovar
+              </Link>
+            ) : canSendPublication ? (
+              <Link
+                href={`${siteRoot}/publicar`}
+                className={`portal-btn ${publishIsMain ? "portal-btn-primary" : "portal-btn-ghost"} bento-publish-btn`}
+                data-ready={publishIsMain ? "true" : undefined}
+              >
+                Enviar para publicação
+              </Link>
+            ) : null}
           </div>
         </section>
 
@@ -374,7 +434,7 @@ export default async function PortalHomePage() {
 
         {/* Cards que mostram o estado real de cada área */}
         <Link href={`${siteRoot}/visual`} className="bento-card bento-tile" style={heroStyle}>
-          <TileHead icon={IconImage} label="Cores, fontes e logo" />
+          <TileHead icon={IconImage} label="Identidade visual" />
           <div className="bento-identity">
             <span className="bento-swatches" aria-hidden="true">
               <span style={{ background: resolved.accent }} />
@@ -422,7 +482,7 @@ export default async function PortalHomePage() {
           </p>
         </Link>
 
-        <Link href={`${siteRoot}/ai`} className="bento-card bento-tile bento-tile-ai">
+        <Link href={`${siteRoot}?vista=ia`} className="bento-card bento-tile bento-tile-ai">
           <TileHead icon={IconSparkles} label="Textos com IA" />
           <p className="bento-tile-lead">
             Sugestões de texto a partir dos seus 3 PDFs. Você revisa antes de

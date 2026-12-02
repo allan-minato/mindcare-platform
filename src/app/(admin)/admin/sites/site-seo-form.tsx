@@ -76,7 +76,7 @@ export function SiteSeoForm({
   advanced,
 }: SiteSeoFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
-  useActionToast(pending, state, "SEO salvo no rascunho");
+  useActionToast(pending, state, "Salvo no rascunho");
 
   const saved = {
     title: initial.title ?? "",
@@ -503,7 +503,7 @@ export function SiteSeoForm({
           ) : null}
 
           <SegmentedTabs
-            label="Partes do SEO"
+            label="Partes de Aparecer no Google"
             tabs={[
               { key: "busca", label: "Busca", content: searchTab },
               { key: "compartilhar", label: "Compartilhar", content: shareTab },
@@ -536,7 +536,7 @@ export function SiteSeoForm({
                 type="submit"
                 disabled={pending || !isDirty}
                 className="portal-btn portal-btn-primary portal-btn-sm"
-                title={`Salvar SEO (${shortcutTitle})`}
+                title={`Salvar (${shortcutTitle})`}
               >
                 {pending ? "Salvando…" : "Salvar"}
                 {pending ? null : <kbd className="mc-savebar-kbd">{shortcutLabel}</kbd>}
