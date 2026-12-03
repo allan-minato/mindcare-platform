@@ -125,9 +125,13 @@ Deno.serve(async (req) => {
     .eq("professional_id", professionalId)
     .maybeSingle();
 
-  const redirectTo = Deno.env.get("SITE_URL")
-    ? `${Deno.env.get("SITE_URL")}/ativar-conta`
-    : undefined;
+  // Destino após o clique no e-mail: troca o token em /auth/confirm e segue para ativação.
+  // Preferir o secret SITE_URL; se ausente, usa a URL pública de produção.
+  const siteUrl = (
+    Deno.env.get("SITE_URL") ??
+    "https://mindcare-platform-production.up.railway.app"
+  ).replace(/\/$/, "");
+  const redirectTo = `${siteUrl}/auth/confirm?next=${encodeURIComponent("/ativar-conta")}`;
 
   if (body.resend === true) {
     if (!linkByProfessional) {

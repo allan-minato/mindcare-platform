@@ -107,7 +107,13 @@ Deno.serve(async (req) => {
   const { data: invited, error: inviteError } =
     await adminClient.auth.admin.inviteUserByEmail(email, {
       data: { full_name: fullName },
-      redirectTo: Deno.env.get("SITE_URL") ?? undefined,
+      redirectTo: (() => {
+        const siteUrl = (
+          Deno.env.get("SITE_URL") ??
+          "https://mindcare-platform-production.up.railway.app"
+        ).replace(/\/$/, "");
+        return `${siteUrl}/auth/confirm?next=${encodeURIComponent("/ativar-conta")}`;
+      })(),
     });
 
   if (inviteError || !invited.user) {
