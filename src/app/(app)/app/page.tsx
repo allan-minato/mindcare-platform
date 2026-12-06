@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
+import { RequestTracker } from "@/app/(app)/app/request-tracker";
 import { SiteStartShowcase } from "@/app/(app)/app/site-start-showcase";
 import { isProfileSetupComplete } from "@/lib/professionals/schema";
 import { hasAppliedGeneration } from "@/lib/ai-content";
@@ -269,17 +270,44 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
     },
     {
       key: "publish",
-      title: isLive ? "Seu site está no ar" : "Publicação pela equipe MindCare",
+      title: isLive
+        ? "Seu site está no ar"
+        : openRequest
+          ? "Com a equipe MindCare"
+          : "Publicação pela equipe MindCare",
       description: isLive
         ? "Novas edições entram no ar quando a equipe publicar."
-        : "A equipe revisa e coloca o site no ar.",
+        : openRequest
+          ? "A equipe está cuidando da publicação."
+          : "A equipe revisa e coloca o site no ar.",
       done: isLive,
       icon: IconGlobe,
     },
   ];
   const requiredSteps = steps.filter((step) => !step.optional);
   const doneCount = requiredSteps.filter((step) => step.done).length;
-  const nextStep = steps.find((step) => !step.done && step.href) ?? null;
+  // Com o pedido aberto, o próximo passo sugere só o que ajuda enquanto a
+  // equipe trabalha (perfil e artigo), não reabrir textos e visual.
+  const WAITING_STEPS = new Set(["profile", "blog"]);
+  // Aprovação pendente: é o único passo que importa agora.
+  const approvalStep: Step | null =
+    openRequest?.status === "awaiting_approval"
+      ? {
+          key: "approve",
+          title: "Revise e aprove o seu site",
+          description: "A equipe ajustou o site. Ele só vai ao ar depois do seu ok.",
+          done: false,
+          icon: IconCheckCircle,
+          href: `${siteRoot}/publicar`,
+          action: "Revisar e aprovar",
+        }
+      : null;
+  const nextStep =
+    approvalStep ??
+    steps.find(
+      (step) => !step.done && step.href && (!openRequest || WAITING_STEPS.has(step.key)),
+    ) ??
+    null;
   const allDone = doneCount === requiredSteps.length;
 
   const heroStyle = {
@@ -293,6 +321,10 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
         title={`Olá, ${firstName}`}
         lead="Este é o seu espaço para cuidar do seu site profissional."
       />
+
+      {openRequest ? (
+        <RequestTracker request={openRequest} href={`${siteRoot}/publicar`} />
+      ) : null}
 
       <div className="bento">
         {/* Site em destaque, sobre um degradê na cor da marca */}
@@ -383,16 +415,30 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
             />
             <div>
               <span className="bento-eyebrow">
-                {allDone ? "Tudo pronto" : "Próximo passo"}
+                {approvalStep
+                  ? "Sua vez"
+                  : allDone
+                    ? "Tudo pronto"
+                    : openRequest
+                      ? "Enquanto a equipe trabalha"
+                      : "Próximo passo"}
               </span>
               <h2 id="bento-next-title" className="bento-next-title">
-                {nextStep ? nextStep.title : allDone ? "Seu site está completo" : "Aguardando a equipe"}
+                {nextStep
+                  ? nextStep.title
+                  : allDone
+                    ? "Seu site está completo"
+                    : openRequest
+                      ? "Agora é com a equipe"
+                      : "Aguardando a equipe"}
               </h2>
             </div>
           </div>
           <p className="bento-next-desc">
             {nextStep
-              ? nextStep.description
+              ? openRequest && nextStep.key === "profile"
+                ? `${nextStep.description} Foto e apresentação aparecem no site.`
+                : nextStep.description
               : allDone
                 ? "Volte sempre que quiser atualizar textos, cores ou artigos."
                 : "Os seus passos estão feitos. A equipe MindCare cuida da publicação."}
@@ -485,8 +531,9 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
         <Link href={`${siteRoot}?vista=ia`} className="bento-card bento-tile bento-tile-ai">
           <TileHead icon={IconSparkles} label="Textos com IA" />
           <p className="bento-tile-lead">
-            Sugestões de texto a partir dos seus 3 PDFs. Você revisa antes de
-            aplicar.
+            {openRequest
+              ? "Pausado enquanto a equipe finaliza o seu site. Volta depois da publicação."
+              : "Sugestões de texto a partir dos seus 3 PDFs. Você revisa antes de aplicar."}
           </p>
         </Link>
 
