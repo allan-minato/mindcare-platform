@@ -105,11 +105,17 @@ export function OnboardingShell({
                   <span className="ai-progress-bar" aria-hidden="true">
                     <span />
                   </span>
-                  <span className="ai-progress-label">
+                  <span
+                    className="ai-progress-label"
+                    title={skipped ? "Você escolheu escrever sem a IA" : undefined}
+                  >
                     {state === "done" && !skipped ? <IconCheck size={13} /> : null}
                     <span className="mc-onboarding-step-index">{index + 1}</span>
-                    {group.label}
-                    {skipped ? <small className="mc-onboarding-step-note">pulado</small> : null}
+                    {skipped ? (
+                      <span className="mc-onboarding-step-skipped">IA pulada</span>
+                    ) : (
+                      group.label
+                    )}
                   </span>
                 </>
               );

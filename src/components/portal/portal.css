@@ -12435,6 +12435,10 @@ a.mc-segmented-item {
   width: 45%;
   background: rgba(31, 87, 66, 0.45);
 }
+.mc-onboarding-step-skipped {
+  color: var(--portal-muted);
+  font-style: italic;
+}
 .mc-onboarding-step-note {
   margin-left: 0.2rem;
   padding: 0.05rem 0.4rem;

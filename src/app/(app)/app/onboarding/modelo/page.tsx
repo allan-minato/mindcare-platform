@@ -35,7 +35,7 @@ type PageProps = {
 };
 
 export default async function OnboardingModeloPage({ searchParams }: PageProps) {
-  const { site } = await loadOnboardingSite("modelo");
+  const { site, state } = await loadOnboardingSite("modelo");
   const { aplicado } = await searchParams;
   const [baseDocument, runs, usage] = await Promise.all([
     getPreviewDocument(site.id),
@@ -77,8 +77,9 @@ export default async function OnboardingModeloPage({ searchParams }: PageProps) 
       <header className="mc-onboarding-hero">
         <h1>Escolha o visual do seu site</h1>
         <p>
-          Seu texto já está no site. Escolha uma direção pronta — dá para trocar
-          depois, até a primeira publicação.
+          {state.progress.manual
+            ? "Comece pelo visual: escolha uma direção pronta. Os textos você escreve no passo Seus textos, e dá para trocar o visual até a primeira publicação."
+            : "Seu texto já está no site. Escolha uma direção pronta — dá para trocar depois, até a primeira publicação."}
         </p>
       </header>
       <ModelChooser
