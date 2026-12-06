@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AiReviewPanel } from "@/app/(admin)/admin/sites/ai-review-panel";
+import { AutoRefresh } from "@/components/portal/auto-refresh";
 import { AiRunFailed } from "@/components/site-editor/ai-run-failed";
 import {
   getRun,
@@ -41,8 +42,16 @@ export default async function OnboardingRevisarPage({ params }: PageProps) {
       <>
         <header className="mc-onboarding-hero">
           <h1>Gerando a proposta…</h1>
-          <p>Aguarde a conclusão e atualize a página em instantes.</p>
+          <p>
+            A IA está lendo os seus documentos e escrevendo as seções. Costuma levar 1 a 2 minutos; esta página
+            atualiza sozinha quando terminar.
+          </p>
         </header>
+        <div className="mc-onboarding-wait" role="status" aria-live="polite">
+          <span className="mc-onboarding-wait-dot" aria-hidden="true" />
+          Escrevendo a primeira versão do seu site
+        </div>
+        <AutoRefresh seconds={4} />
       </>
     );
   }

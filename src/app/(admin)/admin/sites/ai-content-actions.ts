@@ -188,10 +188,8 @@ export async function applySiteGeneration(
     (selection.applyProfessionalSuggestions ? 1 : 0);
 
   if (portal === "onboarding") {
-    if (goToModel) {
-      redirect(`/app/onboarding/modelo?aplicado=${appliedCount}`);
-    }
-    redirect("/app/onboarding/textos");
+    // Depois da proposta aplicada, o próximo passo é sempre o visual.
+    redirect(`/app/onboarding/modelo?aplicado=${goToModel ? appliedCount : ""}`);
   }
 
   const base = portal === "admin" ? "/admin/sites" : "/app/sites";

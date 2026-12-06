@@ -1,49 +1,81 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
 
 import { signOut } from "@/app/login/actions";
 import { IconCheck, IconLogOut } from "@/components/portal/icons";
 import {
+  ONBOARDING_GROUPS,
   ONBOARDING_STEPS,
+  onboardingGroupIndex,
+  onboardingStepFromPath,
   type OnboardingStepKey,
 } from "@/lib/onboarding/steps";
 
 type OnboardingShellProps = {
   userName: string;
+  /** Passo em que o profissional está, pelos dados. */
   currentStep: OnboardingStepKey;
+  /** Endereço desse passo (para "voltar para onde parei"). */
+  currentPath: string;
+  /** Escolheu escrever sem os PDFs: "Gerar e revisar" aparece como pulado. */
+  skippedAi: boolean;
   children: ReactNode;
 };
 
+/**
+ * Moldura do onboarding: a barra mostra 7 passos com nomes do dia a dia e
+ * acompanha a TELA aberta (quem volta a um passo vê esse passo marcado).
+ */
 export function OnboardingShell({
   userName,
   currentStep,
+  currentPath,
+  skippedAi,
   children,
 }: OnboardingShellProps) {
-  const currentIndex = ONBOARDING_STEPS.findIndex(
-    (step) => step.key === currentStep,
-  );
-  const stepNumber = Math.max(currentIndex, 0) + 1;
-  const total = ONBOARDING_STEPS.length;
+  const pathname = usePathname();
+  const reachedGroup = onboardingGroupIndex(currentStep);
+  const viewStep = onboardingStepFromPath(pathname) ?? currentStep;
+  const viewGroup = onboardingGroupIndex(viewStep);
+  const total = ONBOARDING_GROUPS.length;
+  const lookingBack = viewGroup < reachedGroup;
+
+  const groupHref = (index: number) => {
+    if (index === reachedGroup) return currentPath;
+    const first = ONBOARDING_GROUPS[index].steps[0];
+    return ONBOARDING_STEPS.find((step) => step.key === first)?.path ?? currentPath;
+  };
 
   return (
     <div className="mc-onboarding-root">
       <header className="mc-onboarding-topbar">
         <div className="mc-onboarding-topbar-inner">
-          <Link href="/app/onboarding/cadastro" className="portal-brand-mark">
+          <Link href="/app/onboarding" className="portal-brand-mark" aria-label="MindCare, ir para o passo atual">
             Mind<em>Care</em>
           </Link>
           <div className="mc-onboarding-topbar-meta">
             <span className="mc-onboarding-step-count">
-              Passo {stepNumber} de {total}
+              Passo {Math.max(viewGroup, 0) + 1} de {total}
             </span>
+            <details className="mc-onboarding-help">
+              <summary>Precisa de ajuda?</summary>
+              <div className="mc-onboarding-help-pop">
+                <p>
+                  <strong>Seu progresso fica salvo.</strong> Pode sair e voltar quando quiser: continuamos de onde
+                  você parou.
+                </p>
+                <p>
+                  Travou em algum passo? Fale com a equipe MindCare. Ela pode enviar os documentos, ajustar o site
+                  ou liberar o portal para você.
+                </p>
+              </div>
+            </details>
             <span className="mc-onboarding-user">{userName}</span>
             <form action={signOut}>
-              <button
-                type="submit"
-                className="portal-btn portal-btn-ghost portal-btn-sm"
-              >
+              <button type="submit" className="portal-btn portal-btn-ghost portal-btn-sm">
                 <IconLogOut size={14} />
                 <span>Sair</span>
               </button>
@@ -55,14 +87,17 @@ export function OnboardingShell({
       <nav className="mc-onboarding-progress" aria-label="Progresso do onboarding">
         <div className="mc-onboarding-progress-inner">
           <ol className="ai-progress-steps mc-onboarding-steps">
-            {ONBOARDING_STEPS.map((step, index) => {
+            {ONBOARDING_GROUPS.map((group, index) => {
+              const skipped = group.key === "gerar" && skippedAi && index < reachedGroup;
               const state =
-                index < currentIndex
-                  ? "done"
-                  : index === currentIndex
-                    ? "current"
-                    : "todo";
-              const clickable = index < currentIndex;
+                index === viewGroup
+                  ? "current"
+                  : index < reachedGroup
+                    ? "done"
+                    : index === reachedGroup
+                      ? "next"
+                      : "todo";
+              const clickable = index !== viewGroup && index <= reachedGroup;
               const delay = { "--step-delay": `${index * 60}ms` } as CSSProperties;
 
               const body = (
@@ -71,22 +106,23 @@ export function OnboardingShell({
                     <span />
                   </span>
                   <span className="ai-progress-label">
-                    {state === "done" ? <IconCheck size={13} /> : null}
+                    {state === "done" && !skipped ? <IconCheck size={13} /> : null}
                     <span className="mc-onboarding-step-index">{index + 1}</span>
-                    {step.label}
+                    {group.label}
+                    {skipped ? <small className="mc-onboarding-step-note">pulado</small> : null}
                   </span>
                 </>
               );
 
               return (
                 <li
-                  key={step.key}
+                  key={group.key}
                   data-state={state}
                   style={delay}
                   aria-current={state === "current" ? "step" : undefined}
                 >
                   {clickable ? (
-                    <Link href={step.path} className="mc-onboarding-step-link">
+                    <Link href={groupHref(index)} className="mc-onboarding-step-link">
                       {body}
                     </Link>
                   ) : (
@@ -98,6 +134,13 @@ export function OnboardingShell({
           </ol>
         </div>
       </nav>
+
+      {lookingBack ? (
+        <div className="mc-onboarding-back-note">
+          <span>Você voltou a um passo anterior. O que já fez continua salvo.</span>
+          <Link href={currentPath}>Voltar para onde parei</Link>
+        </div>
+      ) : null}
 
       <div className="mc-onboarding-main">{children}</div>
     </div>

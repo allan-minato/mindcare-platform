@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 import { requireAdminRole } from "@/lib/auth/admin";
@@ -120,4 +121,22 @@ function humanizeDbError(message?: string) {
     return "Algum campo não passou na validação do banco.";
   }
   return "Não foi possível salvar o profissional.";
+}
+
+/**
+ * Equipe destrava o portal de quem está preso no passo a passo inicial
+ * (ex.: vai mandar os documentos depois, ou a equipe vai montar o site).
+ */
+export async function releaseProfessionalOnboarding(professionalId: string) {
+  await requireAdminRole("admin");
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("professionals")
+    .update({ onboarding_completed_at: new Date().toISOString() })
+    .eq("id", professionalId)
+    .is("onboarding_completed_at", null);
+  if (error) {
+    throw new Error("Não foi possível liberar o portal agora.");
+  }
+  revalidatePath(`/admin/professionals/${professionalId}`);
 }

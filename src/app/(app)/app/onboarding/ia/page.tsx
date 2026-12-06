@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 
 import { HomeAiView } from "@/app/(admin)/admin/sites/site-home-view";
+import { startWithoutDocuments } from "@/lib/onboarding/actions";
 import { loadOnboardingSite } from "@/lib/onboarding/load";
 
 export const instant = false;
@@ -27,6 +28,15 @@ export default async function OnboardingIaPage() {
         base="/app/onboarding"
         setupPending={false}
       />
+      <form action={startWithoutDocuments} className="mc-onboarding-skip">
+        <p>
+          <strong>Ainda não tem os PDFs, ou prefere escrever com as suas palavras?</strong>{" "}
+          Siga sem a IA: você escreve cada seção no passo Seus textos e pode enviar os documentos depois.
+        </p>
+        <button type="submit" className="portal-btn portal-btn-ghost">
+          Vou escrever eu mesmo(a)
+        </button>
+      </form>
     </>
   );
 }

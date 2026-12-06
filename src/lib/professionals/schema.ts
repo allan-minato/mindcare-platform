@@ -48,6 +48,8 @@ export type OnboardingProgress = {
   visual?: boolean;
   seo?: boolean;
   publish?: boolean;
+  /** Escolheu escrever o site sem os PDFs (pula a IA no onboarding). */
+  manual?: boolean;
 };
 
 export type ProfessionalListItem = Pick<

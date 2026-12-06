@@ -6,6 +6,7 @@ import {
   PublishChecklistView,
   PublishRequestForm,
 } from "@/app/(app)/app/sites/[id]/publicar/publish-request-form";
+import { withOnboardingLinks } from "@/lib/onboarding/links";
 import { loadOnboardingSite } from "@/lib/onboarding/load";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import {
@@ -33,10 +34,13 @@ export default async function OnboardingPublicarPage() {
   if (!document) notFound();
 
   const open = isOpenRequest(latest) ? latest : null;
-  const checklist = buildPublishChecklist(document, {
-    siteId: site.id,
-    overlapSections: Object.keys(overlap).length,
-  });
+  // Links do checklist levam aos passos do onboarding (o portal ainda está fechado).
+  const checklist = withOnboardingLinks(
+    buildPublishChecklist(document, {
+      siteId: site.id,
+      overlapSections: Object.keys(overlap).length,
+    }),
+  );
 
   // Pedido já enviado (ex.: refresh após sucesso parcial): libera o portal.
   if (open || latest) {

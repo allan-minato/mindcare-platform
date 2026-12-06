@@ -6,18 +6,12 @@ import {
   suggestSiteTheme,
   updateSiteTheme,
 } from "@/app/(admin)/admin/sites/theme-actions";
-import { applyVisualDirection } from "@/app/(app)/app/sites/[id]/visual/template-actions";
-import { listRecentRuns } from "@/lib/ai-content";
 import { listActiveAiDocuments } from "@/lib/ai-content/documents";
 import { markOnboardingProgress } from "@/lib/onboarding/actions";
 import { loadOnboardingSite } from "@/lib/onboarding/load";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import { parseSiteTheme } from "@/lib/sites/theme";
 import { hasThemeSourceDocuments } from "@/lib/sites/theme-suggestion";
-import { getStyleUsage } from "@/lib/sites/variety";
-import { buildDirections } from "@/lib/templates/directions";
-import { rankTemplates } from "@/lib/templates/recommend";
-import { isTemplateKey } from "@/lib/templates/registry";
 
 export const instant = false;
 
@@ -27,11 +21,10 @@ export const metadata: Metadata = {
 
 export default async function OnboardingVisualPage() {
   const { site } = await loadOnboardingSite("visual");
-  const [baseDocument, aiDocuments, runs, usage] = await Promise.all([
+  // As direções prontas ficam no passo Modelo; aqui é só o ajuste fino.
+  const [baseDocument, aiDocuments] = await Promise.all([
     getPreviewDocument(site.id),
     listActiveAiDocuments(site.id),
-    listRecentRuns(site.id, 10),
-    getStyleUsage(site.id),
   ]);
   if (!baseDocument) notFound();
 
@@ -63,24 +56,10 @@ export default async function OnboardingVisualPage() {
   const aboutPhoto = photoOf("about");
   const profilePhotoUrl = baseDocument.professional.photo_url?.trim() ?? "";
 
-  const latest = runs.find(
-    (run) => run.action === "generate" && run.canonical_package,
-  );
-  const hasLogo = Boolean(parseSiteTheme(site.theme).logo_url);
-  const directions = buildDirections({
-    siteId: site.id,
-    ranking: rankTemplates(latest?.canonical_package ?? null, { hasLogo }),
-    usage,
-    isTemplate: isTemplateKey,
-    heroHasPhoto: Boolean(heroPhoto?.imageUrl.trim() || profilePhotoUrl),
-    aboutHasPhoto: Boolean(aboutPhoto?.imageUrl.trim()),
-    fixedTemplate: site.template_key,
-  });
-
   const continueAction = markOnboardingProgress.bind(
     null,
     { visual: true },
-    "/app/onboarding/seo",
+    "/app/onboarding/textos",
   );
 
   return (
@@ -88,8 +67,8 @@ export default async function OnboardingVisualPage() {
       <header className="mc-onboarding-hero">
         <h1>Identidade visual</h1>
         <p>
-          Cores, fontes, fotos e formato. Salve o que quiser e continue — o
-          mínimo já desbloqueia o próximo passo.
+          O modelo já definiu um ponto de partida. Aqui você ajusta cores,
+          fontes e fotos, se quiser. Salve e continue.
         </p>
       </header>
       <div className="theme-page">
@@ -103,8 +82,6 @@ export default async function OnboardingVisualPage() {
           previewHref={`/preview/${site.id}`}
           suggestAction={suggestTheme}
           aiHref="/app/onboarding/ia"
-          directions={directions}
-          applyDirection={applyVisualDirection.bind(null, site.id)}
           photos={{
             hero: heroPhoto,
             about: aboutPhoto,

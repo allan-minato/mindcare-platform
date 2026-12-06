@@ -48,11 +48,14 @@ export function SiteStartShowcase({
   photoUrl,
   firstName,
   justCompleted,
+  manualAction,
 }: {
   name: string;
   photoUrl: string | null;
   firstName: string;
   justCompleted: boolean;
+  /** Onboarding: oferece começar sem os PDFs (pula a IA). */
+  manualAction?: (formData: FormData) => void | Promise<void>;
 }) {
   return (
     <div className="site-start-flow">
@@ -70,9 +73,18 @@ export function SiteStartShowcase({
             o seu ok.
           </p>
           <StartSiteButton />
-          <p className="portal-hint">
-            Sem os PDFs agora? Comece assim mesmo e envie quando puder.
-          </p>
+          {manualAction ? (
+            <form action={manualAction} className="site-start-manual">
+              <span>Ainda não tem os PDFs?</span>
+              <button type="submit" className="site-start-manual-btn">
+                Vou escrever eu mesmo(a)
+              </button>
+            </form>
+          ) : (
+            <p className="portal-hint">
+              Sem os PDFs agora? Comece assim mesmo e envie quando puder.
+            </p>
+          )}
         </div>
         <div className="site-start-models" aria-label="O seu nome em cada modelo">
           {templateKeys.map((key, index) => (

@@ -165,7 +165,7 @@ function asOnboardingProgress(value: unknown): OnboardingProgress {
   }
   const source = value as Record<string, unknown>;
   const progress: OnboardingProgress = {};
-  for (const key of ["model", "texts", "visual", "seo", "publish"] as const) {
+  for (const key of ["model", "texts", "visual", "seo", "publish", "manual"] as const) {
     if (source[key] === true) {
       progress[key] = true;
     }

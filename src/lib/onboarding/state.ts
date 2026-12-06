@@ -13,7 +13,6 @@ import {
   type OnboardingProgress,
   type Professional,
 } from "@/lib/professionals/schema";
-import { getLatestPublicationRequest } from "@/lib/sites/publication-request";
 import { listMySites, getSite } from "@/lib/sites/queries";
 import type { SiteListItem } from "@/lib/sites/schema";
 import { parseSiteTheme } from "@/lib/sites/theme";
@@ -59,18 +58,32 @@ function hasSeoMinimum(seo: unknown): boolean {
   return Boolean(record.title?.trim() && record.description?.trim());
 }
 
+function activeStep(
+  step: OnboardingStepKey,
+  siteId: string | null,
+  progress: OnboardingProgress,
+  path?: string,
+): OnboardingState {
+  return {
+    status: "active",
+    step,
+    path: path ?? stepPath(step),
+    siteId,
+    index: onboardingStepIndex(step),
+    progress,
+  };
+}
+
+/**
+ * Em que passo o profissional está, calculado pelos dados reais.
+ * Ordem: dados → começar → IA/revisão (ou escrever sem PDFs) → modelo →
+ * cores e fotos → textos → Google → enviar.
+ */
 export async function resolveOnboardingState(
   professional: Professional | null,
 ): Promise<OnboardingState> {
   if (!professional) {
-    return {
-      status: "active",
-      step: "cadastro",
-      path: "/app/onboarding/cadastro",
-      siteId: null,
-      index: 0,
-      progress: {},
-    };
+    return activeStep("cadastro", null, {});
   }
 
   if (professional.onboarding_completed_at) {
@@ -80,128 +93,52 @@ export async function resolveOnboardingState(
   const progress = professional.onboarding_progress ?? {};
 
   if (!isProfileSetupComplete(professional)) {
-    return {
-      status: "active",
-      step: "cadastro",
-      path: "/app/onboarding/cadastro",
-      siteId: null,
-      index: 0,
-      progress,
-    };
+    return activeStep("cadastro", null, progress);
   }
 
   const sites = await listMySites(professional.id);
   const primary = pickPrimarySite(sites);
   if (!primary) {
-    return {
-      status: "active",
-      step: "comecar",
-      path: "/app/onboarding/comecar",
-      siteId: null,
-      index: 1,
-      progress,
-    };
+    return activeStep("comecar", null, progress);
   }
 
   const siteId = primary.id;
-  const applied = await hasAppliedGeneration(siteId);
-  if (!applied) {
-    const runs = await listRecentRuns(siteId, 10);
-    const readyRun = runs.find(
-      (run) =>
-        run.action === "generate" &&
-        (run.status === "completed" || run.status === "completed_with_gaps") &&
-        run.canonical_package,
-    );
-    if (readyRun) {
-      return {
-        status: "active",
-        step: "revisar",
-        path: stepPath("revisar", siteId, readyRun.id),
-        siteId,
-        index: 3,
-        progress,
-      };
+  // Quem escolheu escrever sem os PDFs pula a IA (pode voltar a ela depois).
+  if (!progress.manual) {
+    const applied = await hasAppliedGeneration(siteId);
+    if (!applied) {
+      const runs = await listRecentRuns(siteId, 10);
+      const readyRun = runs.find(
+        (run) =>
+          run.action === "generate" &&
+          (run.status === "completed" || run.status === "completed_with_gaps") &&
+          run.canonical_package,
+      );
+      if (readyRun) {
+        return activeStep("revisar", siteId, progress, stepPath("revisar", siteId, readyRun.id));
+      }
+      return activeStep("ia", siteId, progress);
     }
-    return {
-      status: "active",
-      step: "ia",
-      path: "/app/onboarding/ia",
-      siteId,
-      index: 2,
-      progress,
-    };
   }
 
   if (!progress.model) {
-    return {
-      status: "active",
-      step: "modelo",
-      path: "/app/onboarding/modelo",
-      siteId,
-      index: 4,
-      progress,
-    };
-  }
-
-  if (!progress.texts) {
-    return {
-      status: "active",
-      step: "textos",
-      path: "/app/onboarding/textos",
-      siteId,
-      index: 5,
-      progress,
-    };
+    return activeStep("modelo", siteId, progress);
   }
 
   const site = await getSite(siteId);
-  if (!progress.visual) {
-    if (!hasVisualIdentity(site?.theme)) {
-      return {
-        status: "active",
-        step: "visual",
-        path: "/app/onboarding/visual",
-        siteId,
-        index: 6,
-        progress,
-      };
-    }
+  if (!progress.visual && !hasVisualIdentity(site?.theme)) {
+    return activeStep("visual", siteId, progress);
   }
 
-  if (!progress.seo) {
-    if (!hasSeoMinimum(site?.seo)) {
-      return {
-        status: "active",
-        step: "seo",
-        path: "/app/onboarding/seo",
-        siteId,
-        index: 7,
-        progress,
-      };
-    }
+  if (!progress.texts) {
+    return activeStep("textos", siteId, progress);
   }
 
-  const latestRequest = await getLatestPublicationRequest(siteId);
-  if (!latestRequest) {
-    return {
-      status: "active",
-      step: "publicar",
-      path: "/app/onboarding/publicar",
-      siteId,
-      index: 8,
-      progress,
-    };
+  if (!progress.seo && !hasSeoMinimum(site?.seo)) {
+    return activeStep("seo", siteId, progress);
   }
 
-  return {
-    status: "active",
-    step: "publicar",
-    path: "/app/onboarding/publicar",
-    siteId,
-    index: 8,
-    progress,
-  };
+  return activeStep("publicar", siteId, progress);
 }
 
 function pickPrimarySite(sites: SiteListItem[]) {

@@ -101,7 +101,8 @@ export async function completeMyProfile(
   }
 
   revalidatePath("/app", "layout");
-  redirect("/app/onboarding/comecar");
+  // O onboarding decide o próximo passo (começar, ou voltar para onde parou).
+  redirect("/app/onboarding");
 }
 
 export type StartMySiteState = { error?: string };

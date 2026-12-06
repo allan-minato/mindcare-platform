@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import {
+  releaseProfessionalOnboarding,
   setProfessionalStatus,
   updateProfessional,
 } from "@/app/(admin)/admin/professionals/actions";
@@ -99,6 +100,23 @@ export default async function ProfessionalDetailPage({ params, searchParams }: P
           O cadastro foi criado, mas o convite não foi enviado. Tente de novo em
           &quot;Convidar acesso&quot; abaixo.
         </p>
+      ) : null}
+
+      {canWrite && portalAccess && !professional.onboarding_completed_at ? (
+        <section className="onboarding-release" aria-label="Passo a passo inicial">
+          <div>
+            <p className="onboarding-release-title">No passo a passo inicial</p>
+            <p className="onboarding-release-text">
+              O portal fica fechado até o profissional enviar o site para publicação. Se ele travou (ex.: vai
+              mandar os documentos depois ou a equipe vai montar o site), libere o portal completo.
+            </p>
+          </div>
+          <form action={releaseProfessionalOnboarding.bind(null, professional.id)}>
+            <button type="submit" className="portal-btn portal-btn-ghost">
+              Liberar portal
+            </button>
+          </form>
+        </section>
       ) : null}
 
       {canWrite ? (

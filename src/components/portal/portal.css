@@ -12425,3 +12425,130 @@ a.mc-segmented-item {
 @media (max-width: 720px) {
   .mc-onboarding-topbar-meta .mc-onboarding-user { display: none; }
 }
+
+/* Onboarding: passo já alcançado, mas não aberto (quem voltou a um passo anterior) */
+.mc-onboarding-steps li[data-state="next"] .ai-progress-label {
+  color: var(--portal-ink);
+  font-weight: 650;
+}
+.mc-onboarding-steps li[data-state="next"] .ai-progress-bar > span {
+  width: 45%;
+  background: rgba(31, 87, 66, 0.45);
+}
+.mc-onboarding-step-note {
+  margin-left: 0.2rem;
+  padding: 0.05rem 0.4rem;
+  border-radius: 999px;
+  background: rgba(22, 20, 18, 0.06);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--portal-muted);
+}
+.mc-onboarding-back-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  width: 100%;
+  max-width: 960px;
+  margin: 1rem auto 0;
+  padding: 0.7rem 1rem;
+  border-radius: 14px;
+  background: rgba(31, 87, 66, 0.08);
+  font-size: 0.88rem;
+  color: var(--portal-ink);
+}
+.mc-onboarding-back-note a { font-weight: 700; color: var(--portal-sage); }
+@media (max-width: 1000px) {
+  .mc-onboarding-back-note { width: auto; margin: 1rem 1.25rem 0; }
+}
+/* Ajuda no topo */
+.mc-onboarding-help { position: relative; }
+.mc-onboarding-help summary {
+  list-style: none;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  border: 1px solid rgba(22, 20, 18, 0.12);
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--portal-ink-soft, #4a4540);
+  cursor: pointer;
+}
+.mc-onboarding-help summary::-webkit-details-marker { display: none; }
+.mc-onboarding-help[open] summary { background: var(--portal-sage-soft); color: var(--portal-sage); border-color: transparent; }
+.mc-onboarding-help-pop {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 0.5rem);
+  z-index: 50;
+  display: grid;
+  gap: 0.6rem;
+  width: min(22rem, calc(100vw - 2rem));
+  padding: 1rem 1.1rem;
+  border-radius: 16px;
+  background: #fff;
+  border: 1px solid rgba(22, 20, 18, 0.08);
+  box-shadow: 0 18px 40px -18px rgba(22, 20, 18, 0.35);
+  font-size: 0.87rem;
+  line-height: 1.55;
+  color: var(--portal-ink);
+}
+.mc-onboarding-help-pop p { margin: 0; }
+/* Seguir sem os PDFs */
+.mc-onboarding-skip {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.2rem;
+  margin-top: 1.5rem;
+  padding: 1rem 1.2rem;
+  border-radius: 18px;
+  border: 1px dashed rgba(22, 20, 18, 0.18);
+  background: rgba(255, 255, 255, 0.55);
+}
+.mc-onboarding-skip p { margin: 0; max-width: 36rem; font-size: 0.9rem; line-height: 1.55; color: var(--portal-ink-soft, #4a4540); }
+.mc-onboarding-skip strong { color: var(--portal-ink); }
+.site-start-manual {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--portal-ink-soft, #4a4540);
+}
+.site-start-manual-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 700;
+  color: var(--portal-sage);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.site-start-manual-btn:hover { color: var(--portal-ink); }
+
+.mc-onboarding-wait { display: inline-flex; align-items: center; gap: 0.6rem; padding: 0.7rem 1.1rem; border-radius: 999px; background: rgba(31, 87, 66, 0.08); font-size: 0.9rem; font-weight: 600; color: var(--portal-sage); }
+.mc-onboarding-wait-dot { width: 0.6rem; height: 0.6rem; border-radius: 999px; background: var(--portal-sage); animation: mc-onboarding-pulse 1.2s ease-in-out infinite; }
+@keyframes mc-onboarding-pulse { 0%, 100% { opacity: 0.35; transform: scale(0.85); } 50% { opacity: 1; transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .mc-onboarding-wait-dot { animation: none; } }
+
+/* Admin: liberar o portal de quem está no onboarding */
+.onboarding-release {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem 1.2rem;
+  margin: 0 0 1rem;
+  padding: 1rem 1.2rem;
+  border-radius: 18px;
+  border: 1px solid rgba(91, 127, 166, 0.35);
+  background: rgba(91, 127, 166, 0.07);
+}
+.onboarding-release-title { margin: 0 0 0.2rem; font-weight: 700; color: var(--portal-ink); }
+.onboarding-release-text { margin: 0; max-width: 40rem; font-size: 0.86rem; line-height: 1.55; color: var(--portal-ink-soft); }

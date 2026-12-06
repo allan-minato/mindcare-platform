@@ -22,7 +22,12 @@ export default async function OnboardingLayout({
   }
 
   return (
-    <OnboardingShell userName={profile.fullName} currentStep={state.step}>
+    <OnboardingShell
+      userName={profile.fullName}
+      currentStep={state.step}
+      currentPath={state.path}
+      skippedAi={Boolean(state.progress.manual)}
+    >
       {children}
     </OnboardingShell>
   );

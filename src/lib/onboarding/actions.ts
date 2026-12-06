@@ -45,7 +45,32 @@ export async function markOnboardingProgress(
   const profile = await requireProfessionalProfile();
   await mergeProgress(profile.professionalId, patch);
   revalidatePath("/app", "layout");
-  redirect(nextPath);
+  // Só destinos dentro do onboarding (a ação pode ser chamada com qualquer argumento).
+  redirect(nextPath.startsWith("/app/onboarding/") ? nextPath : "/app/onboarding");
+}
+
+/**
+ * "Vou escrever eu mesmo(a)": cria o site se ainda não existir e pula a IA.
+ * Os PDFs continuam disponíveis depois, no portal.
+ */
+export async function startWithoutDocuments(_formData?: FormData) {
+  void _formData;
+  const profile = await requireProfessionalProfile();
+  const supabase = await createClient();
+  const { data: sites } = await supabase
+    .from("sites")
+    .select("id")
+    .eq("professional_id", profile.professionalId)
+    .limit(1);
+  if (!sites || sites.length === 0) {
+    const { error } = await supabase.rpc("create_my_site");
+    if (error) {
+      throw new Error("Não foi possível começar o site agora. Tente de novo em instantes.");
+    }
+  }
+  await mergeProgress(profile.professionalId, { manual: true });
+  revalidatePath("/app", "layout");
+  redirect("/app/onboarding/modelo");
 }
 
 export async function completeOnboardingAndGoHome(_formData?: FormData) {

@@ -43,7 +43,7 @@ export async function chooseModelOnboarding(
 
   await markOnboardingProgressOnly({ model: true });
   void appliedCount;
-  redirect("/app/onboarding/textos");
+  redirect("/app/onboarding/visual");
 }
 
 /** Aplica direção pronta e avança no onboarding. */
@@ -70,5 +70,5 @@ export async function applyDirectionOnboarding(
   revalidatePath(`/app/sites/${siteId}`, "layout");
   await markOnboardingProgressOnly({ model: true });
   void appliedCount;
-  redirect("/app/onboarding/textos");
+  redirect("/app/onboarding/visual");
 }

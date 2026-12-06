@@ -13,8 +13,13 @@ export const metadata: Metadata = {
   title: "Textos e seções · Onboarding · MindCare",
 };
 
-export default async function OnboardingTextosPage() {
+type PageProps = {
+  searchParams: Promise<{ abrir?: string | string[]; campo?: string | string[] }>;
+};
+
+export default async function OnboardingTextosPage({ searchParams }: PageProps) {
   const { site } = await loadOnboardingSite("textos");
+  const { abrir, campo } = await searchParams;
   const [baseDocument, textOverlap] = await Promise.all([
     getPreviewDocument(site.id),
     getTextOverlap(site.id),
@@ -24,7 +29,7 @@ export default async function OnboardingTextosPage() {
   const continueAction = markOnboardingProgress.bind(
     null,
     { texts: true },
-    "/app/onboarding/visual",
+    "/app/onboarding/seo",
   );
 
   return (
@@ -42,6 +47,8 @@ export default async function OnboardingTextosPage() {
         baseDocument={baseDocument}
         fullPreviewHref={`/preview/${site.id}`}
         textOverlap={textOverlap}
+        openSectionKey={typeof abrir === "string" ? abrir : undefined}
+        openFieldPath={typeof campo === "string" ? campo : undefined}
       />
       <div className="mc-onboarding-actions">
         <form action={continueAction}>
