@@ -109,6 +109,7 @@ export async function resolvePostLoginPath(): Promise<string> {
     .maybeSingle();
 
   if (professional) {
+    // O AppGate redireciona para o passo certo se o onboarding estiver ativo.
     return "/app";
   }
 

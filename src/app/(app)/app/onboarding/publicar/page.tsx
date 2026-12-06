@@ -1,0 +1,80 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+
+import { sendPublicationRequestOnboarding } from "@/app/(app)/app/onboarding/publicar/actions";
+import {
+  PublishChecklistView,
+  PublishRequestForm,
+} from "@/app/(app)/app/sites/[id]/publicar/publish-request-form";
+import { loadOnboardingSite } from "@/lib/onboarding/load";
+import { getPreviewDocument } from "@/lib/sites/preview";
+import {
+  PUBLISH_SLA_LABEL,
+  buildPublishChecklist,
+  getLatestPublicationRequest,
+  isOpenRequest,
+} from "@/lib/sites/publication-request";
+import { getTextOverlap } from "@/lib/sites/variety";
+import { completeOnboardingAndGoHome } from "@/lib/onboarding/actions";
+
+export const instant = false;
+
+export const metadata: Metadata = {
+  title: "Publicar · Onboarding · MindCare",
+};
+
+export default async function OnboardingPublicarPage() {
+  const { site } = await loadOnboardingSite("publicar");
+  const [document, overlap, latest] = await Promise.all([
+    getPreviewDocument(site.id),
+    getTextOverlap(site.id),
+    getLatestPublicationRequest(site.id),
+  ]);
+  if (!document) notFound();
+
+  const open = isOpenRequest(latest) ? latest : null;
+  const checklist = buildPublishChecklist(document, {
+    siteId: site.id,
+    overlapSections: Object.keys(overlap).length,
+  });
+
+  // Pedido já enviado (ex.: refresh após sucesso parcial): libera o portal.
+  if (open || latest) {
+    return (
+      <>
+        <header className="mc-onboarding-hero">
+          <h1>Pedido enviado</h1>
+          <p>
+            A equipe MindCare cuida da publicação. Seu portal está liberado.
+          </p>
+        </header>
+        <div className="mc-onboarding-actions">
+          <form action={completeOnboardingAndGoHome}>
+            <button type="submit" className="portal-btn portal-btn-primary">
+              Ir para o portal
+            </button>
+          </form>
+        </div>
+      </>
+    );
+  }
+
+  return (
+    <>
+      <header className="mc-onboarding-hero">
+        <h1>Enviar para publicação</h1>
+        <p>
+          Confira o que já está pronto e envie o pedido. A equipe coloca o site
+          no ar em {PUBLISH_SLA_LABEL}.
+        </p>
+      </header>
+      <div className="publish-layout">
+        <PublishChecklistView checklist={checklist} />
+        <PublishRequestForm
+          checklist={checklist}
+          action={sendPublicationRequestOnboarding.bind(null, site.id)}
+        />
+      </div>
+    </>
+  );
+}

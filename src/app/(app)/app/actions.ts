@@ -101,7 +101,7 @@ export async function completeMyProfile(
   }
 
   revalidatePath("/app", "layout");
-  redirect("/app?cadastro=ok");
+  redirect("/app/onboarding/comecar");
 }
 
 export type StartMySiteState = { error?: string };
@@ -121,7 +121,7 @@ export async function startMySite(
   }
 
   revalidatePath("/app", "layout");
-  redirect(`/app/sites/${data}?vista=ia`);
+  redirect("/app/onboarding/ia");
 }
 
 function flattenFieldErrors(

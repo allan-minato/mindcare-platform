@@ -32,11 +32,17 @@ import {
   conceptWarnings,
   sensitiveCopyWarnings,
 } from "@/lib/ai-content/identity-check";
+import {
+  aiReviewHref,
+  isAppLikePortal,
+  siteEditorBase,
+  type ContentPortal,
+} from "@/lib/onboarding/portal";
 import { moduleLabel, type ModuleKey } from "@/modules/registry";
 
 type AiStudioProps = {
   siteId: string;
-  portal: "admin" | "app";
+  portal: ContentPortal;
   /** Site no ar e sem mudanças esperando publicação. */
   publishedUpToDate: boolean;
   /** Site nunca publicado: o próprio profissional ainda escolhe o modelo. */
@@ -233,7 +239,7 @@ export async function AiStudio({
   publishedUpToDate,
   neverPublished = false,
 }: AiStudioProps) {
-  const base = portal === "admin" ? "/admin/sites" : "/app/sites";
+  const base = siteEditorBase(portal, siteId);
   const [documents, runs, usedToday] = await Promise.all([
     listActiveAiDocuments(siteId),
     listRecentRuns(siteId, 8),
@@ -269,7 +275,7 @@ export async function AiStudio({
     { label: "Publicação pela equipe", state: stateFor(4) },
   ];
 
-  const reviewHref = (runId: string) => `${base}/${siteId}/ai/${runId}`;
+  const reviewHref = (runId: string) => aiReviewHref(portal, siteId, runId);
 
   // Passo a passo: cada aba só abre depois do passo anterior.
   const tabLocks = {
@@ -326,18 +332,42 @@ export async function AiStudio({
       title: "Escolha o modelo e ajuste os textos",
       description:
         "A proposta já está no site. Confira o modelo, revise os textos no editor e, quando estiver tudo certo, envie para publicação (ou peça para a equipe finalizar).",
-      primary: { label: "Ajustar os textos", href: `${base}/${siteId}?vista=conteudo` },
+      primary: {
+        label: "Ajustar os textos",
+        href:
+          portal === "onboarding"
+            ? "/app/onboarding/textos"
+            : `${base}?vista=conteudo`,
+      },
       secondary:
-        portal === "app" && neverPublished
-          ? { label: "Escolher o modelo", href: `${base}/${siteId}/modelo` }
-          : { label: "Cores e logo", href: `${base}/${siteId}/visual` },
+        isAppLikePortal(portal) && neverPublished
+          ? {
+              label: "Escolher o modelo",
+              href:
+                portal === "onboarding"
+                  ? "/app/onboarding/modelo"
+                  : `${base}/modelo`,
+            }
+          : {
+              label: "Cores e logo",
+              href:
+                portal === "onboarding"
+                  ? "/app/onboarding/visual"
+                  : `${base}/visual`,
+            },
     };
   } else {
     nextStep = {
       eyebrow: "Tudo em dia",
       title: "Seu site está no ar com o conteúdo aplicado",
       description: "Quer ajustar algo? Edite os textos com as suas palavras e acompanhe na prévia ao vivo.",
-      primary: { label: "Editar os textos", href: `${base}/${siteId}?vista=conteudo` },
+      primary: {
+        label: "Editar os textos",
+        href:
+          portal === "onboarding"
+            ? "/app/onboarding/textos"
+            : `${base}?vista=conteudo`,
+      },
     };
   }
 

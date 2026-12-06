@@ -12259,3 +12259,169 @@ a.mc-segmented-item {
   .domain-mock-section span[data-highlight="true"],
   .domain-mock-btn[data-highlight="true"] { animation: none; }
 }
+
+/* -- Onboarding (chrome sem sidebar) ------------------------- */
+.mc-onboarding-root {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(ellipse 70% 50% at 10% -10%, rgba(31, 87, 66, 0.08), transparent 55%),
+    radial-gradient(ellipse 50% 40% at 100% 0%, rgba(196, 149, 106, 0.1), transparent 50%),
+    var(--portal-bg, #f6f3ee);
+  color: var(--portal-ink, #161412);
+}
+.mc-onboarding-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  border-bottom: 1px solid rgba(22, 20, 18, 0.08);
+  background: rgba(246, 243, 238, 0.88);
+  backdrop-filter: blur(12px);
+}
+.mc-onboarding-topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 0.85rem 1.25rem;
+}
+.mc-onboarding-topbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.mc-onboarding-step-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--portal-sage, #1f5742);
+}
+.mc-onboarding-user {
+  font-size: 0.86rem;
+  color: var(--portal-ink-soft, #4a4540);
+}
+.mc-onboarding-progress {
+  border-bottom: 1px solid rgba(22, 20, 18, 0.08);
+  background: rgba(255, 255, 255, 0.55);
+}
+.mc-onboarding-progress-inner {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 1.1rem 1.25rem 1.2rem;
+}
+.mc-onboarding-steps {
+  gap: 0.65rem;
+}
+.mc-onboarding-steps li {
+  gap: 0.55rem;
+}
+.mc-onboarding-steps .ai-progress-bar {
+  height: 10px;
+  background: rgba(22, 20, 18, 0.08);
+}
+.mc-onboarding-steps .ai-progress-label {
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 550;
+  letter-spacing: -0.01em;
+}
+.mc-onboarding-steps li[data-state="done"] .ai-progress-label {
+  color: var(--portal-sage);
+  font-weight: 650;
+}
+.mc-onboarding-steps li[data-state="current"] .ai-progress-label {
+  color: var(--portal-ink);
+  font-weight: 750;
+  font-size: 0.95rem;
+}
+.mc-onboarding-steps li[data-state="current"] .ai-progress-bar {
+  box-shadow: 0 0 0 3px rgba(31, 87, 66, 0.12);
+}
+.mc-onboarding-steps li[data-state="todo"] .ai-progress-label {
+  color: var(--portal-muted);
+  font-weight: 500;
+}
+.mc-onboarding-step-link {
+  display: grid;
+  gap: 0.55rem;
+  color: inherit;
+  text-decoration: none;
+}
+.mc-onboarding-step-link:hover .ai-progress-label {
+  color: var(--portal-sage);
+}
+.mc-onboarding-step-index {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.75;
+}
+.mc-onboarding-steps li[data-state="current"] .mc-onboarding-step-index {
+  opacity: 1;
+  font-weight: 750;
+}
+.mc-onboarding-steps li[data-state="done"] .mc-onboarding-step-index {
+  display: none;
+}
+@media (max-width: 900px) {
+  .mc-onboarding-steps {
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(5.25rem, 1fr);
+    overflow-x: auto;
+    padding-bottom: 0.2rem;
+    scrollbar-width: thin;
+  }
+  .mc-onboarding-steps .ai-progress-label {
+    font-size: 0.8rem;
+  }
+  .mc-onboarding-steps li[data-state="current"] .ai-progress-label {
+    font-size: 0.84rem;
+  }
+}
+@media (max-width: 640px) {
+  .mc-onboarding-steps {
+    grid-auto-flow: column;
+    grid-template-columns: none;
+  }
+  .mc-onboarding-steps .ai-progress-bar {
+    height: 8px;
+  }
+}
+.mc-onboarding-main {
+  flex: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 1.5rem 1.25rem 3rem;
+}
+.mc-onboarding-hero {
+  margin-bottom: 1.5rem;
+}
+.mc-onboarding-hero h1 {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.65rem, 3vw, 2.15rem);
+  font-weight: 550;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+.mc-onboarding-hero p {
+  margin: 0;
+  max-width: 40rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--portal-ink-soft, #4a4540);
+}
+.mc-onboarding-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+@media (max-width: 720px) {
+  .mc-onboarding-topbar-meta .mc-onboarding-user { display: none; }
+}

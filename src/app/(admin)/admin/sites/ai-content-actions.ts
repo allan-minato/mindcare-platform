@@ -13,6 +13,11 @@ import {
   uploadAiDocument,
   type ApplySelection,
 } from "@/lib/ai-content";
+import {
+  aiReviewHref,
+  isAppLikePortal,
+  type ContentPortal,
+} from "@/lib/onboarding/portal";
 import type { ModuleKey } from "@/modules/registry";
 import { isModuleKey } from "@/modules/registry";
 import { createClient } from "@/lib/supabase/server";
@@ -23,10 +28,15 @@ export type AiContentActionState = {
   runId?: string;
 };
 
-function revalidateAiPaths(siteId: string, portal: "admin" | "app") {
-  const base = portal === "admin" ? "/admin/sites" : "/app/sites";
-  revalidatePath(`${base}/${siteId}`);
-  revalidatePath(`${base}/${siteId}/ai`);
+function revalidateAiPaths(siteId: string, portal: ContentPortal) {
+  if (portal === "onboarding") {
+    revalidatePath("/app/onboarding", "layout");
+    revalidatePath(`/app/sites/${siteId}`);
+  } else {
+    const base = portal === "admin" ? "/admin/sites" : "/app/sites";
+    revalidatePath(`${base}/${siteId}`);
+    revalidatePath(`${base}/${siteId}/ai`);
+  }
   revalidatePath(`/preview/${siteId}`);
 }
 
@@ -40,7 +50,7 @@ async function currentUserId() {
 
 export async function uploadSiteAiDocument(
   siteId: string,
-  portal: "admin" | "app",
+  portal: ContentPortal,
   _state: AiContentActionState,
   formData: FormData,
 ): Promise<AiContentActionState> {
@@ -77,7 +87,7 @@ export async function uploadSiteAiDocument(
 
 export async function deleteSiteAiDocument(
   siteId: string,
-  portal: "admin" | "app",
+  portal: ContentPortal,
   documentType: string,
 ): Promise<AiContentActionState> {
   await requireSiteEditor(siteId);
@@ -96,7 +106,7 @@ export async function deleteSiteAiDocument(
 
 export async function generateSiteContent(
   siteId: string,
-  portal: "admin" | "app",
+  portal: ContentPortal,
   _state: AiContentActionState,
   _formData: FormData,
 ): Promise<AiContentActionState> {
@@ -118,16 +128,12 @@ export async function generateSiteContent(
   }
 
   revalidateAiPaths(siteId, portal);
-  redirect(
-    portal === "admin"
-      ? `/admin/sites/${siteId}/ai/${result.run.id}`
-      : `/app/sites/${siteId}/ai/${result.run.id}`,
-  );
+  redirect(aiReviewHref(portal, siteId, result.run.id));
 }
 
 export async function applySiteGeneration(
   siteId: string,
-  portal: "admin" | "app",
+  portal: ContentPortal,
   runId: string,
   _state: AiContentActionState,
   formData: FormData,
@@ -157,7 +163,7 @@ export async function applySiteGeneration(
   // Primeira aplicação no portal, com o site nunca publicado: a próxima etapa
   // é escolher o modelo (já com o texto), antes de ajustar os textos.
   let goToModel = false;
-  if (portal === "app") {
+  if (isAppLikePortal(portal)) {
     const supabase = await createClient();
     const [{ data: siteRow }, appliedBefore] = await Promise.all([
       supabase
@@ -176,12 +182,18 @@ export async function applySiteGeneration(
   }
 
   revalidateAiPaths(siteId, portal);
-  // Depois de aplicar, a pessoa vai direto para o editor, que confirma o que
-  // entrou. Ficar na revisão dava a impressão de que nada tinha acontecido.
   const appliedCount =
     selection.modules.length +
     (selection.applySeo ? 1 : 0) +
     (selection.applyProfessionalSuggestions ? 1 : 0);
+
+  if (portal === "onboarding") {
+    if (goToModel) {
+      redirect(`/app/onboarding/modelo?aplicado=${appliedCount}`);
+    }
+    redirect("/app/onboarding/textos");
+  }
+
   const base = portal === "admin" ? "/admin/sites" : "/app/sites";
   if (goToModel) {
     redirect(`${base}/${siteId}/modelo?aplicado=${appliedCount}`);

@@ -24,13 +24,14 @@ import {
   type AiDocumentType,
 } from "@/lib/ai-content/constants";
 import type { ActiveDocumentsByType } from "@/lib/ai-content/types";
+import type { ContentPortal } from "@/lib/onboarding/portal";
 import { useActionToast } from "@/components/portal/toast";
 
 const initialState: AiContentActionState = {};
 
 type AiDocumentsPanelProps = {
   siteId: string;
-  portal: "admin" | "app";
+  portal: ContentPortal;
   documents: ActiveDocumentsByType;
   readyToGenerate: boolean;
   missingLabels: string[];
@@ -344,7 +345,7 @@ function DocumentSlot({
   locked,
 }: {
   siteId: string;
-  portal: "admin" | "app";
+  portal: ContentPortal;
   type: AiDocumentType;
   document: ActiveDocumentsByType[AiDocumentType];
   uploadFormAction: (payload: FormData) => void;

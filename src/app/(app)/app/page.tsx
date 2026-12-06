@@ -117,9 +117,9 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
     listMySites(profile.professionalId),
   ]);
 
-  // Primeiro acesso: antes do site, o cadastro mínimo.
+  // Primeiro acesso: o AppGate já prende no onboarding; este redirect é rede de segurança.
   if (!isProfileSetupComplete(professional)) {
-    redirect("/app/boas-vindas");
+    redirect("/app/onboarding/cadastro");
   }
 
   const firstName = profile.fullName.split(/\s+/)[0] || profile.fullName;

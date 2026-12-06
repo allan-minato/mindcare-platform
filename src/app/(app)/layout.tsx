@@ -5,6 +5,8 @@ import { signOut } from "@/app/login/actions";
 import { PortalPageSkeleton, ProfessionalShell } from "@/components/portal";
 import "@/components/portal/portal.css";
 import { requireProfessional } from "@/lib/auth/professional";
+import { resolveOnboardingState } from "@/lib/onboarding/state";
+import { getMyProfessional } from "@/lib/professionals/queries";
 
 export const instant = false;
 
@@ -44,6 +46,19 @@ async function AppGate({ children }: { children: ReactNode }) {
     return (
       <div className={`${display.variable} ${sans.variable} portal-root`}>
         <PortalDenied />
+      </div>
+    );
+  }
+
+  const professional = await getMyProfessional();
+  const onboarding = await resolveOnboardingState(professional);
+
+  // Enquanto o onboarding está ativo, o proxy já prende em /app/onboarding/*.
+  // Aqui só tiramos a sidebar — sem redirect por pathname (evita loop).
+  if (onboarding.status === "active") {
+    return (
+      <div className={`${display.variable} ${sans.variable} portal-root`}>
+        {children}
       </div>
     );
   }

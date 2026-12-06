@@ -60,7 +60,51 @@ export async function updateSession(request: NextRequest) {
     return redirectKeepingSession(request, destination, supabaseResponse);
   }
 
+  // Onboarding obrigatório: fora de /app/onboarding/* → manda para o fluxo.
+  if (
+    user &&
+    path.startsWith("/app") &&
+    path !== "/app/onboarding" &&
+    !path.startsWith("/app/onboarding/")
+  ) {
+    const onboardingPath = await resolveIncompleteOnboardingPath(
+      supabase,
+      user.id,
+    );
+    if (onboardingPath && onboardingPath !== path) {
+      return redirectKeepingSession(request, onboardingPath, supabaseResponse);
+    }
+  }
+
   return supabaseResponse;
+}
+
+/** Se o profissional ainda não concluiu o onboarding, devolve /app/onboarding. */
+async function resolveIncompleteOnboardingPath(
+  supabase: ReturnType<typeof createServerClient>,
+  userId: string,
+): Promise<string | null> {
+  const { data: link } = await supabase
+    .from("professional_users")
+    .select("professional_id, is_active")
+    .eq("auth_user_id", userId)
+    .maybeSingle();
+
+  if (!link?.is_active || !link.professional_id) {
+    return null;
+  }
+
+  const { data: professional } = await supabase
+    .from("professionals")
+    .select("onboarding_completed_at")
+    .eq("id", link.professional_id)
+    .maybeSingle();
+
+  if (!professional || professional.onboarding_completed_at) {
+    return null;
+  }
+
+  return "/app/onboarding";
 }
 
 async function resolveProxyHome(

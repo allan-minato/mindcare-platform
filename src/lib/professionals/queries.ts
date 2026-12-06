@@ -4,6 +4,7 @@ import { requireAdmin } from "@/lib/auth/admin";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import {
   type AttendanceMode,
+  type OnboardingProgress,
   type Professional,
   type ProfessionalCouncil,
   type ProfessionalListItem,
@@ -30,6 +31,8 @@ type ProfessionalRow = {
   attendance_modes: string[] | null;
   status: string;
   internal_notes: string | null;
+  onboarding_completed_at: string | null;
+  onboarding_progress: unknown;
   created_at: string;
   updated_at: string;
 };
@@ -107,7 +110,7 @@ async function loadProfessionalById(
   const { data, error } = await supabase
     .from("professionals")
     .select(
-      "id, full_name, professional_name, council, registration_number, specialty_registration, specialty, bio, education, phone, whatsapp, email, photo_url, social_links, office_address, attendance_modes, status, internal_notes, created_at, updated_at",
+      "id, full_name, professional_name, council, registration_number, specialty_registration, specialty, bio, education, phone, whatsapp, email, photo_url, social_links, office_address, attendance_modes, status, internal_notes, onboarding_completed_at, onboarding_progress, created_at, updated_at",
     )
     .eq("id", id)
     .maybeSingle<ProfessionalRow>();
@@ -149,9 +152,25 @@ function mapProfessional(row: ProfessionalRow): Professional {
       : [],
     status: row.status as ProfessionalStatus,
     internal_notes: row.internal_notes,
+    onboarding_completed_at: row.onboarding_completed_at,
+    onboarding_progress: asOnboardingProgress(row.onboarding_progress),
     created_at: row.created_at,
     updated_at: row.updated_at,
   };
+}
+
+function asOnboardingProgress(value: unknown): OnboardingProgress {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return {};
+  }
+  const source = value as Record<string, unknown>;
+  const progress: OnboardingProgress = {};
+  for (const key of ["model", "texts", "visual", "seo", "publish"] as const) {
+    if (source[key] === true) {
+      progress[key] = true;
+    }
+  }
+  return progress;
 }
 
 function asStringRecord(value: unknown): Record<string, string> {

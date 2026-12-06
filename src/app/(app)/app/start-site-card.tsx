@@ -92,6 +92,7 @@ function SiteBuildOverlay() {
         </ol>
       </div>
     </div>,
-    document.querySelector(".portal-root") ?? document.body,
+    document.querySelector(".portal-root, .mc-onboarding-root") ??
+      document.body,
   );
 }

@@ -21,13 +21,14 @@ import {
 } from "@/components/portal/icons";
 import type { ReviewContext } from "@/lib/ai-content/apply";
 import type { MappedDraft } from "@/lib/ai-content/map-to-site-draft";
+import type { ContentPortal } from "@/lib/onboarding/portal";
 import { moduleDescription, moduleLabel, type ModuleKey } from "@/modules/registry";
 
 const initialState: AiContentActionState = {};
 
 type AiReviewPanelProps = {
   siteId: string;
-  portal: "admin" | "app";
+  portal: ContentPortal;
   runId: string;
   status: string;
   missingFields: string[];

@@ -3,6 +3,7 @@ import Link from "next/link";
 import { AiStudio } from "@/app/(admin)/admin/sites/ai-studio";
 import { SegmentedLinks } from "@/components/portal/segmented-tabs";
 import { hasAppliedGeneration } from "@/lib/ai-content";
+import type { ContentPortal } from "@/lib/onboarding/portal";
 import { createClient } from "@/lib/supabase/server";
 import type { SiteDetail } from "@/lib/sites/schema";
 
@@ -103,7 +104,7 @@ export function HomeAiView({
   setupPending,
 }: {
   site: SiteDetail;
-  portal: "admin" | "app";
+  portal: ContentPortal;
   base: string;
   setupPending: boolean;
 }) {
@@ -111,10 +112,12 @@ export function HomeAiView({
     <>
       {setupPending ? (
         <p className="home-setup-note">
-          {portal === "app"
-            ? "O site começa pelos 3 documentos da sua mentoria: a IA usa os PDFs para escrever a primeira versão, e você revisa tudo antes de aplicar. Se preferir, a equipe MindCare pode enviar os documentos e gerar o site para você."
-            : "O site começa pelos 3 documentos da mentoria do profissional: envie os PDFs, gere a proposta e aplique. O profissional pode revisar e ajustar depois no portal dele."}{" "}
-          <Link href={homeViewHref(base, "conteudo")}>Prefiro escrever sem os documentos</Link>
+          {portal === "admin"
+            ? "O site começa pelos 3 documentos da mentoria do profissional: envie os PDFs, gere a proposta e aplique. O profissional pode revisar e ajustar depois no portal dele."
+            : "O site começa pelos 3 documentos da sua mentoria: a IA usa os PDFs para escrever a primeira versão, e você revisa tudo antes de aplicar. Se preferir, a equipe MindCare pode enviar os documentos e gerar o site para você."}{" "}
+          {portal === "onboarding" ? null : (
+            <Link href={homeViewHref(base, "conteudo")}>Prefiro escrever sem os documentos</Link>
+          )}
         </p>
       ) : null}
       <AiStudio

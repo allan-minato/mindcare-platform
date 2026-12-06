@@ -36,8 +36,18 @@ export type Professional = {
   attendance_modes: AttendanceMode[];
   status: ProfessionalStatus;
   internal_notes: string | null;
+  onboarding_completed_at: string | null;
+  onboarding_progress: OnboardingProgress;
   created_at: string;
   updated_at: string;
+};
+
+export type OnboardingProgress = {
+  model?: boolean;
+  texts?: boolean;
+  visual?: boolean;
+  seo?: boolean;
+  publish?: boolean;
 };
 
 export type ProfessionalListItem = Pick<
