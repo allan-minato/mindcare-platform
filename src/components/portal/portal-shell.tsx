@@ -665,7 +665,11 @@ function SiteSidebarNav({
         </span>
         <span className="mc-site-card-status" data-live={site.isLive ? "true" : "false"}>
           <span className="mc-site-card-dot" aria-hidden="true" />
-          {site.isLive ? "No ar" : "Rascunho"}
+          {site.isLive
+            ? "No ar"
+            : site.publish && site.publish.state !== "draft" && site.publish.state !== "live"
+              ? "Com a equipe"
+              : "Rascunho"}
         </span>
       </div>
 

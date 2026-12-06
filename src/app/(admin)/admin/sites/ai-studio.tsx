@@ -47,6 +47,8 @@ type AiStudioProps = {
   publishedUpToDate: boolean;
   /** Site nunca publicado: o próprio profissional ainda escolhe o modelo. */
   neverPublished?: boolean;
+  /** Pedido de publicação em andamento: documentos opcionais, IA pausada. */
+  withTeam?: boolean;
 };
 
 /** Uma linha que resume a geração no histórico. */
@@ -141,6 +143,7 @@ function NextStepCard({
           ) : null}
         </div>
       </div>
+      {progress.length > 0 ? (
       <ol className="ai-progress-steps" aria-label="Etapas">
         {progress.map((item, index) => (
           <li
@@ -158,6 +161,7 @@ function NextStepCard({
           </li>
         ))}
       </ol>
+      ) : null}
     </section>
   );
 }
@@ -238,6 +242,7 @@ export async function AiStudio({
   portal,
   publishedUpToDate,
   neverPublished = false,
+  withTeam = false,
 }: AiStudioProps) {
   const base = siteEditorBase(portal, siteId);
   const [documents, runs, usedToday] = await Promise.all([
@@ -256,8 +261,10 @@ export async function AiStudio({
   const latestReviewable = withStatus.find(({ status }) => status.reviewable);
   // A etapa segue a proposta mais recente: se há uma nova esperando revisão,
   // é ela que conta, mesmo que uma anterior já tenha sido aplicada.
-  const stage = !ready
-    ? 0
+  const stage = withTeam
+    ? 4
+    : !ready
+      ? 0
     : !latestReviewable
       ? 1
       : !latestReviewable.status.applied
@@ -287,7 +294,16 @@ export async function AiStudio({
     historico: runs.length > 0 ? undefined : "Aparece depois da primeira geração",
   };
   let nextStep: NextStep;
-  if (!ready) {
+  if (withTeam) {
+    nextStep = {
+      eyebrow: "Com a equipe",
+      title: "Seu site está com a equipe MindCare",
+      description: ready
+        ? "A equipe já tem os seus documentos para finalizar os textos. A geração com IA volta depois da publicação."
+        : "Os documentos são opcionais agora: se enviar, a equipe pode usá-los para finalizar os textos. A geração com IA volta depois da publicação.",
+      secondary: { label: "Ver os textos", href: `${base}?vista=conteudo` },
+    };
+  } else if (!ready) {
     // O botão já abre o seletor do primeiro PDF que falta, na ordem da mentoria.
     const nextMissing = aiDocumentTypes.find(
       (type) => documents[type]?.status !== "extracted",
@@ -406,7 +422,8 @@ export async function AiStudio({
 
   return (
     <div className="ai-studio">
-      <NextStepCard step={nextStep} progress={progress} />
+      {/* Com a equipe: as etapas da IA podem nem ter acontecido (caminho sem PDFs). */}
+      <NextStepCard step={nextStep} progress={withTeam ? [] : progress} />
 
       <SegmentedTabs
         label="Áreas de IA e documentos"
@@ -424,6 +441,11 @@ export async function AiStudio({
                 missingLabels={missing}
                 usage={{ used: usedToday, limit: MAX_GENERATION_RUNS_PER_SITE_PER_DAY }}
                 hasGenerated={runs.some((run) => run.action === "generate" && run.status !== "failed")}
+                generateLockedReason={
+                  withTeam
+                    ? "Seu site está com a equipe MindCare. Para não mudar os textos enquanto ela finaliza, a geração com IA volta depois da publicação."
+                    : undefined
+                }
               />
             ),
           },

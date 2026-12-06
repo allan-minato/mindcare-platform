@@ -20,6 +20,10 @@ import {
 } from "@/lib/onboarding/portal";
 import type { ModuleKey } from "@/modules/registry";
 import { isModuleKey } from "@/modules/registry";
+import {
+  getLatestPublicationRequest,
+  isOpenRequest,
+} from "@/lib/sites/publication-request";
 import { createClient } from "@/lib/supabase/server";
 
 export type AiContentActionState = {
@@ -114,6 +118,14 @@ export async function generateSiteContent(
   const userId = await currentUserId();
   if (!userId) {
     return { error: "Sessão expirada. Entre novamente." };
+  }
+
+  // Com o pedido de publicação aberto, a equipe está finalizando: o
+  // profissional não troca os textos por baixo (a equipe pode gerar).
+  if (portal !== "admin" && isOpenRequest(await getLatestPublicationRequest(siteId))) {
+    return {
+      error: "Seu site está com a equipe MindCare. Para não mudar os textos enquanto ela finaliza, a geração com IA volta depois da publicação.",
+    };
   }
 
   const result = await startGenerationRun({

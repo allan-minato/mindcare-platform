@@ -102,11 +102,14 @@ export function HomeAiView({
   portal,
   base,
   setupPending,
+  withTeam = false,
 }: {
   site: SiteDetail;
   portal: ContentPortal;
   base: string;
   setupPending: boolean;
+  /** Pedido de publicação em andamento: a IA fica pausada. */
+  withTeam?: boolean;
 }) {
   return (
     <>
@@ -125,6 +128,7 @@ export function HomeAiView({
         portal={portal}
         publishedUpToDate={Boolean(site.live_publication_id) && !site.has_pending_changes}
         neverPublished={!site.live_publication_id && site.published_version == null}
+        withTeam={withTeam}
       />
     </>
   );

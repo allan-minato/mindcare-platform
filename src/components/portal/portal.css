@@ -12581,3 +12581,9 @@ a.mc-segmented-item {
   transition: background 0.2s ease, transform 0.2s ease;
 }
 .mc-onboarding-empty-list a:hover { background: #fff; transform: translateY(-1px); }
+
+/* IA pausada enquanto o site está com a equipe */
+.ai-generate-paused {
+  border-style: dashed;
+  background: rgba(22, 20, 18, 0.025);
+}

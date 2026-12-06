@@ -19,6 +19,10 @@ import { PortalPage, StatusChip } from "@/components/portal";
 import { SiteEditorHeader } from "@/components/site-editor/site-editor-header";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { getPreviewDocument } from "@/lib/sites/preview";
+import {
+  getLatestPublicationRequest,
+  isOpenRequest,
+} from "@/lib/sites/publication-request";
 import { getSite } from "@/lib/sites/queries";
 import { getTextOverlap } from "@/lib/sites/variety";
 import { templateLabel } from "@/lib/templates/registry";
@@ -52,9 +56,10 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
   const { id } = await params;
   const { vista, aplicado, abrir, campo } = await searchParams;
   const appliedCount = typeof aplicado === "string" ? Number.parseInt(aplicado, 10) : NaN;
-  const [site, baseDocument] = await Promise.all([
+  const [site, baseDocument, latestRequest] = await Promise.all([
     getSite(id),
     getPreviewDocument(id),
+    getLatestPublicationRequest(id),
   ]);
 
   if (!site || site.professional_id !== profile.professionalId || !baseDocument) {
@@ -65,12 +70,20 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
   const base = `/app/sites/${site.id}`;
   const resolved = await resolveHomeView(site.id, vista);
   const { setupPending } = resolved;
+  // Site já enviado para a equipe (pedido aberto): nada de "começar" de novo.
+  const withTeam = isOpenRequest(latestRequest);
   // Primeira vez: o site começa obrigatoriamente pelos PDFs. Sem alternar
-  // para o editor até existir texto (proposta aplicada ou escrito antes).
-  const firstTime = setupPending && !siteHasDraftText(site);
-  const view = firstTime ? "ia" : resolved.view;
+  // para o editor até existir texto (proposta aplicada ou escrito antes) ou
+  // até o site ter sido enviado para publicação.
+  const firstTime = setupPending && !siteHasDraftText(site) && !latestRequest;
+  // Enviado sem a IA: abre nos textos, não na tela de documentos.
+  const view = firstTime
+    ? "ia"
+    : latestRequest && setupPending && vista === undefined
+      ? "conteudo"
+      : resolved.view;
   const viewSwitch = firstTime ? null : (
-    <HomeViewSwitch base={base} view={view} setupPending={setupPending} />
+    <HomeViewSwitch base={base} view={view} setupPending={setupPending && !latestRequest} />
   );
   const previewHref = `/preview/${site.id}`;
   const live = Boolean(site.live_publication_id);
@@ -90,7 +103,9 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
       note={
         firstTime
           ? "Se precisar de ajuda, a equipe MindCare pode enviar os documentos por você."
-          : "Edite os textos com as suas palavras e acompanhe na prévia ao vivo. Quando terminar, é só “Enviar para publicação”."
+          : withTeam
+            ? "Seu site está com a equipe MindCare para publicação. Se mudar algum texto agora, a equipe vê a versão atualizada."
+            : "Edite os textos com as suas palavras e acompanhe na prévia ao vivo. Quando terminar, é só “Enviar para publicação”."
       }
       status={
         <StatusChip
@@ -101,7 +116,9 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
               ? `No ar · v${site.published_version ?? "—"} · aguardando publicação`
               : live
                 ? `No ar · v${site.published_version ?? "—"} · atualizado`
-                : "Rascunho"
+                : withTeam
+                  ? "Com a equipe"
+                  : "Rascunho"
           }
         />
       }
@@ -141,6 +158,7 @@ export default async function PortalSitePage({ params, searchParams }: PageProps
           base={base}
           // No portal, a explicação já está no topo e não há atalho para pular os PDFs.
           setupPending={false}
+          withTeam={withTeam}
         />
       </PortalPage>
     );

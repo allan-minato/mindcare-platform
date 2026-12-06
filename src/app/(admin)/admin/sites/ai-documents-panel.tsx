@@ -39,6 +39,8 @@ type AiDocumentsPanelProps = {
   usage?: { used: number; limit: number };
   /** Já existe alguma geração completa: aí o convite fica discreto. */
   hasGenerated?: boolean;
+  /** Geração pausada (ex.: site com a equipe): mostra o motivo, sem botão. */
+  generateLockedReason?: string;
 };
 
 const DOC_HINTS: Record<AiDocumentType, { step: string; desc: string }> = {
@@ -107,6 +109,7 @@ export function AiDocumentsPanel({
   missingLabels,
   usage,
   hasGenerated = false,
+  generateLockedReason,
 }: AiDocumentsPanelProps) {
   const uploadAction = uploadSiteAiDocument.bind(null, siteId, portal);
   const generateAction = generateSiteContent.bind(null, siteId, portal);
@@ -199,7 +202,16 @@ export function AiDocumentsPanel({
     </div>
   );
 
-  const generateBlock = firstLaunch ? launchBlock : (
+  const generateBlock = generateLockedReason ? (
+    <div className="ai-generate ai-generate-paused">
+      <div className="grid gap-1 max-w-2xl">
+        <h3 className="m-0 text-base font-semibold text-[var(--portal-ink)]">
+          Geração com IA pausada
+        </h3>
+        <p className="portal-hint">{generateLockedReason}</p>
+      </div>
+    </div>
+  ) : firstLaunch ? launchBlock : (
     <div className="ai-generate">
       <div className="ai-generate-head">
         <div className="grid gap-1 max-w-2xl">
