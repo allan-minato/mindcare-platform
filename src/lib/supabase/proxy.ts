@@ -67,44 +67,64 @@ export async function updateSession(request: NextRequest) {
     path !== "/app/onboarding" &&
     !path.startsWith("/app/onboarding/")
   ) {
-    const onboardingPath = await resolveIncompleteOnboardingPath(
-      supabase,
-      user.id,
-    );
-    if (onboardingPath && onboardingPath !== path) {
-      return redirectKeepingSession(request, onboardingPath, supabaseResponse);
+    // Onboarding concluído não volta atrás: guardamos num cookie e pulamos a
+    // consulta nas próximas navegações. O cookie só evita o redirect de UX;
+    // quem libera o portal de verdade é o banco (trigger de conclusão).
+    if (request.cookies.get(ONBOARDING_DONE_COOKIE)?.value !== user.id) {
+      const onboarding = await resolveOnboardingGate(supabase, user.id);
+      if (onboarding === "pending") {
+        return redirectKeepingSession(
+          request,
+          "/app/onboarding",
+          supabaseResponse,
+        );
+      }
+      if (onboarding === "done") {
+        supabaseResponse.cookies.set(ONBOARDING_DONE_COOKIE, user.id, {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production",
+          path: "/",
+          maxAge: 60 * 60 * 24 * 30,
+        });
+      }
     }
   }
 
   return supabaseResponse;
 }
 
-/** Se o profissional ainda não concluiu o onboarding, devolve /app/onboarding. */
-async function resolveIncompleteOnboardingPath(
+const ONBOARDING_DONE_COOKIE = "mc_onb_done";
+
+/**
+ * Situação do onboarding do usuário, numa consulta só:
+ * "pending" = profissional ativo sem concluir; "done" = concluído;
+ * null = não é profissional ativo (admin, convite inativo...).
+ */
+async function resolveOnboardingGate(
   supabase: ReturnType<typeof createServerClient>,
   userId: string,
-): Promise<string | null> {
+): Promise<"pending" | "done" | null> {
   const { data: link } = await supabase
     .from("professional_users")
-    .select("professional_id, is_active")
+    .select("is_active, professionals(onboarding_completed_at)")
     .eq("auth_user_id", userId)
     .maybeSingle();
 
-  if (!link?.is_active || !link.professional_id) {
+  if (!link?.is_active) {
     return null;
   }
 
-  const { data: professional } = await supabase
-    .from("professionals")
-    .select("onboarding_completed_at")
-    .eq("id", link.professional_id)
-    .maybeSingle();
-
-  if (!professional || professional.onboarding_completed_at) {
+  const related = link.professionals as
+    | { onboarding_completed_at: string | null }
+    | { onboarding_completed_at: string | null }[]
+    | null;
+  const professional = Array.isArray(related) ? related[0] : related;
+  if (!professional) {
     return null;
   }
 
-  return "/app/onboarding";
+  return professional.onboarding_completed_at ? "done" : "pending";
 }
 
 async function resolveProxyHome(

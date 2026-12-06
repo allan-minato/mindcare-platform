@@ -217,11 +217,15 @@ export function SiteSectionsEditor({
   // Veio de "Resolver": leva a pessoa direto à seção e, se houver, ao campo
   // exato (aberto, em foco e destacado por alguns segundos).
   const requestedId = requestedSection?.id;
+  const requestedKey = requestedSection?.section_key;
   const requestedValue =
     requestedSection && openFieldPath ? valueAtPath(requestedSection.content, openFieldPath) : undefined;
   useEffect(() => {
     if (!requestedId) return;
     const timer = window.setTimeout(() => {
+      // Pedido novo sem remontar (ex.: link para outra seção na mesma página).
+      setExpandedIds((current) => (current[requestedId] ? current : { ...current, [requestedId]: true }));
+      if (requestedKey) setFocusSectionKey(requestedKey);
       const card = document.getElementById(`editor-section-${requestedId}`);
       const field =
         card && typeof requestedValue === "string" && requestedValue.trim()
@@ -239,7 +243,7 @@ export function SiteSectionsEditor({
       window.setTimeout(() => field.classList.remove("mc-field-attention"), 4500);
     }, 300);
     return () => window.clearTimeout(timer);
-  }, [requestedId, requestedValue]);
+  }, [requestedId, requestedKey, requestedValue]);
 
   const initialSnapshot = useMemo(
     () => serializeSections(mappedInitial),
