@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ComponentType } from "react";
+import type { ComponentType, CSSProperties } from "react";
 
 import { PortalPageHeader } from "@/components/portal";
 import { BetaCardArt } from "@/components/portal/beta-card-art";
@@ -12,11 +12,13 @@ import {
   IconCheck,
   IconClipboard,
   IconClock,
+  IconGlobe,
   IconKanban,
   IconLock,
   IconMessageCircle,
   IconPresentation,
   IconSmartphone,
+  IconSparkles,
   IconUsers,
   IconWallet,
   type IconProps,
@@ -122,6 +124,8 @@ export function BetaModulesHub({ root }: { root: PortalRoot }) {
         }
       />
 
+      <BetaVision />
+
       <div className="beta-banner" role="note">
         <div className="beta-banner-left">
           <span className="beta-badge">Demonstração conceitual</span>
@@ -162,6 +166,75 @@ export function BetaModulesHub({ root }: { root: PortalRoot }) {
         );
       })}
     </main>
+  );
+}
+
+const SCATTERED_TOOLS = [
+  { icon: IconGlobe, label: "um site de um lado" },
+  { icon: IconSmartphone, label: "a agenda no celular" },
+  { icon: IconWallet, label: "o financeiro numa planilha" },
+  { icon: IconClipboard, label: "o prontuário em outro sistema" },
+];
+
+/** Visão do produto em destaque: de onde o profissional parte e para onde a MindCare vai. */
+function BetaVision() {
+  return (
+    <section className="beta-vision" aria-labelledby="beta-vision-title">
+      <div className="beta-vision-intro">
+        <span className="beta-vision-kicker">
+          <IconSparkles size={13} aria-hidden="true" />
+          Nossa visão
+        </span>
+        <p className="beta-vision-lead">
+          Psicólogos e psiquiatras hoje dividem a rotina entre várias ferramentas:
+        </p>
+        <ul className="beta-vision-tools">
+          {SCATTERED_TOOLS.map((tool, index) => {
+            const Icon = tool.icon;
+            return (
+              <li key={tool.label} style={{ "--tool-delay": `${index * 90}ms` } as CSSProperties}>
+                <Icon size={14} aria-hidden="true" />
+                {tool.label}
+              </li>
+            );
+          })}
+        </ul>
+        <h2 id="beta-vision-title" className="beta-vision-title">
+          A MindCare nasce para juntar tudo isso.
+        </h2>
+      </div>
+
+      <ol className="beta-vision-steps">
+        <li data-when="hoje">
+          <span className="beta-vision-when">
+            <IconCheck size={13} aria-hidden="true" />
+            Hoje
+          </span>
+          <p>
+            O profissional ganha um <strong>site profissional criado com inteligência artificial</strong>{" "}
+            a partir da identidade de marca dele, revisado pela nossa equipe e publicado no próprio
+            domínio.
+          </p>
+        </li>
+        <li className="beta-vision-arrow" aria-hidden="true">
+          <IconArrowRight size={18} />
+        </li>
+        <li data-when="amanha">
+          <span className="beta-vision-when">
+            <IconSparkles size={13} aria-hidden="true" />
+            Amanhã
+          </span>
+          <p>
+            O mesmo painel passa a <strong>organizar o consultório inteiro</strong>, do primeiro
+            contato do paciente no site até o recibo.
+          </p>
+        </li>
+      </ol>
+
+      <p className="beta-vision-sign">
+        Uma plataforma só, com a marca do profissional, feita para quem cuida de pessoas.
+      </p>
+    </section>
   );
 }
 

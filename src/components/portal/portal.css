@@ -16424,3 +16424,181 @@ a.mc-segmented-item {
     animation: none;
   }
 }
+
+/* ===== Central BETA · Nossa visão ===== */
+.beta-vision {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  gap: 1.5rem 2rem;
+  margin: 0 0 1.25rem;
+  padding: 1.6rem 1.75rem;
+  border-radius: 24px;
+  border: 1px solid var(--portal-gold-border);
+  background:
+    radial-gradient(120% 140% at 0% 0%, rgba(156, 122, 70, 0.12), transparent 55%),
+    radial-gradient(110% 120% at 100% 100%, rgba(31, 87, 66, 0.1), transparent 55%),
+    #fffdf9;
+  box-shadow: 0 1px 2px rgba(22, 20, 18, 0.04), 0 24px 48px -36px rgba(22, 20, 18, 0.4);
+  overflow: hidden;
+  animation: pro-request-in 0.6s ease both;
+}
+.beta-vision-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--portal-gold-deep);
+  background: var(--portal-gold-soft);
+}
+.beta-vision-lead {
+  margin: 0.9rem 0 0.65rem;
+  font-size: 1rem;
+  line-height: 1.55;
+  color: var(--portal-ink-soft, #4a4540);
+}
+.beta-vision-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.beta-vision-tools li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+  border: 1px dashed rgba(22, 20, 18, 0.18);
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 0.82rem;
+  font-weight: 550;
+  color: var(--portal-ink-soft, #4a4540);
+  animation: pro-tasks-in 0.55s var(--mc-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) both;
+  animation-delay: calc(200ms + var(--tool-delay, 0ms));
+}
+.beta-vision-tools li svg {
+  color: var(--portal-muted);
+}
+.beta-vision-title {
+  margin: 1rem 0 0;
+  font-family: var(--font-display, Georgia, serif);
+  font-size: clamp(1.35rem, 2.4vw, 1.75rem);
+  font-weight: 550;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  color: var(--portal-ink);
+}
+
+.beta-vision-steps {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.beta-vision-steps > li[data-when] {
+  display: grid;
+  align-content: start;
+  gap: 0.6rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.85);
+  border: 1px solid var(--portal-line);
+  box-shadow: 0 12px 28px -24px rgba(22, 20, 18, 0.5);
+  animation: pro-tasks-in 0.6s var(--mc-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) 0.45s both;
+}
+.beta-vision-steps > li[data-when="amanha"] {
+  border-color: var(--portal-gold-border);
+  background: linear-gradient(160deg, #fff, rgba(156, 122, 70, 0.08));
+  animation-delay: 0.65s;
+}
+.beta-vision-steps p {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--portal-ink-soft, #4a4540);
+}
+.beta-vision-steps strong {
+  color: var(--portal-ink);
+  font-weight: 650;
+}
+.beta-vision-when {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.35rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--portal-sage);
+  background: var(--portal-sage-soft);
+}
+li[data-when="amanha"] .beta-vision-when {
+  color: var(--portal-gold-deep);
+  background: var(--portal-gold-soft);
+}
+.beta-vision-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--portal-gold);
+}
+.beta-vision-arrow svg {
+  animation: pro-tasks-nudge 1.8s ease-in-out 1.2s infinite;
+}
+
+.beta-vision-sign {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding-top: 1rem;
+  border-top: 1px solid var(--portal-gold-border);
+  font-family: var(--font-display, Georgia, serif);
+  font-size: 1.08rem;
+  font-style: italic;
+  line-height: 1.45;
+  text-align: center;
+  color: var(--portal-gold-deep);
+}
+
+@media (max-width: 980px) {
+  .beta-vision {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 640px) {
+  .beta-vision {
+    padding: 1.25rem 1.1rem;
+    border-radius: 20px;
+  }
+  .beta-vision-steps {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .beta-vision-arrow svg {
+    transform: rotate(90deg);
+    animation: none;
+  }
+  .beta-vision-sign {
+    text-align: left;
+    font-size: 1rem;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .beta-vision,
+  .beta-vision-tools li,
+  .beta-vision-steps > li[data-when],
+  .beta-vision-arrow svg {
+    animation: none;
+  }
+}
