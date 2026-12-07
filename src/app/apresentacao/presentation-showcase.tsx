@@ -14,7 +14,7 @@ import {
   IconShield,
   IconSparkles,
 } from "@/components/portal/icons";
-import { BETA_MODULES } from "@/lib/roadmap/beta-modules";
+import { BETA_MODULES, getBetaStatusLabel } from "@/lib/roadmap/beta-modules";
 
 type TabId = "editor" | "ai" | "seo" | "beta";
 
@@ -400,7 +400,7 @@ function BetaStage({ betaRoot }: { betaRoot: string }) {
           >
             <div className="flex items-center justify-between gap-2">
               <span className="text-[0.68rem] font-bold uppercase tracking-wider text-[#6e675e]">
-                {mod.phase}
+                {getBetaStatusLabel(mod)}
               </span>
               <span className="beta-badge beta-badge-sm">{mod.badge}</span>
             </div>

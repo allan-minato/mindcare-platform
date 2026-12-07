@@ -25,6 +25,7 @@ import { getBetaGuide, type BetaModuleGuide } from "@/lib/roadmap/beta-guides";
 import {
   BETA_GROUPS,
   BETA_MODULES,
+  getBetaStatusLabel,
   type BetaModule,
   type BetaModuleSlug,
 } from "@/lib/roadmap/beta-modules";
@@ -179,7 +180,7 @@ function BetaHubCard({ mod, root }: { mod: BetaModule; root: PortalRoot }) {
         <span className="beta-card-icon" aria-hidden="true">
           <Icon size={18} />
         </span>
-        <span className="beta-card-phase">{mod.phase}</span>
+        <span className="beta-card-phase">{getBetaStatusLabel(mod)}</span>
       </div>
 
       <div className="beta-card-body">
@@ -234,7 +235,7 @@ export function BetaModulePreview({
       <PortalPageHeader
         backHref={`${root}/beta`}
         backLabel="Todos os módulos BETA"
-        kicker={`${module.phase} · ${meta.category} · Prévia BETA`}
+        kicker={`${meta.category} · ${module.group === "futuro" ? "Próxima fase" : "Prévia BETA"}`}
         title={module.title}
         lead={module.summary}
         actions={

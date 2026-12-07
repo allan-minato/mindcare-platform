@@ -53,6 +53,7 @@ export type BetaModule = {
   title: string;
   shortLabel: string;
   badge: "BETA";
+  /** Ordem interna de entrega. Não é mostrada ao cliente. */
   phase: string;
   summary: string;
   highlights: string[];
@@ -270,6 +271,11 @@ export const BETA_MODULES: BetaModule[] = [
     ],
   },
 ];
+
+/** Selo mostrado ao cliente: sem numeração de etapas. */
+export function getBetaStatusLabel(mod: BetaModule): string {
+  return mod.group === "futuro" ? "Próxima fase" : "Em construção";
+}
 
 export function getBetaModuleBySlug(slug: string): BetaModule | undefined {
   return BETA_MODULES.find((item) => item.slug === slug);

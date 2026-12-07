@@ -24,6 +24,7 @@ import {
 } from "@/components/portal/icons";
 import {
   BETA_MODULES,
+  getBetaStatusLabel,
   DELIVERED_FEATURES,
   type BetaModuleSlug,
 } from "@/lib/roadmap/beta-modules";
@@ -345,7 +346,7 @@ export default async function ApresentacaoPage({ searchParams }: PageProps) {
                         <span className="inline-grid h-8 w-8 place-items-center rounded-lg bg-white/10 text-[#e5c99b]">
                           <Icon size={16} />
                         </span>
-                        <span className="deck-phase-dark">{mod.phase}</span>
+                        <span className="deck-phase-dark">{getBetaStatusLabel(mod)}</span>
                       </span>
                       <span className="deck-beta-dark">
                         {mod.badge} · Conceito

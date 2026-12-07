@@ -51,7 +51,11 @@ import {
   siteWorkspaceItems,
 } from "@/components/portal/site-workspace-nav";
 import { Toaster } from "@/components/portal/toast";
-import { BETA_MODULES, type BetaModuleSlug } from "@/lib/roadmap/beta-modules";
+import {
+  BETA_MODULES,
+  getBetaStatusLabel,
+  type BetaModuleSlug,
+} from "@/lib/roadmap/beta-modules";
 
 export type ShellNavItem = {
   href: string;
@@ -263,7 +267,7 @@ export function PortalShell({
       id: `beta-${mod.slug}`,
       group: "Demonstrações BETA",
       label: mod.title,
-      subtitle: `${mod.phase} · ${mod.shortLabel}`,
+      subtitle: getBetaStatusLabel(mod),
       href: `${rootHref}/beta/${mod.slug}`,
       icon: BETA_ICONS[mod.slug],
       badge: "BETA",
