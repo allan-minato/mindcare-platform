@@ -25,7 +25,6 @@ import {
   IconGlobe,
   IconHome,
   IconKanban,
-  IconLayers,
   IconLogOut,
   IconMenu,
   IconMessageCircle,
@@ -34,6 +33,7 @@ import {
   IconSearch,
   IconShield,
   IconSmartphone,
+  IconSparkles,
   IconUser,
   IconUsers,
   IconWallet,
@@ -60,6 +60,9 @@ export type ShellNavItem = {
   match: (pathname: string) => boolean;
   badge?: string;
   external?: boolean;
+  /** Item em destaque (cartão com ícone cheio e uma linha de apoio). */
+  featured?: boolean;
+  hint?: string;
 };
 
 export type ShellNavGroup = {
@@ -422,13 +425,34 @@ export function PortalShell({
                       <Link
                         key={item.href}
                         href={item.href}
-                        className="mc-nav-item"
+                        className={
+                          item.featured
+                            ? "mc-nav-item mc-nav-feature"
+                            : "mc-nav-item"
+                        }
                         data-active={active ? "true" : "false"}
                         aria-current={active ? "page" : undefined}
                         onClick={() => setDrawerOpen(false)}
                       >
-                        <Icon size={17} />
-                        <span className="mc-nav-item-label">{item.label}</span>
+                        {item.featured ? (
+                          <>
+                            <span className="mc-nav-feature-icon" aria-hidden="true">
+                              <Icon size={16} />
+                            </span>
+                            <span className="mc-nav-feature-text">
+                              <span className="mc-nav-item-label">{item.label}</span>
+                              {item.hint ? (
+                                <span className="mc-nav-feature-hint">{item.hint}</span>
+                              ) : null}
+                            </span>
+                            <IconChevronRight size={14} aria-hidden="true" />
+                          </>
+                        ) : (
+                          <>
+                            <Icon size={17} />
+                            <span className="mc-nav-item-label">{item.label}</span>
+                          </>
+                        )}
                         {item.badge ? (
                           <span className="beta-badge beta-badge-sm">
                             {item.badge}
@@ -871,20 +895,17 @@ export function buildAdminNavGroups(canManageTeam: boolean): ShellNavGroup[] {
     {
       label: "Ecossistema futuro",
       badge: "BETA",
-      collapsible: true,
+      // Só a Central: ela já lista os módulos e, dentro de cada um, as abas
+      // do topo trocam de módulo. O item fica ativo em qualquer módulo.
       items: [
         {
           href: "/admin/beta",
-          label: "Central BETA",
-          icon: IconLayers,
-          match: (p) => p === "/admin/beta" || p === "/admin/beta/",
+          label: "Gestão do consultório",
+          hint: `${BETA_MODULES.length} prévias interativas`,
+          icon: IconSparkles,
+          featured: true,
+          match: (p) => p === "/admin/beta" || p.startsWith("/admin/beta/"),
         },
-        ...BETA_MODULES.map((mod) => ({
-          href: `/admin/beta/${mod.slug}`,
-          label: mod.shortLabel,
-          icon: BETA_ICONS[mod.slug],
-          match: (p: string) => p.startsWith(`/admin/beta/${mod.slug}`),
-        })),
       ],
     },
   ];
@@ -939,20 +960,17 @@ export function buildAppNavGroups(): ShellNavGroup[] {
     {
       label: "Em breve no MindCare",
       badge: "BETA",
-      collapsible: true,
+      // Só a Central: ela já lista os módulos e, dentro de cada um, as abas
+      // do topo trocam de módulo. O item fica ativo em qualquer módulo.
       items: [
         {
           href: "/app/beta",
-          label: "Central BETA",
-          icon: IconLayers,
-          match: (p) => p === "/app/beta" || p === "/app/beta/",
+          label: "Gestão do consultório",
+          hint: `${BETA_MODULES.length} prévias interativas`,
+          icon: IconSparkles,
+          featured: true,
+          match: (p) => p === "/app/beta" || p.startsWith("/app/beta/"),
         },
-        ...BETA_MODULES.map((mod) => ({
-          href: `/app/beta/${mod.slug}`,
-          label: mod.shortLabel,
-          icon: BETA_ICONS[mod.slug],
-          match: (p: string) => p.startsWith(`/app/beta/${mod.slug}`),
-        })),
       ],
     },
   ];

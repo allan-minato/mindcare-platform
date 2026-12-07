@@ -2,12 +2,14 @@ import Link from "next/link";
 import type { ComponentType } from "react";
 
 import { PortalPageHeader } from "@/components/portal";
+import { BetaCardArt } from "@/components/portal/beta-card-art";
 import { BetaGuide } from "@/components/portal/beta-guide";
 import { InteractiveBetaMock } from "@/components/portal/beta-mock-interactive";
 import {
   IconArrowRight,
   IconBuilding,
   IconCalendar,
+  IconCheck,
   IconClipboard,
   IconClock,
   IconKanban,
@@ -150,7 +152,7 @@ export function BetaModulesHub({ root }: { root: PortalRoot }) {
               <h2 id={headingId}>{group.title}</h2>
               <p>{group.lead}</p>
             </div>
-            <div className="mc-beta-hub-grid">
+            <div className="beta-card-grid">
               {modules.map((mod) => (
                 <BetaHubCard key={mod.slug} mod={mod} root={root} />
               ))}
@@ -166,58 +168,51 @@ function BetaHubCard({ mod, root }: { mod: BetaModule; root: PortalRoot }) {
   const meta = MODULE_META[mod.slug];
   const Icon = meta.icon;
   const guide = getBetaGuide(mod.slug);
+  const titleId = `beta-card-${mod.slug}`;
   return (
-    <article className={`mc-beta-card beta-theme beta-theme-${mod.slug}`}>
-      <div className="pres-card-top">
-        <div className="flex items-center gap-2.5">
-          <span className="mc-beta-card-icon">
-            <Icon size={19} />
+    <article
+      className={`beta-card beta-theme beta-theme-${mod.slug}`}
+      aria-labelledby={titleId}
+    >
+      <div className="beta-card-art">
+        <BetaCardArt slug={mod.slug} />
+        <span className="beta-card-icon" aria-hidden="true">
+          <Icon size={18} />
+        </span>
+        <span className="beta-card-phase">{mod.phase}</span>
+      </div>
+
+      <div className="beta-card-body">
+        <span className="beta-card-meta">{meta.category}</span>
+        <h3 id={titleId} className="beta-card-title">
+          {/* O link cobre o card inteiro (::after), mas o nome lido é só o título. */}
+          <Link href={`${root}/beta/${mod.slug}`} className="beta-card-link">
+            {mod.title}
+          </Link>
+        </h3>
+        <p className="beta-card-summary">{mod.summary}</p>
+
+        <ul className="beta-card-points">
+          {mod.highlights.map((item) => (
+            <li key={item}>
+              <IconCheck size={13} aria-hidden="true" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
+
+        <div className="beta-card-foot">
+          <span className="beta-card-saves">
+            <IconClock size={13} aria-hidden="true" />
+            <span>
+              <strong>Poupa tempo</strong> {guide.timeSavedDetail}
+            </span>
           </span>
-          <div className="grid">
-            <span className="text-[0.68rem] font-bold uppercase tracking-wider text-[var(--portal-muted)]">
-              {mod.phase} · {meta.category}
-            </span>
-            <span className="text-xs font-semibold text-[var(--mod-accent)]">
-              {mod.shortLabel}
-            </span>
-          </div>
+          <span className="beta-card-cta" aria-hidden="true">
+            <span>Ver demonstração</span>
+            <IconArrowRight size={14} />
+          </span>
         </div>
-        <span className="beta-badge">{mod.badge}</span>
-      </div>
-
-      <div className="grid gap-1.5">
-        <h3 className="pres-card-title">{mod.title}</h3>
-        <p className="pres-card-summary">{mod.summary}</p>
-      </div>
-
-      <div className="rounded-lg border border-[var(--portal-line)] bg-[var(--portal-surface-tint)] px-3 py-2 text-xs font-medium text-[var(--portal-ink-soft)]">
-        <span className="font-bold text-[var(--mod-accent)]">
-          Na sua rotina:{" "}
-        </span>
-        {meta.benefit}
-      </div>
-
-      <ul className="pres-list">
-        {mod.highlights.map((item) => (
-          <li key={item}>{item}</li>
-        ))}
-      </ul>
-
-      <p className="beta-time-chip">
-        <IconClock size={13} aria-hidden="true" />
-        <span>
-          <strong>Poupa tempo</strong> {guide.timeSavedDetail}
-        </span>
-      </p>
-
-      <div className="pres-card-footer">
-        <Link
-          href={`${root}/beta/${mod.slug}`}
-          className="portal-btn portal-btn-ghost portal-btn-sm w-full"
-        >
-          <span>Abrir demonstração guiada</span>
-          <IconArrowRight size={14} />
-        </Link>
       </div>
     </article>
   );

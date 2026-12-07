@@ -20,6 +20,7 @@ import {
   IconBookOpen,
   IconCheck,
   IconRefresh,
+  IconSparkles,
   IconX,
 } from "@/components/portal/icons";
 import type { BetaGuideStep } from "@/lib/roadmap/beta-guides";
@@ -328,25 +329,37 @@ export function BetaGuide({
             <span className="beta-guide-switch-track" aria-hidden="true" />
             <span>Balões de ajuda</span>
           </button>
-          <button
-            ref={tourButtonRef}
-            type="button"
-            className="portal-btn portal-btn-primary portal-btn-sm"
-            onClick={startTour}
+          <span
+            className="beta-tour-cta"
+            data-fresh={tourState === null ? "true" : "false"}
           >
-            {tourState === "done" ? (
-              <IconRefresh size={14} />
-            ) : (
-              <IconArrowRight size={14} />
-            )}
-            <span>
-              {tourState === "done"
-                ? "Rever tour"
-                : tourState === "skipped"
-                  ? "Retomar tour"
-                  : "Começar tour"}
-            </span>
-          </button>
+            {tourState === null ? (
+              <span className="beta-tour-callout" aria-hidden="true">
+                Comece por aqui
+              </span>
+            ) : null}
+            <button
+              ref={tourButtonRef}
+              type="button"
+              className="portal-btn portal-btn-primary portal-btn-sm beta-tour-btn"
+              onClick={startTour}
+            >
+              {tourState === "done" ? (
+                <IconRefresh size={15} />
+              ) : tourState === "skipped" ? (
+                <IconArrowRight size={15} />
+              ) : (
+                <IconSparkles size={15} />
+              )}
+              <span>
+                {tourState === "done"
+                  ? "Rever tour"
+                  : tourState === "skipped"
+                    ? "Retomar tour"
+                    : "Começar tour"}
+              </span>
+            </button>
+          </span>
         </div>
       </div>
 
