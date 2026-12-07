@@ -40,10 +40,13 @@ type ProfessionalRow = {
 export async function listProfessionals(): Promise<ProfessionalListItem[]> {
   await requireAdmin();
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("professionals")
-    .select("id, full_name, council, registration_number, status, updated_at")
-    .order("full_name", { ascending: true });
+  const [{ data, error }, siteIds] = await Promise.all([
+    supabase
+      .from("professionals")
+      .select("id, full_name, council, registration_number, status, updated_at")
+      .order("full_name", { ascending: true }),
+    loadSiteIdsByProfessional(supabase),
+  ]);
 
   if (error) {
     throw new Error("Não foi possível carregar os profissionais.");
@@ -56,7 +59,58 @@ export async function listProfessionals(): Promise<ProfessionalListItem[]> {
     registration_number: row.registration_number,
     status: row.status as ProfessionalStatus,
     updated_at: row.updated_at,
+    site_id: siteIds.get(row.id) ?? null,
   }));
+}
+
+/**
+ * Site de cada profissional. O portal trabalha com um site por pessoa:
+ * vale o ativo mais recente; sem ativo, o arquivado mais recente.
+ */
+export async function loadSiteIdsByProfessional(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  professionalId?: string,
+): Promise<Map<string, string>> {
+  let query = supabase
+    .from("sites")
+    .select("id, professional_id, archived_at, created_at")
+    .order("created_at", { ascending: false });
+  if (professionalId) {
+    query = query.eq("professional_id", professionalId);
+  }
+  const { data, error } = await query;
+
+  if (error) {
+    throw new Error("Não foi possível carregar os sites dos profissionais.");
+  }
+
+  const result = new Map<string, string>();
+  const archivedOnly = new Map<string, string>();
+  for (const site of data ?? []) {
+    if (site.archived_at === null) {
+      if (!result.has(site.professional_id)) {
+        result.set(site.professional_id, site.id);
+      }
+    } else if (!archivedOnly.has(site.professional_id)) {
+      archivedOnly.set(site.professional_id, site.id);
+    }
+  }
+  for (const [professional, siteId] of archivedOnly) {
+    if (!result.has(professional)) {
+      result.set(professional, siteId);
+    }
+  }
+  return result;
+}
+
+/** Site do profissional, quando já existe. */
+export async function getProfessionalSiteId(
+  professionalId: string,
+): Promise<string | null> {
+  await requireAdmin();
+  const supabase = await createClient();
+  const siteIds = await loadSiteIdsByProfessional(supabase, professionalId);
+  return siteIds.get(professionalId) ?? null;
 }
 
 export async function getProfessional(

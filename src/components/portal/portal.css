@@ -1254,6 +1254,249 @@ a.portal-btn-danger:hover {
   flex-shrink: 0;
 }
 
+/* ==========================================================================
+   Admin · Profissionais: jornada de cada um (do convite ao site no ar)
+   ========================================================================== */
+
+.pro-journey-kpis {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 0.85rem;
+}
+
+.pro-journey-kpi {
+  --kpi-accent: var(--portal-sage);
+  --kpi-soft: var(--portal-sage-soft);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 1rem 1.1rem;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  border-radius: var(--portal-radius);
+  border: 1px solid var(--portal-line);
+  background: var(--portal-paper-elevated);
+  box-shadow: var(--portal-shadow-xs);
+  transition:
+    border-color 0.16s var(--portal-ease),
+    box-shadow 0.16s var(--portal-ease),
+    transform 0.2s var(--mc-spring, var(--portal-ease));
+}
+
+.pro-journey-kpi[data-kind="team"] {
+  --kpi-accent: var(--portal-warn);
+  --kpi-soft: var(--portal-warn-soft);
+}
+
+.pro-journey-kpi[data-kind="live"] {
+  --kpi-accent: var(--portal-success);
+  --kpi-soft: var(--portal-success-soft);
+}
+
+.pro-journey-kpi:hover {
+  border-color: var(--portal-line-strong);
+  box-shadow: var(--portal-shadow);
+  transform: translateY(-1px);
+}
+
+.pro-journey-kpi:active {
+  transform: scale(0.985);
+}
+
+.pro-journey-kpi:focus-visible {
+  outline: 2px solid var(--kpi-accent);
+  outline-offset: 2px;
+}
+
+.pro-journey-kpi[data-selected="true"] {
+  border-color: var(--kpi-accent);
+  background: linear-gradient(160deg, var(--kpi-soft) 0%, var(--portal-paper-elevated) 70%);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--kpi-accent) 14%, transparent),
+    var(--portal-shadow);
+}
+
+/* "Precisam da equipe" com alguém esperando: chama a atenção */
+.pro-journey-kpi[data-kind="team"][data-empty="false"] {
+  border-color: color-mix(in srgb, var(--portal-warn) 40%, var(--portal-line));
+  background: linear-gradient(160deg, var(--portal-warn-soft) 0%, var(--portal-paper-elevated) 65%);
+}
+
+.pro-journey-kpi-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.pro-journey-kpi-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--portal-muted);
+}
+
+.pro-journey-kpi-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9px;
+  color: var(--kpi-accent);
+  background: var(--kpi-soft);
+}
+
+.pro-journey-kpi-value {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+  color: var(--portal-ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.pro-journey-kpi[data-empty="true"] .pro-journey-kpi-value {
+  color: var(--portal-subtle);
+}
+
+.pro-journey-kpi-foot {
+  font-size: 0.74rem;
+  color: var(--portal-muted);
+}
+
+.mc-avatar[data-pending="true"] {
+  background: var(--portal-paper-subtle);
+  color: var(--portal-muted);
+  border: 1px dashed var(--portal-line-strong);
+}
+
+.pro-journey-name {
+  overflow-wrap: anywhere;
+}
+
+.pro-journey-sub {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.45rem;
+  overflow-wrap: anywhere;
+}
+
+.pro-journey-inactive {
+  display: inline-flex;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  color: var(--portal-muted);
+  background: var(--portal-paper-subtle);
+  border: 1px solid var(--portal-line);
+}
+
+.pro-journey-stage {
+  --tone: var(--portal-sage);
+  --tone-soft: var(--portal-sage-soft);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+  color: var(--tone);
+  background: var(--tone-soft);
+  border: 1px solid color-mix(in srgb, var(--tone) 22%, transparent);
+}
+
+.pro-journey-stage[data-tone="attention"] {
+  --tone: var(--portal-warn);
+  --tone-soft: var(--portal-warn-soft);
+}
+
+.pro-journey-stage[data-tone="waiting"],
+.pro-journey-stage[data-tone="muted"] {
+  --tone: var(--portal-muted);
+  --tone-soft: var(--portal-paper-subtle);
+}
+
+.pro-journey-stage[data-tone="live"] {
+  --tone: var(--portal-success);
+  --tone-soft: var(--portal-success-soft);
+}
+
+.pro-journey-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: currentColor;
+}
+
+.pro-journey-stage[data-tone="attention"] .pro-journey-dot {
+  animation: pro-journey-blink 1.8s ease-in-out infinite;
+}
+
+.pro-journey-where {
+  display: grid;
+  justify-items: start;
+  gap: 0.3rem;
+}
+
+.pro-journey-detail {
+  display: block;
+  font-size: 0.76rem;
+  color: var(--portal-muted);
+}
+
+.pro-journey-table tr[data-needs-team="true"] td:first-child {
+  box-shadow: inset 3px 0 0 var(--portal-warn);
+}
+
+@keyframes pro-journey-blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pro-journey-kpi,
+  .pro-journey-kpi:hover,
+  .pro-journey-kpi:active {
+    transform: none;
+    transition: none;
+  }
+
+  .pro-journey-stage[data-tone="attention"] .pro-journey-dot {
+    animation: none;
+  }
+}
+
+@media (max-width: 639px) {
+  .pro-journey-kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
+  }
+
+  .pro-journey-kpi {
+    padding: 0.8rem 0.85rem;
+  }
+
+  .pro-journey-kpi-foot {
+    display: none;
+  }
+
+  .pro-journey-where {
+    justify-items: end;
+    text-align: right;
+  }
+}
+
 /* Progress Bar */
 .mc-progress-track {
   width: 100%;

@@ -14,6 +14,7 @@ import { hasMinRole, requireAdminProfile } from "@/lib/auth/admin";
 import {
   getProfessional,
   getProfessionalPortalAccess,
+  getProfessionalSiteId,
 } from "@/lib/professionals/queries";
 import { isProfileSetupComplete } from "@/lib/professionals/schema";
 
@@ -39,9 +40,10 @@ export default async function ProfessionalDetailPage({ params, searchParams }: P
     notFound();
   }
 
-  const portalAccess = canWrite
-    ? await getProfessionalPortalAccess(professional.id)
-    : null;
+  const [portalAccess, siteId] = await Promise.all([
+    canWrite ? getProfessionalPortalAccess(professional.id) : null,
+    getProfessionalSiteId(professional.id),
+  ]);
 
   // Liberado só com o e-mail: o nome provisório é o próprio e-mail.
   const setupPending = !isProfileSetupComplete(professional);
@@ -64,7 +66,11 @@ export default async function ProfessionalDetailPage({ params, searchParams }: P
         actions={
           canWrite ? (
             <>
-              {professional.status !== "archived" ? (
+              {siteId ? (
+                <Link href={`/admin/sites/${siteId}`} className="portal-btn portal-btn-ghost">
+                  Abrir site
+                </Link>
+              ) : professional.status !== "archived" ? (
                 <Link
                   href={`/admin/sites/new?professionalId=${professional.id}`}
                   className="portal-btn portal-btn-ghost"

@@ -5,7 +5,7 @@ import { ProfessionalsTable } from "@/app/(admin)/admin/professionals/profession
 import { PortalPage, PortalPageHeader } from "@/components/portal";
 import { IconPlus } from "@/components/portal/icons";
 import { hasMinRole, requireAdminProfile } from "@/lib/auth/admin";
-import { listProfessionals } from "@/lib/professionals/queries";
+import { listProfessionalsOverview } from "@/lib/professionals/overview";
 
 export const instant = false;
 
@@ -16,14 +16,14 @@ export const metadata: Metadata = {
 export default async function ProfessionalsPage() {
   const admin = await requireAdminProfile();
   const canWrite = hasMinRole(admin.role, "admin");
-  const professionals = await listProfessionals();
+  const professionals = await listProfessionalsOverview();
 
   return (
     <PortalPage wide>
       <PortalPageHeader
         kicker="Cadastro clínico"
         title="Profissionais"
-        lead="Gerencie psicólogos e psiquiatras cadastrados, registros profissionais e convites de acesso ao portal."
+        lead="Veja onde cada profissional está, do convite ao site no ar, e o que a equipe precisa fazer agora."
         actions={
           canWrite ? (
             <>

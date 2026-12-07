@@ -55,7 +55,10 @@ export type OnboardingProgress = {
 export type ProfessionalListItem = Pick<
   Professional,
   "id" | "full_name" | "council" | "registration_number" | "status" | "updated_at"
->;
+> & {
+  /** Site do profissional, quando já existe (o portal trabalha com um só). */
+  site_id: string | null;
+};
 
 const emptyToNull = (value: string) => {
   const trimmed = value.trim();
