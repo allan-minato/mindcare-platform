@@ -884,6 +884,9 @@ export function SiteThemeForm({
             </span>
           </div>
           <div className="theme-savebar-actions">
+            <a href="#theme-preview" className="theme-savebar-preview">
+              Ver prévia
+            </a>
             {isDirty && !pending ? (
               <button
                 type="button"
@@ -913,7 +916,7 @@ export function SiteThemeForm({
       </form>
       </div>
 
-      <div className="theme-preview">
+      <div id="theme-preview" className="theme-preview">
         <LiveSitePreview
           document={previewDocument}
           fullPreviewHref={previewHref}

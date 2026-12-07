@@ -47,13 +47,27 @@ export function useUnsavedChanges(
         event.stopPropagation();
       }
     }
+    // Outros formulários da página (ex.: "Continuar" do onboarding, "Sair")
+    // navegam por ação do servidor e não passam pelo aviso de links.
+    function onOtherFormSubmit(event: SubmitEvent) {
+      const form = event.target as HTMLFormElement | null;
+      if (!form || form === formRef.current) {
+        return;
+      }
+      if (!window.confirm(LEAVE_MESSAGE)) {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+    }
     window.addEventListener("beforeunload", onBeforeUnload);
     document.addEventListener("click", onLinkClick, true);
+    document.addEventListener("submit", onOtherFormSubmit, true);
     return () => {
       window.removeEventListener("beforeunload", onBeforeUnload);
       document.removeEventListener("click", onLinkClick, true);
+      document.removeEventListener("submit", onOtherFormSubmit, true);
     };
-  }, [isDirty, pending]);
+  }, [isDirty, pending, formRef]);
 
   useEffect(() => {
     function onKeyDown(event: KeyboardEvent) {

@@ -563,12 +563,18 @@ function PdfDropzone({
           <span className="mc-dropzone-title">Aguarde a geração terminar</span>
         ) : hasDocument ? (
           <span className="mc-dropzone-title">
-            Substituir: arraste outro PDF ou clique
+            <span className="mc-on-pointer">Substituir: arraste outro PDF ou clique</span>
+            <span className="mc-on-touch">Toque para trocar o PDF</span>
           </span>
         ) : (
           <>
-            <span className="mc-dropzone-title">Arraste o PDF aqui</span>
-            <span className="mc-dropzone-hint">ou clique para escolher · até 10 MB</span>
+            <span className="mc-dropzone-title">
+              <span className="mc-on-pointer">Arraste o PDF aqui</span>
+              <span className="mc-on-touch">Toque para escolher o PDF</span>
+            </span>
+            <span className="mc-dropzone-hint">
+              <span className="mc-on-pointer">ou clique para escolher · </span>até 10 MB
+            </span>
           </>
         )}
       </label>

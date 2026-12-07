@@ -13,10 +13,8 @@ import {
   type OnboardingProgress,
   type Professional,
 } from "@/lib/professionals/schema";
-import { listMySites, getSite } from "@/lib/sites/queries";
+import { listMySites } from "@/lib/sites/queries";
 import type { SiteListItem } from "@/lib/sites/schema";
-import { parseSiteTheme } from "@/lib/sites/theme";
-import { siteSeoFromRecord } from "@/lib/sites/seo";
 
 export {
   ONBOARDING_STEPS,
@@ -42,20 +40,6 @@ function stepPath(key: OnboardingStepKey, _siteId?: string | null, runId?: strin
   }
   const base = ONBOARDING_STEPS.find((step) => step.key === key)?.path;
   return base ?? "/app/onboarding/cadastro";
-}
-
-function hasVisualIdentity(theme: unknown): boolean {
-  const parsed = parseSiteTheme(theme);
-  return Boolean(parsed.palette || parsed.logo_url || parsed.font_pair);
-}
-
-function hasSeoMinimum(seo: unknown): boolean {
-  const source =
-    seo && typeof seo === "object" && !Array.isArray(seo)
-      ? (seo as Record<string, unknown>)
-      : null;
-  const record = siteSeoFromRecord(source);
-  return Boolean(record.title?.trim() && record.description?.trim());
 }
 
 function activeStep(
@@ -125,8 +109,9 @@ export async function resolveOnboardingState(
     return activeStep("modelo", siteId, progress);
   }
 
-  const site = await getSite(siteId);
-  if (!progress.visual && !hasVisualIdentity(site?.theme)) {
+  // A direção escolhida no Modelo já grava cores no tema: o passo "Cores e
+  // fotos" só conta como feito quando o profissional passa por ele.
+  if (!progress.visual) {
     return activeStep("visual", siteId, progress);
   }
 
@@ -134,7 +119,9 @@ export async function resolveOnboardingState(
     return activeStep("textos", siteId, progress);
   }
 
-  if (!progress.seo && !hasSeoMinimum(site?.seo)) {
+  // Idem: a IA pode já ter preenchido título e descrição. O passo só conta
+  // como feito quando o profissional passa por ele.
+  if (!progress.seo) {
     return activeStep("seo", siteId, progress);
   }
 

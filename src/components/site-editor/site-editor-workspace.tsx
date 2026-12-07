@@ -56,7 +56,7 @@ export function SiteEditorWorkspace({
 
       <div className="grid min-h-0 flex-1 lg:grid-cols-[minmax(22rem,29rem)_minmax(0,1fr)] xl:grid-cols-[minmax(25rem,33rem)_minmax(0,1fr)]">
         <div
-          className={`min-h-0 overflow-y-auto px-5 pb-8 pt-5 sm:px-6 ${
+          className={`min-h-0 px-5 pb-8 pt-5 sm:px-6 ${
             mobileTab === "edit" ? "block" : "hidden lg:block"
           }`}
         >

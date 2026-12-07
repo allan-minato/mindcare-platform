@@ -14619,6 +14619,110 @@ a.mc-segmented-item {
   color: var(--portal-ink);
 }
 .mc-onboarding-help-pop p { margin: 0; }
+
+/* Onboarding no celular: cabeçalho numa linha e progresso compacto
+   (passo atual + próximo, barra de 7 segmentos sem rolagem lateral). */
+.mc-onboarding-help-short,
+.mc-onboarding-progress-now {
+  display: none;
+}
+@media (max-width: 640px) {
+  .mc-onboarding-topbar-inner {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.6rem 1rem;
+  }
+  .mc-onboarding-topbar-meta {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+  .mc-onboarding-step-count,
+  .mc-onboarding-help-long,
+  .mc-onboarding-signout-label {
+    display: none;
+  }
+  .mc-onboarding-help-short {
+    display: inline;
+  }
+  .mc-onboarding-help summary {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0 0.85rem;
+  }
+  .mc-onboarding-signout.portal-btn {
+    width: 2.25rem;
+    height: 2.25rem;
+    min-height: 2.25rem;
+    padding: 0;
+    justify-content: center;
+  }
+  .mc-onboarding-progress-inner {
+    padding: 0.7rem 1rem 0.85rem;
+  }
+  .mc-onboarding-progress-now {
+    display: flex;
+    align-items: baseline;
+    gap: 0.5rem;
+    min-width: 0;
+    margin: 0 0 0.6rem;
+    font-size: 0.9rem;
+    line-height: 1.3;
+  }
+  .mc-onboarding-progress-count {
+    flex-shrink: 0;
+    font-size: 0.76rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+    color: var(--portal-sage);
+  }
+  .mc-onboarding-progress-now strong {
+    flex-shrink: 0;
+    font-weight: 750;
+    color: var(--portal-ink);
+  }
+  .mc-onboarding-progress-next {
+    min-width: 0;
+    margin-left: auto;
+    overflow: hidden;
+    font-size: 0.76rem;
+    color: var(--portal-muted);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mc-onboarding-steps {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 0.3rem;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+  .mc-onboarding-steps li {
+    gap: 0;
+  }
+  /* Some da vista, mas continua para leitores de tela. */
+  .mc-onboarding-steps .ai-progress-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .mc-onboarding-steps .ai-progress-bar {
+    height: 6px;
+  }
+  .mc-onboarding-steps li[data-state="current"] .ai-progress-bar {
+    box-shadow: 0 0 0 2px rgba(31, 87, 66, 0.14);
+  }
+  .mc-onboarding-step-link {
+    padding: 0.35rem 0;
+    margin: -0.35rem 0;
+  }
+  .mc-onboarding-hero {
+    margin-bottom: 1.15rem;
+  }
+}
 /* Seguir sem os PDFs */
 .mc-onboarding-skip {
   display: flex;
@@ -15290,4 +15394,132 @@ a.mc-segmented-item {
   .mc-live-dot,
   .mc-live-dot::after,
   .mc-live-badge::before { animation: none; }
+}
+
+/* ==========================================================================
+   Celular: ajustes do fluxo do profissional (onboarding e editores)
+   ========================================================================== */
+
+/* Textos diferentes para toque e para mouse (ex.: "Toque para escolher"). */
+.mc-on-touch {
+  display: none;
+}
+@media (hover: none) and (pointer: coarse) {
+  .mc-on-touch {
+    display: inline;
+  }
+  .mc-on-pointer {
+    display: none;
+  }
+  /* Atalho Ctrl S não existe no celular. */
+  .mc-savebar-kbd {
+    display: none;
+  }
+}
+
+/* Identidade visual: atalho para a prévia, que fica no fim da página
+   enquanto o formulário e a prévia não estão lado a lado. */
+.theme-savebar-preview {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2rem;
+  padding: 0 0.7rem;
+  border-radius: 8px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: rgba(255, 253, 249, 0.9);
+  text-decoration: none;
+  background: rgba(255, 253, 249, 0.12);
+}
+.theme-savebar-preview:hover {
+  background: rgba(255, 253, 249, 0.2);
+}
+#theme-preview {
+  scroll-margin-top: 4.5rem;
+}
+@media (min-width: 1180px) {
+  .theme-savebar-preview {
+    display: none;
+  }
+}
+
+@media (max-width: 640px) {
+  /* Barra de salvar numa linha só */
+  .mc-editor-savebar {
+    flex-wrap: nowrap;
+    gap: 0.5rem;
+    padding: 0.55rem 0.6rem 0.55rem 0.85rem;
+  }
+  .mc-editor-savebar-status {
+    min-width: 0;
+    font-size: 0.78rem;
+  }
+  .mc-editor-savebar-status > span:last-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mc-editor-savebar .theme-savebar-actions,
+  .mc-editor-savebar > div:last-child {
+    flex-shrink: 0;
+    gap: 0.35rem;
+  }
+
+  /* Abas segmentadas: rótulo numa linha */
+  .mc-segmented-item {
+    padding: 0.5rem 0.3rem;
+    font-size: 0.78rem;
+    line-height: 1.2;
+    white-space: nowrap;
+  }
+
+  /* Prévia: o zoom só faz sentido com mouse e tela grande */
+  .live-preview-zoom {
+    display: none !important;
+  }
+
+  /* Cartão "próximo passo" da IA: ícone menor, texto com a largura toda */
+  .ai-next {
+    padding: 1.1rem 1.05rem 1rem;
+  }
+  .ai-next-top {
+    align-items: flex-start;
+    gap: 0.85rem;
+  }
+  .ai-next-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+  }
+  .ai-next-text {
+    flex: 1 1 calc(100% - 56px);
+    min-width: 0;
+  }
+  .ai-next-actions {
+    width: 100%;
+  }
+  .ai-next-actions .portal-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  /* No onboarding a barra de passos do topo já mostra onde a pessoa está */
+  .mc-onboarding-main .ai-next > .ai-progress-steps {
+    display: none;
+  }
+
+  /* Pedido de publicação: rádio alinhado ao título */
+  .publish-mode {
+    align-items: start;
+    padding: 0.85rem 0.95rem 0.9rem 0.8rem;
+  }
+}
+
+/* Links internos (?abrir=…) não ficam atrás do cabeçalho fixo do onboarding */
+:root:has(.mc-onboarding-root) {
+  scroll-padding-top: 6rem;
+}
+@media (max-width: 640px) {
+  :root:has(.mc-onboarding-root) {
+    scroll-padding-top: 4.5rem;
+  }
 }

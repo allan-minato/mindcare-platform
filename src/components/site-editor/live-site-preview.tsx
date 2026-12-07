@@ -23,6 +23,7 @@ import type {
 import { BlogPostRenderer } from "@/templates/blog/render";
 import { TemplateRenderer } from "@/templates/render";
 import { SegmentedTab } from "@/components/portal/segmented-tab";
+import { useNarrowScreen } from "@/components/portal/use-narrow-screen";
 
 export type PreviewDevice = "desktop" | "mobile";
 
@@ -62,7 +63,10 @@ export function LiveSitePreview({
   badge = "Prévia ao vivo",
   className,
 }: LiveSitePreviewProps) {
-  const [device, setDevice] = useState<PreviewDevice>("desktop");
+  // No celular a prévia abre como celular; quem escolher outro modo mantém a escolha.
+  const [chosenDevice, setDevice] = useState<PreviewDevice | null>(null);
+  const narrow = useNarrowScreen();
+  const device: PreviewDevice = chosenDevice ?? (narrow ? "mobile" : "desktop");
   const [fitScale, setFitScale] = useState(0.4);
   const [zoom, setZoom] = useState(1);
   const [desktopFrameH, setDesktopFrameH] = useState(720);
@@ -220,7 +224,7 @@ export function LiveSitePreview({
               <span>Mobile</span>
             </SegmentedTab>
           </div>
-          <div className="flex items-center gap-0.5 rounded-lg border border-[var(--portal-line-strong)] bg-white p-0.5 text-xs">
+          <div className="live-preview-zoom flex items-center gap-0.5 rounded-lg border border-[var(--portal-line-strong)] bg-white p-0.5 text-xs">
             <ZoomButton
               label="Diminuir zoom"
               disabled={zoom <= ZOOM_MIN + 0.001}

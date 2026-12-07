@@ -4,6 +4,7 @@ import { useActionState, useEffect, useMemo, useRef, useState } from "react";
 
 import type { PortalProfessionalActionState } from "@/app/(app)/app/actions";
 import { SegmentedControl } from "@/components/portal/segmented-tabs";
+import { useNarrowScreen } from "@/components/portal/use-narrow-screen";
 
 type SetupValues = {
   fullName: string;
@@ -476,7 +477,9 @@ function SetupPreview({
   address: { before: string; after: string };
   photoUrl: string | null;
 }) {
-  const [device, setDevice] = useState<"desktop" | "mobile">("desktop");
+  const [chosenDevice, setDevice] = useState<"desktop" | "mobile" | null>(null);
+  const narrow = useNarrowScreen();
+  const device = chosenDevice ?? (narrow ? "mobile" : "desktop");
   const name = values.professionalName.trim() || values.fullName.trim();
   const council = (values.council || "crp").toUpperCase();
   const registration = values.registration.trim();

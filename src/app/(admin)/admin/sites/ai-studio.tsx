@@ -317,7 +317,7 @@ export async function AiStudio({
           : `Falta${missing.length > 1 ? "m" : ""} ${missing.length} documento${missing.length > 1 ? "s" : ""}`,
       description:
         sentCount === 0
-          ? "Comece pelo Dossiê de Marca. Você também pode arrastar cada PDF para o seu campo, logo abaixo."
+          ? "Comece pelo Dossiê de Marca. Cada PDF tem o seu campo, logo abaixo."
           : `Ainda falta${missing.length > 1 ? "m" : ""}: ${missing.join(", ")}.`,
       primary: nextMissing
         ? {

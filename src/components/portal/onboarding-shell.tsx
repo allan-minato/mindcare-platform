@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 import { signOut } from "@/app/login/actions";
 import { IconCheck, IconLogOut } from "@/components/portal/icons";
@@ -42,6 +42,14 @@ export function OnboardingShell({
   const viewGroup = onboardingGroupIndex(viewStep);
   const total = ONBOARDING_GROUPS.length;
   const lookingBack = viewGroup < reachedGroup;
+  const viewIndex = Math.max(viewGroup, 0);
+  const nextGroup = ONBOARDING_GROUPS[viewIndex + 1];
+
+  // Cada passo abre do topo. Sem isto, o Next rola até o início da página
+  // nova, que fica escondido atrás do cabeçalho fixo (sobretudo no celular).
+  useEffect(() => {
+    window.scrollTo({ top: 0 });
+  }, [pathname]);
 
   const groupHref = (index: number) => {
     if (index === reachedGroup) return currentPath;
@@ -58,10 +66,15 @@ export function OnboardingShell({
           </Link>
           <div className="mc-onboarding-topbar-meta">
             <span className="mc-onboarding-step-count">
-              Passo {Math.max(viewGroup, 0) + 1} de {total}
+              Passo {viewIndex + 1} de {total}
             </span>
             <details className="mc-onboarding-help">
-              <summary>Precisa de ajuda?</summary>
+              <summary>
+                <span className="mc-onboarding-help-long">Precisa de ajuda?</span>
+                <span className="mc-onboarding-help-short" aria-hidden="true">
+                  Ajuda
+                </span>
+              </summary>
               <div className="mc-onboarding-help-pop">
                 <p>
                   <strong>Seu progresso fica salvo.</strong> Pode sair e voltar quando quiser: continuamos de onde
@@ -75,9 +88,13 @@ export function OnboardingShell({
             </details>
             <span className="mc-onboarding-user">{userName}</span>
             <form action={signOut}>
-              <button type="submit" className="portal-btn portal-btn-ghost portal-btn-sm">
+              <button
+                type="submit"
+                className="portal-btn portal-btn-ghost portal-btn-sm mc-onboarding-signout"
+                aria-label="Sair"
+              >
                 <IconLogOut size={14} />
-                <span>Sair</span>
+                <span className="mc-onboarding-signout-label">Sair</span>
               </button>
             </form>
           </div>
@@ -86,6 +103,16 @@ export function OnboardingShell({
 
       <nav className="mc-onboarding-progress" aria-label="Progresso do onboarding">
         <div className="mc-onboarding-progress-inner">
+          {/* No celular: só o passo atual e o próximo, sem rolar a barra. */}
+          <p className="mc-onboarding-progress-now" aria-hidden="true">
+            <span className="mc-onboarding-progress-count">
+              {viewIndex + 1}/{total}
+            </span>
+            <strong>{ONBOARDING_GROUPS[viewIndex]?.label}</strong>
+            {nextGroup ? (
+              <span className="mc-onboarding-progress-next">Depois: {nextGroup.label}</span>
+            ) : null}
+          </p>
           <ol className="ai-progress-steps mc-onboarding-steps">
             {ONBOARDING_GROUPS.map((group, index) => {
               const skipped = group.key === "gerar" && skippedAi && index < reachedGroup;
