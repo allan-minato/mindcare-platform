@@ -2,6 +2,15 @@ import Link from "next/link";
 import type { CSSProperties } from "react";
 
 import { IconArrowRight, IconCheck } from "@/components/portal/icons";
+
+/** Algo útil para o profissional fazer enquanto a equipe trabalha. */
+export type WaitingTask = {
+  key: string;
+  label: string;
+  hint: string;
+  done: boolean;
+  href: string;
+};
 import type {
   PublicationRequest,
   PublicationRequestStatus,
@@ -83,9 +92,11 @@ const CURRENT_STEP: Record<keyof typeof STATUS_COPY, number> = {
 export function RequestTracker({
   request,
   href,
+  tasks = [],
 }: {
   request: PublicationRequest;
   href: string;
+  tasks?: WaitingTask[];
 }) {
   if (request.status === "published" || request.status === "cancelled") {
     return null;
@@ -139,7 +150,9 @@ export function RequestTracker({
             href={href}
             className={needsMe ? "portal-btn portal-btn-primary mc-press" : "pro-request-link"}
           >
-            <span>{needsMe ? "Revisar e aprovar" : "Ver pedido"}</span>
+            <span>
+              {needsMe ? "Revisar e aprovar" : status === "pending" ? "Ver ou editar pedido" : "Ver pedido"}
+            </span>
             <IconArrowRight size={14} />
           </Link>
         </div>
@@ -171,6 +184,36 @@ export function RequestTracker({
           );
         })}
       </ol>
+
+      {!needsMe && tasks.length > 0 ? (
+        <div className="pro-request-tasks">
+          <p className="pro-request-tasks-title">
+            Enquanto isso, se quiser
+            <span>
+              {tasks.filter((task) => task.done).length} de {tasks.length}
+            </span>
+          </p>
+          <ul>
+            {tasks.map((task) => (
+              <li key={task.key} data-done={task.done ? "true" : undefined}>
+                <Link href={task.href} className="pro-request-task mc-press">
+                  <span className="pro-request-task-mark" aria-hidden="true">
+                    {task.done ? <IconCheck size={12} /> : null}
+                  </span>
+                  <span className="pro-request-task-text">
+                    <strong>
+                      {task.label}
+                      <span className="sr-only">{task.done ? " (feito)" : ""}</span>
+                    </strong>
+                    <span>{task.hint}</span>
+                  </span>
+                  <IconArrowRight size={13} className="pro-request-task-arrow" />
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
 
       {!needsMe && request.note ? (
         <p className="pro-request-mine">

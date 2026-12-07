@@ -82,3 +82,49 @@ export async function approveMyPublicationRequest(siteId: string, requestId: str
   revalidateSite(siteId);
   return {};
 }
+
+/**
+ * Ajusta modo e recado do pedido enquanto a equipe não começou. O checklist
+ * é conferido de novo: "publicar como está" exige os itens essenciais.
+ */
+export async function updateMyPublicationRequest(
+  siteId: string,
+  requestId: string,
+  _state: PublishRequestState,
+  formData: FormData,
+): Promise<PublishRequestState> {
+  await requireSiteEditor(siteId);
+  const mode: PublicationMode = formData.get("mode") === "team_finish" ? "team_finish" : "as_is";
+  const note = String(formData.get("note") ?? "").trim().slice(0, 1000);
+
+  if (mode === "as_is") {
+    const [document, overlap] = await Promise.all([getPreviewDocument(siteId), getTextOverlap(siteId)]);
+    if (!document) return { error: "Site não encontrado." };
+    const checklist = buildPublishChecklist(document, {
+      siteId,
+      overlapSections: Object.keys(overlap).length,
+    });
+    const blocking = blockingItems(checklist, mode);
+    if (blocking.length > 0) {
+      return {
+        error: `Para publicar como está, falta: ${blocking.map((item) => item.label.toLowerCase()).join(", ")}.`,
+      };
+    }
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_publication_request", {
+    p_request_id: requestId,
+    p_mode: mode,
+    p_note: note,
+  });
+  if (error) {
+    return {
+      error: /começou/i.test(error.message)
+        ? "A equipe já começou a finalizar. Fale com a equipe MindCare para mudar o pedido."
+        : "Não foi possível salvar agora. Tente de novo em instantes.",
+    };
+  }
+  revalidateSite(siteId);
+  return { sent: true };
+}

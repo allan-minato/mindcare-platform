@@ -98,6 +98,18 @@ export async function getLatestPublicationRequest(siteId: string): Promise<Publi
   return mapRequest(data as RequestRow);
 }
 
+/** Quantos pedidos do site já foram publicados (1 = primeira vez no ar). */
+export async function countPublishedRequests(siteId: string): Promise<number> {
+  const supabase = await createClient();
+  const { count, error } = await supabase
+    .from("publication_requests")
+    .select("id", { count: "exact", head: true })
+    .eq("site_id", siteId)
+    .eq("status", "published");
+  if (error) return 0;
+  return count ?? 0;
+}
+
 export type QueuedPublicationRequest = PublicationRequest & {
   siteName: string;
   professionalName: string;

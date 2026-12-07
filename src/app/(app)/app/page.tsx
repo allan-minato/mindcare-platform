@@ -1,8 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-import { RequestTracker } from "@/app/(app)/app/request-tracker";
+import { LaunchCelebration } from "@/app/(app)/app/launch-celebration";
+import { LAUNCH_SEEN_COOKIE } from "@/app/(app)/app/launch-cookie";
+import { RequestTracker, type WaitingTask } from "@/app/(app)/app/request-tracker";
 import { SiteStartShowcase } from "@/app/(app)/app/site-start-showcase";
 import { isProfileSetupComplete } from "@/lib/professionals/schema";
 import { hasAppliedGeneration } from "@/lib/ai-content";
@@ -33,6 +36,7 @@ import { listSitePosts } from "@/lib/sites/post-queries";
 import {
   PUBLICATION_STATUS_META,
   buildPublishChecklist,
+  countPublishedRequests,
   getLatestPublicationRequest,
   isOpenRequest,
 } from "@/lib/sites/publication-request";
@@ -104,6 +108,23 @@ function ProgressRing({
       <span className="bento-ring-label">{label}</span>
     </span>
   );
+}
+
+/** A comemoração aparece por até 14 dias depois da publicação. */
+const CELEBRATION_DAYS = 14;
+
+/** Dias inteiros desde a data (0 = hoje); null se a data for inválida. */
+function daysSince(iso: string | null | undefined): number | null {
+  const at = iso ? Date.parse(iso) : NaN;
+  return Number.isFinite(at) ? Math.max(0, Math.floor((Date.now() - at) / 86_400_000)) : null;
+}
+
+/** Um artigo por mês e meio mantém o site "vivo" na busca. */
+const ARTICLE_FRESH_DAYS = 45;
+
+function publishedRecently(iso: string) {
+  const at = Date.parse(iso);
+  return Number.isFinite(at) && Date.now() - at < CELEBRATION_DAYS * 24 * 60 * 60 * 1000;
 }
 
 type PageProps = {
@@ -225,7 +246,7 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
       ? updated - created > 60_000
       : false;
 
-  const steps: Step[] = [
+  const setupSteps: Step[] = [
     {
       key: "profile",
       title: "Complete seu perfil",
@@ -284,6 +305,71 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
       icon: IconGlobe,
     },
   ];
+
+  // Site no ar: o roteiro de montagem dá lugar a cuidados com o site publicado.
+  const publishedPosts = posts.filter((post) => post.status === "published");
+  const lastPostDays = publishedPosts.reduce<number | null>((min, post) => {
+    const days = daysSince(post.published_at ?? post.created_at);
+    return days === null ? min : min === null ? days : Math.min(min, days);
+  }, null);
+  const careSteps: Step[] = [
+    {
+      key: "domain",
+      title: "Use um domínio próprio",
+      description: verifiedDomain
+        ? `${verifiedDomain.domain} conectado.`
+        : "Um endereço como seunome.com.br passa mais confiança. O painel guia cada passo.",
+      done: Boolean(verifiedDomain),
+      icon: IconGlobe,
+      href: `${siteRoot}/domains`,
+      action: "Configurar domínio",
+    },
+    {
+      key: "article",
+      title: lastPostDays === null ? "Publique o primeiro artigo" : "Publique um artigo novo",
+      description:
+        lastPostDays === null
+          ? "Artigos ajudam pacientes a encontrarem você no Google."
+          : lastPostDays <= ARTICLE_FRESH_DAYS
+            ? `Último artigo ${lastPostDays === 0 ? "hoje" : `há ${lastPostDays} ${lastPostDays === 1 ? "dia" : "dias"}`}.`
+            : `O último foi há ${lastPostDays} dias. Um por mês mantém o site vivo na busca.`,
+      done: lastPostDays !== null && lastPostDays <= ARTICLE_FRESH_DAYS,
+      icon: IconBookOpen,
+      href: `${siteRoot}/blog/new`,
+      action: "Escrever artigo",
+    },
+    {
+      key: "seo",
+      title: "Capriche na descrição do Google",
+      description: "Uma frase curta sobre o seu atendimento aparece embaixo do título na busca.",
+      done: Boolean(seo.description?.trim()),
+      icon: IconSearch,
+      href: `${siteRoot}/seo`,
+      action: "Editar descrição",
+    },
+    {
+      key: "identity",
+      title: "Deixe o site com a sua cara",
+      description: "Escolha a cor da sua marca, as fontes e envie seu logo.",
+      done: hasCustomIdentity,
+      icon: IconImage,
+      href: `${siteRoot}/visual`,
+      action: "Personalizar",
+    },
+    {
+      key: "profile",
+      title: "Mantenha o perfil completo",
+      description:
+        profileMissing === 0
+          ? "Foto, registro, contato e bio prontos."
+          : "Foto, contato e bio aparecem no site para os pacientes.",
+      done: profileMissing === 0,
+      icon: IconUser,
+      href: "/app/profile",
+      action: "Completar perfil",
+    },
+  ];
+  const steps = isLive ? careSteps : setupSteps;
   const requiredSteps = steps.filter((step) => !step.optional);
   const doneCount = requiredSteps.filter((step) => step.done).length;
   // Com o pedido aberto, o próximo passo sugere só o que ajuda enquanto a
@@ -305,10 +391,75 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
   const nextStep =
     approvalStep ??
     steps.find(
-      (step) => !step.done && step.href && (!openRequest || WAITING_STEPS.has(step.key)),
+      (step) =>
+        !step.done && step.href && (isLive || !openRequest || WAITING_STEPS.has(step.key)),
     ) ??
     null;
   const allDone = doneCount === requiredSteps.length;
+
+  // O que vale fazer enquanto a equipe trabalha (aparece no acompanhamento).
+  const waitingTasks: WaitingTask[] = [
+    {
+      key: "profile",
+      label: "Complete o seu perfil",
+      hint:
+        profileMissing === 0
+          ? "Foto, registro, contato e bio prontos."
+          : "Foto e apresentação aparecem no site.",
+      done: profileMissing === 0,
+      href: "/app/profile",
+    },
+    {
+      key: "domain",
+      label: "Conecte o seu domínio",
+      hint: site.domains.length > 0
+        ? verifiedDomain
+          ? `${verifiedDomain.domain} conectado.`
+          : "Domínio em configuração. Confira o passo a passo."
+        : "Ex.: seunome.com.br. O painel guia cada passo.",
+      done: Boolean(verifiedDomain),
+      href: `${siteRoot}/domains`,
+    },
+    {
+      key: "blog",
+      label: "Escreva o primeiro artigo",
+      hint: posts.length > 0 ? "Artigo escrito." : "Ajuda pacientes a encontrarem você no Google.",
+      done: posts.length > 0,
+      href: posts.length > 0 ? `${siteRoot}/blog` : `${siteRoot}/blog/new`,
+    },
+  ];
+
+  // Comemoração: pedido publicado há pouco e ainda não fechado pelo profissional.
+  const cookieStore = await cookies();
+  const celebrate =
+    isLive &&
+    latestRequest?.status === "published" &&
+    publishedRecently(latestRequest.updatedAt) &&
+    cookieStore.get(LAUNCH_SEEN_COOKIE)?.value !== latestRequest.id
+      ? latestRequest
+      : null;
+  const publishedCount = celebrate ? await countPublishedRequests(site.id) : 0;
+  const credential =
+    professional?.council && professional.registration_number?.trim()
+      ? `${professional.council.toUpperCase()} ${professional.registration_number.trim()}`
+      : null;
+
+  const browserMock = (
+    <>
+      <span className="bento-browser-bar" aria-hidden="true">
+        <i />
+        <i />
+        <i />
+        <span className="bento-browser-url">{publicHost}</span>
+      </span>
+      <SiteThumb
+        templateKey={site.template_key}
+        theme={site.theme}
+        name={site.professional_name}
+        photoUrl={primary.professional_photo_url}
+      />
+    </>
+  );
 
   const heroStyle = {
     "--site-accent": resolved.accent,
@@ -323,7 +474,18 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
       />
 
       {openRequest ? (
-        <RequestTracker request={openRequest} href={`${siteRoot}/publicar`} />
+        <RequestTracker request={openRequest} href={`${siteRoot}/publicar`} tasks={waitingTasks} />
+      ) : null}
+
+      {celebrate ? (
+        <LaunchCelebration
+          requestId={celebrate.id}
+          firstLaunch={publishedCount <= 1}
+          url={publicUrl}
+          host={publicHost}
+          name={professional?.professional_name?.trim() || professional?.full_name || profile.fullName}
+          credential={credential}
+        />
       ) : null}
 
       <div className="bento">
@@ -331,21 +493,27 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
         <section className="bento-card bento-hero" style={heroStyle} aria-label="Seu site">
           <div className="bento-hero-top">
             <span className="bento-eyebrow">Seu site</span>
-            <span className="bento-pill" data-live={isLive ? "true" : "false"}>
+            <span className="bento-pill" data-live={isLive && !openRequest ? "true" : "false"}>
               <span className="bento-pill-dot" aria-hidden="true" />
-              {openRequest
-                ? PUBLICATION_STATUS_META[openRequest.status].label
-                : isLive
-                  ? site.has_pending_changes
-                    ? "No ar · mudanças ainda não publicadas"
-                    : "No ar"
-                  : "Em preparação"}
+              {openRequest ? (
+                PUBLICATION_STATUS_META[openRequest.status].label
+              ) : isLive ? (
+                <>
+                  No ar
+                  {site.has_pending_changes ? (
+                    <em className="bento-pill-extra">mudanças ainda não publicadas</em>
+                  ) : null}
+                </>
+              ) : (
+                "Em preparação"
+              )}
             </span>
           </div>
           <h2 className="bento-hero-title">{site.name}</h2>
           <p className="bento-hero-sub">
             {isLive ? (
-              <a href={publicUrl} target="_blank" rel="noreferrer" className="bento-hero-url">
+              <a href={publicUrl} target="_blank" rel="noreferrer" className="bento-hero-url" data-live="true">
+                <span className="bento-hero-url-label">Visitar site</span>
                 {publicHost}
                 <IconExternalLink size={12} />
               </a>
@@ -356,40 +524,74 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
             )}
           </p>
 
-          <Link href={siteRoot} className="bento-browser" aria-label="Editar meu site">
-            <span className="bento-browser-bar" aria-hidden="true">
-              <i />
-              <i />
-              <i />
-              <span className="bento-browser-url">{publicHost}</span>
-            </span>
-            <SiteThumb
-              templateKey={site.template_key}
-              theme={site.theme}
-              name={site.professional_name}
-              photoUrl={primary.professional_photo_url}
-            />
-          </Link>
+          {isLive ? (
+            // No ar: a miniatura leva ao site de verdade.
+            <a
+              href={publicUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="bento-browser"
+              aria-label="Abrir meu site no ar"
+            >
+              {browserMock}
+            </a>
+          ) : (
+            <Link href={siteRoot} className="bento-browser" aria-label="Editar meu site">
+              {browserMock}
+            </Link>
+          )}
 
           <div className="bento-hero-actions">
-            <Link
-              href={siteRoot}
-              className={`portal-btn ${publishIsMain ? "portal-btn-ghost" : "portal-btn-primary"}`}
-            >
-              <IconLayout size={15} />
-              <span>Editar meu site</span>
-            </Link>
-            {/* Antes da 1ª proposta aplicada, a prévia mostra um site quase vazio. */}
-            {hasContent || siteHasDraftText(site) ? (
-              <Link
-                href={`/preview/${site.id}`}
-                target="_blank"
-                rel="noreferrer"
-                className="portal-btn portal-btn-ghost"
-              >
-                Ver como está ficando
-              </Link>
-            ) : null}
+            {isLive ? (
+              <>
+                {/* No ar: o principal é ver o site publicado; editar vira "atualizar". */}
+                <a
+                  href={publicUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className={`portal-btn ${publishIsMain || openRequest?.status === "awaiting_approval" ? "portal-btn-ghost" : "portal-btn-primary"}`}
+                >
+                  <IconGlobe size={15} />
+                  <span>Ver meu site no ar</span>
+                </a>
+                <Link href={siteRoot} className="portal-btn portal-btn-ghost">
+                  <IconLayout size={15} />
+                  <span>{site.has_pending_changes ? "Continuar editando" : "Atualizar meu site"}</span>
+                </Link>
+                {/* Só faz sentido comparar quando o rascunho tem algo que ainda não está no ar. */}
+                {site.has_pending_changes || openRequest ? (
+                  <Link
+                    href={`/preview/${site.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="portal-btn portal-btn-ghost"
+                  >
+                    Ver as mudanças
+                  </Link>
+                ) : null}
+              </>
+            ) : (
+              <>
+                <Link
+                  href={siteRoot}
+                  className={`portal-btn ${publishIsMain ? "portal-btn-ghost" : "portal-btn-primary"}`}
+                >
+                  <IconLayout size={15} />
+                  <span>Editar meu site</span>
+                </Link>
+                {/* Antes da 1ª proposta aplicada, a prévia mostra um site quase vazio. */}
+                {hasContent || siteHasDraftText(site) ? (
+                  <Link
+                    href={`/preview/${site.id}`}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="portal-btn portal-btn-ghost"
+                  >
+                    Ver como está ficando
+                  </Link>
+                ) : null}
+              </>
+            )}
             {openRequest?.status === "awaiting_approval" ? (
               <Link href={`${siteRoot}/publicar`} className="portal-btn portal-btn-primary bento-publish-btn">
                 Revisar e aprovar
@@ -400,7 +602,7 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
                 className={`portal-btn ${publishIsMain ? "portal-btn-primary" : "portal-btn-ghost"} bento-publish-btn`}
                 data-ready={publishIsMain ? "true" : undefined}
               >
-                Enviar para publicação
+                {isLive ? "Enviar atualização" : "Enviar para publicação"}
               </Link>
             ) : null}
           </div>
@@ -417,17 +619,23 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
               <span className="bento-eyebrow">
                 {approvalStep
                   ? "Sua vez"
-                  : allDone
-                    ? "Tudo pronto"
-                    : openRequest
-                      ? "Enquanto a equipe trabalha"
-                      : "Próximo passo"}
+                  : isLive
+                    ? allDone
+                      ? "Site em dia"
+                      : "Cuidando do site no ar"
+                    : allDone
+                      ? "Tudo pronto"
+                      : openRequest
+                        ? "Enquanto a equipe trabalha"
+                        : "Próximo passo"}
               </span>
               <h2 id="bento-next-title" className="bento-next-title">
                 {nextStep
                   ? nextStep.title
                   : allDone
-                    ? "Seu site está completo"
+                    ? isLive
+                      ? "Seu site está em dia"
+                      : "Seu site está completo"
                     : openRequest
                       ? "Agora é com a equipe"
                       : "Aguardando a equipe"}
@@ -440,7 +648,9 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
                 ? `${nextStep.description} Foto e apresentação aparecem no site.`
                 : nextStep.description
               : allDone
-                ? "Volte sempre que quiser atualizar textos, cores ou artigos."
+                ? isLive
+                  ? "Agora é divulgar: compartilhe o seu link e volte para escrever um artigo por mês."
+                  : "Volte sempre que quiser atualizar textos, cores ou artigos."
                 : "Os seus passos estão feitos. A equipe MindCare cuida da publicação."}
           </p>
           {nextStep?.href ? (
@@ -504,12 +714,16 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
             <span> de {sections.length} seções visíveis</span>
           </p>
           <p className="bento-tile-meta">
-            Escreva, reordene e esconda seções · template {templateLabel(site.template_key)}
+            {isLive
+              ? site.has_pending_changes
+                ? "Há mudanças que ainda não estão no ar. Envie a atualização quando quiser."
+                : "Mudou algo? Envie a atualização e a equipe coloca no ar."
+              : `Escreva, reordene e esconda seções · template ${templateLabel(site.template_key)}`}
           </p>
         </Link>
 
         <Link href={`${siteRoot}/seo`} className="bento-card bento-tile">
-          <TileHead icon={IconSearch} label="Aparecer no Google" />
+          <TileHead icon={IconSearch} label={isLive ? "Como você aparece no Google" : "Aparecer no Google"} />
           <div className="bento-serp" aria-hidden="true">
             <span className="bento-serp-url">{publicHost}</span>
             <span className="bento-serp-title">{seoTitle}</span>
@@ -519,13 +733,33 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
 
         <Link href={`${siteRoot}/blog`} className="bento-card bento-tile">
           <TileHead icon={IconBookOpen} label="Artigos" />
-          <p className="bento-stat">
-            {posts.length}
-            <span> {posts.length === 1 ? "artigo" : "artigos"}</span>
-          </p>
-          <p className="bento-tile-meta">
-            {latestPost ? `Mais recente: ${latestPost.title}` : "Escreva o primeiro e apareça mais na busca."}
-          </p>
+          {isLive ? (
+            <>
+              <p className="bento-stat">
+                {publishedPosts.length}
+                <span> {publishedPosts.length === 1 ? "artigo no ar" : "artigos no ar"}</span>
+              </p>
+              <p className="bento-tile-meta">
+                {lastPostDays === null
+                  ? "Escreva o primeiro e apareça mais na busca."
+                  : lastPostDays > ARTICLE_FRESH_DAYS
+                    ? `Último há ${lastPostDays} dias. Que tal um novo?`
+                    : latestPost
+                      ? `Mais recente: ${latestPost.title}`
+                      : null}
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="bento-stat">
+                {posts.length}
+                <span> {posts.length === 1 ? "artigo" : "artigos"}</span>
+              </p>
+              <p className="bento-tile-meta">
+                {latestPost ? `Mais recente: ${latestPost.title}` : "Escreva o primeiro e apareça mais na busca."}
+              </p>
+            </>
+          )}
         </Link>
 
         <Link href={`${siteRoot}?vista=ia`} className="bento-card bento-tile bento-tile-ai">

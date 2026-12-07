@@ -6,10 +6,12 @@ import {
   approveMyPublicationRequest,
   cancelMyPublicationRequest,
   sendPublicationRequest,
+  updateMyPublicationRequest,
 } from "@/app/(app)/app/sites/[id]/publicar/actions";
 import {
   PublishChecklistView,
   PublishRequestActions,
+  PublishRequestEditor,
   PublishRequestForm,
 } from "@/app/(app)/app/sites/[id]/publicar/publish-request-form";
 import { PortalPage, PortalPageHeader } from "@/components/portal";
@@ -111,6 +113,14 @@ export default async function PublishRequestPage({ params }: PageProps) {
               Seu recado: <em>{open.note}</em>
             </p>
           ) : null}
+          {open.status === "pending" ? (
+            <PublishRequestEditor
+              initialMode={open.mode}
+              initialNote={open.note}
+              checklist={checklist}
+              action={updateMyPublicationRequest.bind(null, id, open.id)}
+            />
+          ) : null}
           <PublishRequestActions
             canApprove={open.status === "awaiting_approval"}
             canCancel={open.status === "pending" || open.status === "awaiting_approval"}
@@ -120,6 +130,7 @@ export default async function PublishRequestPage({ params }: PageProps) {
           {open.status === "pending" ? (
             <p className="portal-hint">
               Pode continuar ajustando o site: a equipe publica a versão mais recente do rascunho.
+              Dá para mudar o modo e o recado até a equipe começar.
             </p>
           ) : null}
         </section>

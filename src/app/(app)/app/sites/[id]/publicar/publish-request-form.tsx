@@ -79,6 +79,44 @@ export function PublishChecklistView({ checklist }: { checklist: PublishChecklis
   );
 }
 
+function ModeChoice({
+  mode,
+  onChange,
+}: {
+  mode: PublicationMode;
+  onChange: (mode: PublicationMode) => void;
+}) {
+  return (
+    <fieldset className="publish-modes">
+      <legend className="publish-modes-title">Como você prefere?</legend>
+      <label className="publish-mode" data-selected={mode === "as_is" ? "true" : undefined}>
+        <input type="radio" name="mode_choice" checked={mode === "as_is"} onChange={() => onChange("as_is")} />
+        <span className="publish-mode-text">
+          <span className="publish-mode-name">Publicar como está</span>
+          <span className="publish-mode-desc">
+            Está tudo do jeito que você quer. A equipe confere e coloca no ar.
+          </span>
+        </span>
+      </label>
+      <label className="publish-mode" data-selected={mode === "team_finish" ? "true" : undefined}>
+        <input
+          type="radio"
+          name="mode_choice"
+          checked={mode === "team_finish"}
+          onChange={() => onChange("team_finish")}
+        />
+        <span className="publish-mode-text">
+          <span className="publish-mode-name">A equipe MindCare finaliza para mim</span>
+          <span className="publish-mode-desc">
+            A equipe revisa textos, formatos, visual e o título para o Google. Fotos, registro e
+            contato continuam com você. Se a equipe mudar algo, você aprova antes de ir ao ar.
+          </span>
+        </span>
+      </label>
+    </fieldset>
+  );
+}
+
 /** Escolha do modo, recado e envio. */
 export function PublishRequestForm({
   checklist,
@@ -97,38 +135,7 @@ export function PublishRequestForm({
   return (
     <form action={formAction} className="publish-form">
       <input type="hidden" name="mode" value={mode} />
-      <fieldset className="publish-modes">
-        <legend className="publish-modes-title">Como você prefere?</legend>
-        <label className="publish-mode" data-selected={mode === "as_is" ? "true" : undefined}>
-          <input
-            type="radio"
-            name="mode_choice"
-            checked={mode === "as_is"}
-            onChange={() => setMode("as_is")}
-          />
-          <span className="publish-mode-text">
-            <span className="publish-mode-name">Publicar como está</span>
-            <span className="publish-mode-desc">
-              Está tudo do jeito que você quer. A equipe confere e coloca no ar.
-            </span>
-          </span>
-        </label>
-        <label className="publish-mode" data-selected={mode === "team_finish" ? "true" : undefined}>
-          <input
-            type="radio"
-            name="mode_choice"
-            checked={mode === "team_finish"}
-            onChange={() => setMode("team_finish")}
-          />
-          <span className="publish-mode-text">
-            <span className="publish-mode-name">A equipe MindCare finaliza para mim</span>
-            <span className="publish-mode-desc">
-              A equipe revisa textos, formatos, visual e o título para o Google. Fotos, registro e
-              contato continuam com você. Se a equipe mudar algo, você aprova antes de ir ao ar.
-            </span>
-          </span>
-        </label>
-      </fieldset>
+      <ModeChoice mode={mode} onChange={setMode} />
 
       <label className="portal-label">
         <span>Recado para a equipe (opcional)</span>
@@ -182,6 +189,7 @@ export function PublishRequestActions({
 }) {
   const [pending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState(false);
   const run = (fn: () => Promise<{ error?: string }>) =>
     startTransition(async () => {
       setError(null);
@@ -198,10 +206,26 @@ export function PublishRequestActions({
           <IconArrowRight size={16} />
         </button>
       ) : null}
-      {canCancel ? (
-        <button type="button" className="publish-cancel" disabled={pending} onClick={() => run(cancel)}>
+      {canCancel && !confirming ? (
+        <button type="button" className="publish-cancel" disabled={pending} onClick={() => setConfirming(true)}>
           Cancelar o pedido
         </button>
+      ) : null}
+      {canCancel && confirming ? (
+        <div className="publish-cancel-confirm" role="group" aria-label="Confirmar cancelamento">
+          <p>
+            Cancelar tira o site da fila da equipe. O rascunho continua salvo e você pode enviar de
+            novo quando quiser.
+          </p>
+          <div className="publish-cancel-confirm-actions">
+            <button type="button" className="portal-btn portal-btn-danger" disabled={pending} onClick={() => run(cancel)}>
+              {pending ? "Cancelando…" : "Sim, cancelar o pedido"}
+            </button>
+            <button type="button" className="portal-btn portal-btn-ghost" disabled={pending} onClick={() => setConfirming(false)}>
+              Manter o pedido
+            </button>
+          </div>
+        </div>
       ) : null}
       {error ? (
         <p role="alert" className="portal-error">
@@ -209,5 +233,89 @@ export function PublishRequestActions({
         </p>
       ) : null}
     </div>
+  );
+}
+
+/** Edição do pedido (modo e recado) enquanto a equipe não começou. */
+export function PublishRequestEditor({
+  initialMode,
+  initialNote,
+  checklist,
+  action,
+}: {
+  initialMode: PublicationMode;
+  initialNote: string | null;
+  checklist: PublishChecklist;
+  action: (state: PublishRequestState, formData: FormData) => Promise<PublishRequestState>;
+}) {
+  const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<PublicationMode>(initialMode);
+  const [state, formAction, pending] = useActionState(
+    async (prev: PublishRequestState, formData: FormData) => {
+      const result = await action(prev, formData);
+      if (result.sent) setOpen(false);
+      return result;
+    },
+    {} as PublishRequestState,
+  );
+  const blocked = blocking(checklist, mode);
+
+  if (!open) {
+    return (
+      <div className="publish-edit-closed">
+        <button type="button" className="portal-btn portal-btn-ghost" onClick={() => setOpen(true)}>
+          Editar pedido
+        </button>
+        {state.sent ? (
+          <p className="publish-edit-saved" role="status">
+            <IconCheck size={13} /> Pedido atualizado.
+          </p>
+        ) : null}
+      </div>
+    );
+  }
+
+  return (
+    <form action={formAction} className="publish-form publish-edit">
+      <input type="hidden" name="mode" value={mode} />
+      <ModeChoice mode={mode} onChange={setMode} />
+      <label className="portal-label">
+        <span>Recado para a equipe (opcional)</span>
+        <textarea
+          name="note"
+          className="portal-input min-h-20"
+          maxLength={1000}
+          defaultValue={initialNote ?? ""}
+          placeholder="Ex.: quero destacar o atendimento online; prefiro um tom mais leve no Sobre."
+        />
+      </label>
+      {blocked.length > 0 ? (
+        <p className="publish-blocked" role="status">
+          Para publicar como está, falta: {blocked.map((item) => item.label.toLowerCase()).join(", ")}.
+          {blocked.some((item) => item.teamCanDo) ? " Ou deixe que a equipe finalize." : ""}
+        </p>
+      ) : null}
+      {state.error ? (
+        <p role="alert" className="portal-error">
+          {state.error}
+        </p>
+      ) : null}
+      <div className="publish-edit-actions">
+        <button type="submit" className="portal-btn portal-btn-primary" disabled={pending || blocked.length > 0}>
+          {pending ? "Salvando…" : "Salvar alterações"}
+        </button>
+        <button
+          type="button"
+          className="portal-btn portal-btn-ghost"
+          disabled={pending}
+          onClick={() => {
+            setMode(initialMode);
+            setOpen(false);
+          }}
+        >
+          Desistir
+        </button>
+      </div>
+    </form>
   );
 }
