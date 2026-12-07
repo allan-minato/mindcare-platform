@@ -31,6 +31,7 @@ import {
   type BetaModule,
   type BetaModuleSlug,
 } from "@/lib/roadmap/beta-modules";
+import { teamEmailHref, teamWhatsappHref } from "@/lib/team/contact";
 
 type PortalRoot = "/admin" | "/app";
 
@@ -165,7 +166,53 @@ export function BetaModulesHub({ root }: { root: PortalRoot }) {
           </section>
         );
       })}
+
+      {root === "/app" ? <BetaInterest /> : null}
     </main>
+  );
+}
+
+/**
+ * "Quero usar isso": o profissional conta para a equipe qual módulo quer
+ * primeiro. Só abre o WhatsApp/e-mail da equipe; nada é gravado (BETA é demonstração).
+ */
+function BetaInterest({ moduleTitle }: { moduleTitle?: string }) {
+  const message = moduleTitle
+    ? `Olá! Vi a demonstração de "${moduleTitle}" na Central BETA do MindCare e quero usar no meu consultório.`
+    : "Olá! Vi a Central BETA do MindCare. O módulo que eu mais quero usar no meu consultório é: ";
+  return (
+    <section className="beta-interest" aria-labelledby="beta-interest-title">
+      <span className="beta-interest-icon" aria-hidden="true">
+        <IconMessageCircle size={18} />
+      </span>
+      <div className="beta-interest-copy">
+        <h2 id="beta-interest-title">
+          {moduleTitle ? "Quer usar isso no seu consultório?" : "Qual destes você quer primeiro?"}
+        </h2>
+        <p>
+          Conte para a equipe MindCare. É assim que escolhemos o que construir antes.
+        </p>
+      </div>
+      <div className="beta-interest-actions">
+        <a
+          href={teamWhatsappHref(message)}
+          target="_blank"
+          rel="noreferrer"
+          className="portal-btn portal-btn-primary mc-press"
+        >
+          {moduleTitle ? "Quero usar isso" : "Contar pelo WhatsApp"}
+        </a>
+        <a
+          href={teamEmailHref(
+            moduleTitle ? `Interesse no módulo ${moduleTitle}` : "Interesse nos módulos BETA",
+            message,
+          )}
+          className="portal-btn portal-btn-ghost"
+        >
+          Prefiro por e-mail
+        </a>
+      </div>
+    </section>
   );
 }
 
@@ -385,6 +432,8 @@ export function BetaModulePreview({
         slug={module.slug}
         title={module.shortLabel}
       />
+
+      {root === "/app" ? <BetaInterest moduleTitle={module.title} /> : null}
     </main>
   );
 }

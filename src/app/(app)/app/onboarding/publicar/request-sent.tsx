@@ -6,6 +6,7 @@ import {
   IconEdit,
   IconGlobe,
   IconHome,
+  IconLayers,
   IconUser,
 } from "@/components/portal/icons";
 import { completeOnboardingAndGoHome } from "@/lib/onboarding/actions";
@@ -85,6 +86,12 @@ export function OnboardingRequestSent({ request }: { request: PublicationRequest
       icon: IconGlobe,
       title: "Conecte seu domínio",
       text: "Ex.: seunome.com.br. O painel guia cada passo.",
+    },
+    {
+      icon: IconLayers,
+      title: "Conheça o que vem por aí",
+      text: "Agenda, pacientes e financeiro em demonstração, na Central BETA.",
+      highlight: true,
     },
   ];
 
@@ -173,7 +180,7 @@ export function OnboardingRequestSent({ request }: { request: PublicationRequest
             {meanwhile.map((item) => {
               const Icon = item.icon;
               return (
-                <li key={item.title}>
+                <li key={item.title} data-highlight={"highlight" in item ? "true" : undefined}>
                   <span className="mc-sent-list-icon" aria-hidden="true">
                     <Icon size={15} />
                   </span>

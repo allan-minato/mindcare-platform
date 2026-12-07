@@ -8,6 +8,7 @@ import {
   IconCheckCircle,
   IconClock,
   IconEdit,
+  IconLayers,
   IconSparkles,
 } from "@/components/portal/icons";
 
@@ -307,6 +308,20 @@ export function RequestTracker({
               );
             })}
           </ul>
+          <Link
+            href="/app/beta"
+            className="pro-request-beta mc-press"
+            style={{ "--task-delay": `${260 + tasks.length * 110}ms` } as CSSProperties}
+          >
+            <span className="pro-request-beta-icon" aria-hidden="true">
+              <IconLayers size={15} />
+            </span>
+            <span className="pro-request-beta-text">
+              <strong>Conheça o que vem por aí</strong>
+              <span>Agenda, pacientes e financeiro em demonstração, na Central BETA.</span>
+            </span>
+            <IconArrowRight size={13} className="pro-request-task-arrow" />
+          </Link>
         </div>
       ) : null}
 

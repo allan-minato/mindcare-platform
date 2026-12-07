@@ -7,19 +7,24 @@ import {
   IconArrowLeft,
   IconArrowRight,
   IconBookOpen,
+  IconCalendar,
   IconCheckCircle,
+  IconClipboard,
   IconGlobe,
   IconMessageCircle,
   IconSearch,
   IconSmartphone,
+  IconUsers,
+  IconWallet,
   type IconProps,
 } from "@/components/portal/icons";
+import { TEAM_EMAIL, TEAM_WHATSAPP_LABEL, teamEmailHref, teamWhatsappHref } from "@/lib/team/contact";
 import "@/components/marketing/landing.css";
 
 const LOGIN_PRO = "/login?as=profissional";
 const LOGIN_TEAM = "/login?as=equipe";
 
-const PANELS = ["Início", "Como funciona", "Modelos", "Recursos", "Entrar"] as const;
+const PANELS = ["Início", "Como funciona", "Modelos", "Recursos", "A seguir", "Entrar"] as const;
 
 type TemplateStyle = "acolhedor" | "minimalista" | "premium" | "assinatura" | "revista";
 
@@ -32,7 +37,7 @@ const TEMPLATES: Array<{ key: TemplateStyle; name: string; text: string }> = [
 ];
 
 const STEPS = [
-  { title: "Envie seus materiais", text: "Currículo, apresentação e textos que você já tem, em PDF." },
+  { title: "Envie seus materiais", text: "Os PDFs da mentoria: Dossiê de Marca, Mapa de Identidade e Paciente Ideal." },
   { title: "Receba o rascunho", text: "A IA organiza tudo em seções do site. Nada vai ao ar sem você ver." },
   { title: "Ajuste com prévia", text: "Textos, modelo, cores e fotos, vendo o site no computador e no celular." },
   { title: "A equipe publica", text: "Você envia para publicação e o site entra no ar em até 2 dias úteis." },
@@ -46,6 +51,15 @@ const FEATURES: Array<{ icon: ComponentType<IconProps>; title: string; text: str
   { icon: IconGlobe, title: "Endereço próprio", text: "Passo a passo guiado para usar seunome.com.br, no seu nome." },
   { icon: IconCheckCircle, title: "Publicação acompanhada", text: "A equipe MindCare confere cada site antes de ir ao ar." },
 ];
+
+const NEXT_MODULES: Array<{ icon: ComponentType<IconProps>; title: string; text: string }> = [
+  { icon: IconCalendar, title: "Agenda", text: "Horários e lembretes automáticos pelo WhatsApp." },
+  { icon: IconUsers, title: "Pacientes", text: "Contatos e histórico de cada pessoa em um só lugar." },
+  { icon: IconWallet, title: "Financeiro", text: "Sessões pagas, pendências e recibos em poucos cliques." },
+  { icon: IconClipboard, title: "Prontuário", text: "Registros de atendimento organizados e protegidos." },
+];
+
+const ACCESS_MESSAGE = "Olá! Faço parte da mentoria e quero meu acesso ao portal MindCare.";
 
 /** Miniatura de um modelo, desenhada só com CSS (sem imagens). */
 function TemplateMini({ style, size = "card" }: { style: TemplateStyle; size?: "card" | "hero" }) {
@@ -303,8 +317,36 @@ export function LandingPage() {
           </div>
         </section>
 
-        {/* 5. Entrar */}
-        <section className="lp-panel" data-active={active === 4 ? "true" : undefined} aria-label="Entrar">
+        {/* 5. A seguir */}
+        <section className="lp-panel" data-active={active === 4 ? "true" : undefined} aria-label="A seguir">
+          <div className="lp-panel-inner lp-stack">
+            <p className="lp-eyebrow lp-in">A seguir</p>
+            <h2 className="lp-title lp-in lp-d1">
+              Hoje, o site. <em className="lp-next-em">Amanhã, o consultório inteiro.</em>
+            </h2>
+            <p className="lp-lead lp-in lp-d2">
+              Psicólogos e psiquiatras dividem a rotina entre várias ferramentas. A MindCare vai juntar tudo em um
+              lugar só, com a sua marca.
+            </p>
+            <ul className="lp-features lp-next">
+              {NEXT_MODULES.map((module, index) => {
+                const Icon = module.icon;
+                return (
+                  <li key={module.title} className={`lp-feature lp-in lp-d${index + 3}`}>
+                    <span className="lp-feature-icon lp-next-icon">
+                      <Icon size={18} />
+                    </span>
+                    <h3>{module.title}</h3>
+                    <p>{module.text}</p>
+                    <span className="lp-next-chip">Em desenvolvimento</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </section>
+        {/* 6. Entrar */}
+        <section className="lp-panel" data-active={active === 5 ? "true" : undefined} aria-label="Entrar">
           <div className="lp-panel-inner lp-close">
             <p className="lp-eyebrow lp-in">Portal do profissional</p>
             <h2 className="lp-title lp-close-title lp-in lp-d1">Já recebeu seu acesso?</h2>
@@ -316,7 +358,21 @@ export function LandingPage() {
                 Entrar no portal <IconArrowRight size={17} />
               </Link>
             </div>
-            <p className="lp-close-note lp-in lp-d4">Ainda não tem acesso? Ele é criado pela equipe MindCare.</p>
+            <div className="lp-access lp-in lp-d4">
+              <p className="lp-access-title">Faz parte da mentoria e ainda não tem acesso?</p>
+              <p className="lp-access-text">
+                O acesso é liberado pela equipe MindCare para cada participante da mentoria. Se o e-mail não chegou, fale com a
+                gente:
+              </p>
+              <div className="lp-access-links">
+                <a href={teamWhatsappHref(ACCESS_MESSAGE)} target="_blank" rel="noreferrer" className="lp-btn lp-btn-ghost">
+                  <IconMessageCircle size={16} /> WhatsApp {TEAM_WHATSAPP_LABEL}
+                </a>
+                <a href={teamEmailHref("Acesso ao portal MindCare", ACCESS_MESSAGE)} className="lp-btn lp-btn-ghost">
+                  {TEAM_EMAIL}
+                </a>
+              </div>
+            </div>
             <div className="lp-close-links lp-in lp-d5">
               <Link href="/apresentacao">Apresentação</Link>
               <Link href={LOGIN_TEAM}>Acesso da equipe</Link>

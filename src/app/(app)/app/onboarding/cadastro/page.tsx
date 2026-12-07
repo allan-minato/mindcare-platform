@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { completeMyProfile } from "@/app/(app)/app/actions";
 import { ProfileSetupWizard } from "@/app/(app)/app/boas-vindas/profile-setup-wizard";
+import { OnboardingWelcome } from "@/app/(app)/app/onboarding/cadastro/welcome";
 import { loadOnboardingStep } from "@/lib/onboarding/load";
 import { publicSiteUrl } from "@/lib/sites/host";
 
@@ -11,8 +12,22 @@ export const metadata: Metadata = {
   title: "Cadastro · Onboarding · MindCare",
 };
 
-export default async function OnboardingCadastroPage() {
+type PageProps = {
+  searchParams: Promise<{ inicio?: string }>;
+};
+
+export default async function OnboardingCadastroPage({ searchParams }: PageProps) {
+  const { inicio } = await searchParams;
   const { professional } = await loadOnboardingStep("cadastro");
+  // Primeiro acesso (nada preenchido ainda): antes do formulário, o caminho e o que separar.
+  const untouched =
+    !professional.professional_name?.trim() &&
+    !professional.registration_number?.trim() &&
+    !professional.whatsapp?.trim();
+  if (untouched && inicio !== "1") {
+    const name = professional.full_name.includes("@") ? "" : professional.full_name;
+    return <OnboardingWelcome firstName={name.split(/\s+/)[0] ?? ""} />;
+  }
   const office = (professional.office_address ?? {}) as Record<
     string,
     string | undefined

@@ -9,7 +9,6 @@ import {
   IconCheckCircle,
   IconClipboard,
   IconClock,
-  IconGlobe,
   IconKanban,
   IconLayers,
   IconLayout,
