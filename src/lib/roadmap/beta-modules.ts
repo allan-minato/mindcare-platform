@@ -61,75 +61,72 @@ export type BetaModule = {
 
 export const DELIVERED_FEATURES: DeliveredFeature[] = [
   {
-    id: "sites-multitenant",
-    title: "Sites profissionais multi-tenant",
-    category: "Presença digital",
+    id: "ia-documentos",
+    title: "Site criado com IA a partir da marca do profissional",
+    category: "Inteligência Artificial",
     summary:
-      "Cada psicólogo tem seu próprio site publicado em subdomínio ou domínio personalizado, com identidade e conteúdo independentes.",
+      "Os 3 documentos da mentoria (Dossiê de Marca, Mapa de Identidade e Ficha do Paciente Ideal) viram um site completo, com a voz e as regras de marca de cada profissional.",
     highlights: [
-      "Arquitetura multi-tenant com isolamento por profissional",
-      "Rascunho e publicação controlados sem derrubar o site no ar",
-      "Pré-visualização antes de publicar alterações",
+      "O profissional revisa tudo antes de aplicar",
+      "A IA só sugere: nunca apaga o que ele escreveu",
+      "Registro, contato e dados factuais ficam protegidos",
+    ],
+  },
+  {
+    id: "modelos",
+    title: "5 modelos e identidade visual própria",
+    category: "Design",
+    summary:
+      "Acolhedor, Minimalista, Premium, Revista e Assinatura, com direções visuais prontas, fotos, cores e logo. Nenhum site sai igual ao outro.",
+    highlights: [
+      "Formatos de seção escolhidos no editor",
+      "Alerta quando o texto fica parecido com outro site",
     ],
   },
   {
     id: "editor-modulos",
-    title: "Editor visual de módulos",
-    category: "Conteúdo",
+    title: "Editor simples, com prévia ao vivo",
+    category: "Autonomia",
     summary:
-      "Edição guiada por seções (Hero, Sobre, Abordagem, Serviços, Especialidades, FAQ, Contato e mais), sem necessidade de código.",
+      "Textos, seções, fotos e cores editados sem código, vendo o resultado no computador e no celular enquanto edita.",
     highlights: [
-      "Upload e gestão de imagens integrados",
-      "Validação automática de campos essenciais",
-      "Reordenação e ativação de seções por site",
+      "Rascunho separado do site no ar",
+      "Funciona bem no celular",
     ],
   },
   {
-    id: "ia-documentos",
-    title: "Criação e melhoria com IA (3 PDFs)",
-    category: "Inteligência Artificial",
+    id: "publicacao",
+    title: "Onboarding guiado e site no ar em até 2 dias úteis",
+    category: "Jornada do profissional",
     summary:
-      "Interpretação conjunta do Dossiê de Marca, Mapa de Identidade Profissional e Ficha do Paciente Ideal para gerar o site completo.",
+      "7 passos guiados até o envio. O profissional escolhe publicar como está ou deixar a equipe finalizar, e acompanha cada etapa no portal.",
     highlights: [
-      "Revisão explícita antes de aplicar ao rascunho",
-      "Ação 'Melhorar com IA' por módulo usando o conteúdo atual",
-      "Proteção de dados factuais (CRP, registro e contato)",
-    ],
-  },
-  {
-    id: "seo-blog",
-    title: "Blog e presença no Google",
-    category: "Aquisição orgânica",
-    summary:
-      "Publicação de artigos e controle de como cada página aparece nas buscas, para fortalecer autoridade e ser encontrado por mais pacientes.",
-    highlights: [
-      "Título, descrição e imagem de compartilhamento por site",
-      "Gestão de posts com rascunho e publicação",
-      "Estrutura otimizada para indexação",
+      "Checklist mostra exatamente o que falta",
+      "Previsão de publicação e etapas em tempo real",
+      "Aprovação dos ajustes da equipe antes de ir ao ar",
     ],
   },
   {
     id: "dominios",
-    title: "Domínios personalizados",
-    category: "Infraestrutura",
+    title: "Domínio próprio e presença no Google",
+    category: "Aquisição",
     summary:
-      "Conexão de domínios próprios com verificação de DNS e roteamento automático para o site do profissional.",
+      "O profissional conecta o próprio endereço (www.seunome.com.br) com um passo a passo guiado e cuida de como aparece nas buscas.",
     highlights: [
-      "Vínculo direto por site no painel administrativo",
-      "Status de verificação visível",
-      "Suporte a subdomínio padrão da plataforma",
+      "Endereço gratuito da plataforma desde o primeiro dia",
+      "Título e descrição para o Google",
+      "Blog para atrair pacientes",
     ],
   },
   {
     id: "paineis-acesso",
-    title: "Painel Admin e Portal do Profissional",
+    title: "Painel da equipe para turmas inteiras",
     category: "Operação",
     summary:
-      "Dois ambientes integrados: equipe MindCare gerencia a operação e o próprio profissional edita perfil, site e blog.",
+      "A equipe MindCare vê a jornada de cada profissional, a próxima ação e a fila de publicação com prazo.",
     highlights: [
-      "Controle de acesso por papel (admin e profissional)",
-      "Gestão de equipe e cadastro de profissionais",
-      "Navegação fluida com estados de carregamento",
+      "Convites de acesso e cadastro de profissionais",
+      "Um próximo passo por vez em cada pedido",
     ],
   },
 ];

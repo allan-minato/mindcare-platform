@@ -49,7 +49,7 @@ const TABS: Array<{
   {
     id: "beta",
     label: "Gestão do consultório",
-    badge: "Roadmap",
+    badge: "A seguir",
     badgeTone: "beta",
     url: "app.mindcare.com.br/beta",
   },
@@ -106,7 +106,7 @@ export function PresentationShowcase({
           </span>
           <span className="deck-frame-tag">
             {current.badgeTone === "live"
-              ? "Disponível hoje · Fase 1"
+              ? "Pronto hoje"
               : "Prévia conceitual · BETA"}
           </span>
         </div>

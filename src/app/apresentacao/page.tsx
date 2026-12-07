@@ -4,7 +4,6 @@ import type { ComponentType } from "react";
 import { PresentationShowcase } from "@/app/apresentacao/presentation-showcase";
 import {
   IconArrowRight,
-  IconBookOpen,
   IconBuilding,
   IconCalendar,
   IconCheckCircle,
@@ -12,6 +11,7 @@ import {
   IconClock,
   IconGlobe,
   IconKanban,
+  IconLayers,
   IconLayout,
   IconLink,
   IconMessageCircle,
@@ -76,10 +76,10 @@ const FLOW_STEPS = [
 
 // Chaves iguais aos ids de DELIVERED_FEATURES (src/lib/roadmap/beta-modules.ts).
 const FEATURE_ICONS: Record<string, ComponentType<IconProps>> = {
-  "sites-multitenant": IconGlobe,
-  "editor-modulos": IconLayout,
   "ia-documentos": IconSparkles,
-  "seo-blog": IconBookOpen,
+  modelos: IconLayers,
+  "editor-modulos": IconLayout,
+  publicacao: IconClock,
   dominios: IconLink,
   "paineis-acesso": IconUsers,
 };
@@ -124,8 +124,8 @@ export default async function ApresentacaoPage({ searchParams }: PageProps) {
 
           <nav className="deck-links" aria-label="Seções da apresentação">
             <a href="#produto">Produto</a>
-            <a href="#entregue">Disponível hoje</a>
-            <a href="#roadmap">Em construção</a>
+            <a href="#entregue">Pronto hoje</a>
+            <a href="#roadmap">A seguir</a>
             <a href="#mentorias">Para mentorias</a>
             <a href="#jornada">Jornada integrada</a>
           </nav>
@@ -162,8 +162,8 @@ export default async function ApresentacaoPage({ searchParams }: PageProps) {
               <div className="deck-pill">
                 <span className="deck-pill-dot" aria-hidden="true" />
                 <span>
-                  Disponível hoje: site com IA · Em construção: a gestão do
-                  seu consultório
+                  Pronto hoje: site com IA e domínio próprio · A seguir: a
+                  gestão do consultório
                 </span>
               </div>
 
@@ -172,10 +172,10 @@ export default async function ApresentacaoPage({ searchParams }: PageProps) {
               </h1>
 
               <p className="deck-lead">
-                Do primeiro contato no seu site ao recibo da sessão: pacientes,
-                agenda, lembretes e financeiro num lugar só, com a sua marca.
-                Tudo começa pelo site profissional criado com IA, que já está no
-                ar.
+                Hoje o profissional ganha um site criado com IA a partir da
+                própria marca, publicado no próprio domínio em até 2 dias úteis.
+                Amanhã, o mesmo painel organiza o consultório inteiro, do
+                primeiro contato do paciente no site até o recibo.
               </p>
 
               <div className="deck-hero-actions">
@@ -212,20 +212,20 @@ export default async function ApresentacaoPage({ searchParams }: PageProps) {
             {/* VALUE METRICS STRIP */}
             <div className="deck-proof-strip">
               <div>
-                <strong>1 lugar só</strong>
-                <span>do primeiro contato ao recibo</span>
-              </div>
-              <div>
                 <strong>3 PDFs → 1 site</strong>
-                <span>com a sua voz e revisão antes de publicar</span>
+                <span>com a voz do profissional e revisão antes de publicar</span>
               </div>
               <div>
-                <strong>{BETA_MODULES.length} etapas</strong>
-                <span>da gestão do consultório em demonstração</span>
+                <strong>5 modelos</strong>
+                <span>e nenhum site sai igual ao outro</span>
               </div>
               <div>
-                <strong>Sua marca</strong>
-                <span>no site, nos lembretes e nos recibos</span>
+                <strong>Até 2 dias úteis</strong>
+                <span>para o site estar no ar, no domínio próprio</span>
+              </div>
+              <div>
+                <strong>{BETA_MODULES.length} módulos</strong>
+                <span>da gestão do consultório já desenhados</span>
               </div>
             </div>
           </div>
@@ -263,18 +263,18 @@ export default async function ApresentacaoPage({ searchParams }: PageProps) {
           <div className="deck-container">
             <div className="deck-section-head deck-section-head-row">
               <div>
-                <span className="deck-kicker">Disponível hoje · Fase 1</span>
+                <span className="deck-kicker">Pronto hoje</span>
                 <h2 className="deck-h2">
-                  O que já está construído e operando
+                  Do zero ao site no ar, com a marca do profissional
                 </h2>
                 <p className="deck-sub">
-                  Funcionalidades reais em produção para onboarding ágil,
-                  publicação com domínio próprio e autonomia do profissional.
+                  Tudo o que a turma da mentoria precisa para sair com presença
+                  profissional publicada, no próprio domínio.
                 </p>
               </div>
               <span className="portal-chip portal-chip-published">
                 <IconCheckCircle size={13} />
-                <span>Em produção</span>
+                <span>Pronto</span>
               </span>
             </div>
 
@@ -285,7 +285,7 @@ export default async function ApresentacaoPage({ searchParams }: PageProps) {
                   <article
                     key={feature.id}
                     className={`deck-bento-card ${
-                      index === 0 || index === 3 ? "deck-bento-wide" : ""
+                      index === 0 || index === 3 || index === 5 ? "deck-bento-wide" : ""
                     }`}
                   >
                     <div className="deck-bento-top">
@@ -296,7 +296,7 @@ export default async function ApresentacaoPage({ searchParams }: PageProps) {
                         <span>{feature.category}</span>
                       </span>
                       <span className="portal-chip portal-chip-published">
-                        Disponível hoje
+                        Pronto
                       </span>
                     </div>
                     <h3>{feature.title}</h3>
@@ -494,13 +494,13 @@ export default async function ApresentacaoPage({ searchParams }: PageProps) {
               Mind<em>Care</em>
             </span>
             <span className="text-xs text-[var(--portal-muted)]">
-              Plataforma de presença digital e evolução clínica
+              Uma plataforma só, com a marca do profissional
             </span>
           </div>
           <div className="flex items-center gap-4 text-xs font-medium text-[var(--portal-muted)]">
             <span className="inline-flex items-center gap-1.5">
               <IconShield size={13} />
-              <span>Fase 1 em produção · Módulos BETA são conceituais</span>
+              <span>Site profissional pronto · Gestão do consultório em demonstração</span>
             </span>
             <Link href="/" className="hover:text-[var(--portal-ink)]">
               Início
