@@ -15523,3 +15523,269 @@ a.mc-segmented-item {
     scroll-padding-top: 4.5rem;
   }
 }
+
+/* ==========================================================================
+   Tela inicial · pedido enviado: confirmação clara, prazo e próximos passos
+   ========================================================================== */
+
+.pro-request {
+  --req-accent: rgb(70, 104, 140);
+  --req-soft: rgba(91, 127, 166, 0.12);
+  --req-ring: rgba(91, 127, 166, 0.22);
+}
+.pro-request[data-attention="true"] {
+  --req-accent: var(--portal-gold-deep);
+  --req-soft: rgba(214, 168, 92, 0.16);
+  --req-ring: rgba(214, 168, 92, 0.3);
+}
+.pro-request[data-status="approved"] {
+  --req-accent: var(--portal-sage);
+  --req-soft: var(--portal-sage-soft);
+  --req-ring: rgba(31, 87, 66, 0.2);
+}
+
+.pro-request-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 1rem 1.25rem;
+}
+
+/* Selo: o pedido chegou */
+.pro-request-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 16px;
+  color: var(--req-accent);
+  background: var(--req-soft);
+  box-shadow: inset 0 0 0 1px var(--req-ring);
+  animation: pro-request-badge-in 0.6s var(--mc-spring, cubic-bezier(0.34, 1.56, 0.64, 1)) 0.15s both;
+}
+.pro-request-badge::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 20px;
+  border: 2px solid var(--req-ring);
+  opacity: 0;
+  animation: pro-request-badge-ring 2.8s ease-out 0.8s infinite;
+}
+
+.pro-request-eyebrow {
+  color: var(--req-accent);
+}
+
+/* Dados do envio */
+.pro-request-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin: 0.45rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.pro-request-meta li {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  border: 1px solid var(--portal-line);
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--portal-ink);
+}
+.pro-request-meta li span {
+  font-weight: 500;
+  color: var(--portal-muted);
+}
+
+/* Prazo em destaque */
+.pro-request-side {
+  justify-items: stretch;
+  min-width: 13.5rem;
+}
+.pro-request-due {
+  display: grid;
+  justify-items: start;
+  gap: 0.15rem;
+  padding: 0.8rem 0.95rem;
+  border-radius: 16px;
+  border: 1px solid var(--portal-line);
+  background: rgba(255, 255, 255, 0.75);
+  box-shadow: 0 10px 24px -20px rgba(22, 20, 18, 0.45);
+}
+.pro-request-due span {
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--portal-muted);
+}
+.pro-request-due strong {
+  font-size: 1.02rem;
+  color: var(--portal-ink);
+}
+.pro-request-due small {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--req-accent);
+}
+.pro-request-side .pro-request-link {
+  justify-self: end;
+}
+
+/* Etapa atual com selo "na fila" ou "agora" */
+.pro-request-steps li[data-state="current"] {
+  border-top-color: var(--req-accent);
+}
+.pro-request-steps li[data-state="current"] .pro-request-dot {
+  border-color: var(--req-accent);
+}
+.pro-request-steps li[data-state="current"] .pro-request-step-hint {
+  font-weight: 600;
+  color: var(--req-accent);
+}
+.pro-request-steps li[data-state="done"] .pro-request-step-hint {
+  color: var(--portal-ink-soft);
+}
+
+/* O que acontece agora / ainda pode mexer */
+.pro-request-info {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.pro-request-info-card {
+  display: grid;
+  align-content: start;
+  gap: 0.55rem;
+  padding: 0.95rem 1.05rem;
+  border-radius: 16px;
+  border: 1px solid var(--portal-line);
+  background: rgba(255, 255, 255, 0.6);
+}
+.pro-request-info-card[data-tone="soft"] {
+  background: var(--req-soft);
+  border-color: transparent;
+}
+.pro-request-info-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--portal-ink);
+}
+.pro-request-info-card ul {
+  display: grid;
+  gap: 0.45rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pro-request-info-card li {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.5rem;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--portal-ink-soft);
+}
+.pro-request-info-card li svg {
+  margin-top: 0.22rem;
+  color: var(--portal-sage);
+}
+.pro-request-info-text {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.55;
+  color: var(--portal-ink-soft);
+}
+.pro-request-mine {
+  display: grid;
+  gap: 0.15rem;
+  margin: 0.1rem 0 0;
+  padding: 0.6rem 0.75rem;
+  border-left: 3px solid var(--req-ring);
+  border-radius: 0 12px 12px 0;
+  background: rgba(255, 255, 255, 0.7);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--portal-ink);
+}
+.pro-request-mine span {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--portal-muted);
+}
+
+@keyframes pro-request-badge-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6) rotate(-12deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes pro-request-badge-ring {
+  0% {
+    opacity: 0.7;
+    transform: scale(0.92);
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: scale(1.18);
+  }
+}
+
+@media (max-width: 900px) {
+  .pro-request-head {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .pro-request-side {
+    grid-column: 1 / -1;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    min-width: 0;
+  }
+  .pro-request-info {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 560px) {
+  .pro-request {
+    padding: 1.15rem 1.05rem 1.1rem;
+    border-radius: 20px;
+  }
+  .pro-request-head {
+    gap: 0.85rem;
+  }
+  .pro-request-badge {
+    width: 2.6rem;
+    height: 2.6rem;
+    border-radius: 14px;
+  }
+  .pro-request-side {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pro-request-side .pro-request-link {
+    justify-self: start;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pro-request-badge,
+  .pro-request-badge::after {
+    animation: none;
+  }
+}
