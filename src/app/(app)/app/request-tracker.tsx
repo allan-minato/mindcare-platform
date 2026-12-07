@@ -8,6 +8,7 @@ import {
   IconCheckCircle,
   IconClock,
   IconEdit,
+  IconSparkles,
 } from "@/components/portal/icons";
 
 /** Algo útil para o profissional fazer enquanto a equipe trabalha. */
@@ -22,75 +23,14 @@ import type {
   PublicationRequest,
   PublicationRequestStatus,
 } from "@/lib/sites/publication-request";
-
-const TIME_ZONE = "America/Sao_Paulo";
-const SLA_BUSINESS_DAYS = 2;
-
-/** Data (no fuso de São Paulo) somada de N dias úteis, sem sábado e domingo. */
-function addBusinessDays(iso: string, days: number): Date {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date(iso));
-  const [year, month, day] = parts.split("-").map(Number);
-  // Meio-dia UTC: a data não "pula" de dia ao formatar no fuso de São Paulo.
-  const date = new Date(Date.UTC(year, month - 1, day, 12));
-  let added = 0;
-  while (added < days) {
-    date.setUTCDate(date.getUTCDate() + 1);
-    const weekday = date.getUTCDay();
-    if (weekday !== 0 && weekday !== 6) added += 1;
-  }
-  return date;
-}
-
-/** Dias úteis de hoje (São Paulo) até a data, sem contar hoje. */
-function businessDaysUntil(due: Date): number {
-  const today = new Intl.DateTimeFormat("en-CA", {
-    timeZone: TIME_ZONE,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
-  const [year, month, day] = today.split("-").map(Number);
-  const cursor = new Date(Date.UTC(year, month - 1, day, 12));
-  let days = 0;
-  while (cursor.getTime() < due.getTime()) {
-    cursor.setUTCDate(cursor.getUTCDate() + 1);
-    const weekday = cursor.getUTCDay();
-    if (weekday !== 0 && weekday !== 6) days += 1;
-  }
-  return days;
-}
-
-function formatSentAt(iso: string) {
-  const date = new Date(iso);
-  const day = formatDay(date);
-  const time = new Intl.DateTimeFormat("pt-BR", {
-    timeZone: TIME_ZONE,
-    hour: "2-digit",
-    minute: "2-digit",
-  }).format(date);
-  return `${day}, às ${time}`;
-}
-
-/** O prazo (fim do dia) já passou? */
-function isPastDue(due: Date) {
-  return due.getTime() + 12 * 60 * 60 * 1000 < Date.now();
-}
-
-function formatDay(date: Date, withWeekday = false) {
-  return new Intl.DateTimeFormat("pt-BR", {
-    timeZone: TIME_ZONE,
-    weekday: withWeekday ? "long" : undefined,
-    day: "numeric",
-    month: "short",
-  })
-    .format(date)
-    .replace(".", "");
-}
+import {
+  SLA_BUSINESS_DAYS,
+  addBusinessDays,
+  businessDaysUntil,
+  formatDay,
+  formatSentAt,
+  isPastDue,
+} from "@/lib/sites/publication-dates";
 
 const STATUS_COPY: Record<
   Exclude<PublicationRequestStatus, "published" | "cancelled">,
@@ -148,6 +88,8 @@ export function RequestTracker({
   const due = addBusinessDays(request.createdAt, SLA_BUSINESS_DAYS);
   const overdue = isPastDue(due);
   const daysLeft = businessDaysUntil(due);
+  const doneTasks = tasks.filter((task) => task.done).length;
+  const nextTaskIndex = tasks.findIndex((task) => !task.done);
   const StatusIcon = needsMe ? IconAlertCircle : status === "in_progress" ? IconClock : IconCheckCircle;
 
   const steps = [
@@ -229,9 +171,15 @@ export function RequestTracker({
         <div className="pro-request-side">
           {needsMe ? null : (
             <div className="pro-request-due" data-overdue={overdue ? "true" : undefined}>
-              <span>Previsão de publicação</span>
+              <span className="pro-request-due-label">
+                <IconClock size={13} aria-hidden="true" className="pro-request-due-clock" />
+                Previsão de publicação
+              </span>
               <strong>{dueLabel}</strong>
-              <small>{dueHint}</small>
+              <small>
+                <i className="pro-request-due-live" aria-hidden="true" />
+                {dueHint}
+              </small>
             </div>
           )}
           <Link
@@ -313,30 +261,51 @@ export function RequestTracker({
 
       {!needsMe && tasks.length > 0 ? (
         <div className="pro-request-tasks">
-          <p className="pro-request-tasks-title">
-            Enquanto isso, se quiser
-            <span>
-              {tasks.filter((task) => task.done).length} de {tasks.length}
+          <div className="pro-request-tasks-head">
+            <p className="pro-request-tasks-title">
+              <span className="pro-request-tasks-spark" aria-hidden="true">
+                <IconSparkles size={14} />
+              </span>
+              Enquanto isso, se quiser
+            </p>
+            <span className="pro-request-tasks-count">
+              {doneTasks} de {tasks.length}
             </span>
-          </p>
+          </div>
+          <span
+            className="pro-request-tasks-bar"
+            aria-hidden="true"
+            style={{ "--tasks-progress": `${(doneTasks / tasks.length) * 100}%` } as CSSProperties}
+          >
+            <span />
+          </span>
           <ul>
-            {tasks.map((task) => (
-              <li key={task.key} data-done={task.done ? "true" : undefined}>
-                <Link href={task.href} className="pro-request-task mc-press">
-                  <span className="pro-request-task-mark" aria-hidden="true">
-                    {task.done ? <IconCheck size={12} /> : null}
-                  </span>
-                  <span className="pro-request-task-text">
-                    <strong>
-                      {task.label}
-                      <span className="sr-only">{task.done ? " (feito)" : ""}</span>
-                    </strong>
-                    <span>{task.hint}</span>
-                  </span>
-                  <IconArrowRight size={13} className="pro-request-task-arrow" />
-                </Link>
-              </li>
-            ))}
+            {tasks.map((task, index) => {
+              const isNext = index === nextTaskIndex;
+              return (
+                <li
+                  key={task.key}
+                  data-done={task.done ? "true" : undefined}
+                  data-next={isNext ? "true" : undefined}
+                  style={{ "--task-delay": `${260 + index * 110}ms` } as CSSProperties}
+                >
+                  <Link href={task.href} className="pro-request-task mc-press">
+                    <span className="pro-request-task-mark" aria-hidden="true">
+                      {task.done ? <IconCheck size={12} /> : null}
+                    </span>
+                    <span className="pro-request-task-text">
+                      {isNext ? <span className="pro-request-task-tag">Comece por aqui</span> : null}
+                      <strong>
+                        {task.label}
+                        <span className="sr-only">{task.done ? " (feito)" : ""}</span>
+                      </strong>
+                      <span>{task.hint}</span>
+                    </span>
+                    <IconArrowRight size={13} className="pro-request-task-arrow" />
+                  </Link>
+                </li>
+              );
+            })}
           </ul>
         </div>
       ) : null}

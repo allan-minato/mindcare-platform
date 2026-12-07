@@ -17,6 +17,7 @@ import {
 } from "@/lib/sites/publication-request";
 import { getTextOverlap } from "@/lib/sites/variety";
 import { completeOnboardingAndGoHome } from "@/lib/onboarding/actions";
+import { OnboardingRequestSent } from "@/app/(app)/app/onboarding/publicar/request-sent";
 
 export const instant = false;
 
@@ -42,14 +43,19 @@ export default async function OnboardingPublicarPage() {
     }),
   );
 
-  // Pedido já enviado (ex.: refresh após sucesso parcial): libera o portal.
-  if (open || latest) {
+  // Pedido em andamento (ex.: refresh após sucesso parcial): confirma o envio,
+  // o prazo e o que vem depois, e libera o portal.
+  if (open) return <OnboardingRequestSent request={open} />;
+
+  // Pedido antigo (publicado ou cancelado): só libera o portal.
+  if (latest) {
     return (
       <>
         <header className="mc-onboarding-hero">
-          <h1>Pedido enviado</h1>
+          <h1>Tudo pronto</h1>
           <p>
-            A equipe MindCare cuida da publicação. Seu portal está liberado.
+            Sua configuração está concluída e o portal está liberado. Lá no
+            início você vê como está o seu site.
           </p>
         </header>
         <div className="mc-onboarding-actions">
