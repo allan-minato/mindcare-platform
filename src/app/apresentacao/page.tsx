@@ -9,11 +9,14 @@ import {
   IconCalendar,
   IconCheckCircle,
   IconClipboard,
+  IconClock,
   IconGlobe,
   IconKanban,
   IconLayout,
+  IconLink,
   IconMessageCircle,
   IconShield,
+  IconSmartphone,
   IconSparkles,
   IconUsers,
   IconWallet,
@@ -28,38 +31,70 @@ import {
 const HOW_IT_WORKS = [
   {
     step: "01",
-    title: "3 PDFs estratégicos + IA ética",
-    desc: "Dossiê de Marca, Identidade Profissional e Paciente Ideal alimentam a geração inicial — preservando a voz e os dados factuais do profissional.",
+    title: "Nada se perde",
+    desc: "Quem escreve pelo seu site entra na sua lista de pacientes e é acompanhado até a primeira sessão. Ninguém fica sem resposta e nada é digitado duas vezes.",
   },
   {
     step: "02",
-    title: "Editor ao vivo com controle total",
-    desc: "Rascunho isolado do site no ar, prévia desktop e mobile em tempo real, blog, SEO e domínio próprio publicados com segurança.",
+    title: "A semana se organiza sozinha",
+    desc: "Lembretes, confirmações, link da sala online e cobranças saem automaticamente. Você abre o MindCare e vê só o que precisa de você hoje.",
   },
   {
     step: "03",
-    title: "Escala natural para gestão clínica",
-    desc: "A mesma plataforma evolui com o consultório: Contatos, CRM, Agendamento, WhatsApp, Financeiro, Clínicas e Prontuário.",
+    title: "Sua marca em tudo",
+    desc: "O site nasce do seu posicionamento, com a sua voz. A página de agendamento, os lembretes, os recibos e o portal do paciente também levam a sua identidade.",
+  },
+];
+
+const MENTOR_POINTS = [
+  {
+    step: "01",
+    title: "Do documento ao site no ar",
+    desc: "Dossiê de Marca, Mapa de Identidade e Ficha do Paciente Ideal geram o site de cada mentorado, com a voz dele e revisão antes de publicar.",
+  },
+  {
+    step: "02",
+    title: "A turma toda de uma vez",
+    desc: "Dezenas de profissionais entram juntos, já configurados. Ninguém precisa montar site do zero nem contratar agência.",
+  },
+  {
+    step: "03",
+    title: "Resultado visível",
+    desc: "A mentoria deixa de terminar no PDF: cada mentorado sai com presença publicada e, nas próximas etapas, com o consultório organizado.",
   },
 ];
 
 const FLOW_STEPS = [
-  { step: "01", label: "Site + IA + SEO", desc: "Posicionamento e atração qualificada", status: "No ar" },
-  { step: "02", label: "Contatos", desc: "Captura e opt-in LGPD", status: "BETA" },
-  { step: "03", label: "CRM", desc: "Funil visual até a 1ª sessão", status: "BETA" },
-  { step: "04", label: "Agenda & WhatsApp", desc: "Confirmação e lembretes", status: "BETA" },
-  { step: "05", label: "Financeiro", desc: "Pacotes, Pix e recibos", status: "BETA" },
-  { step: "06", label: "Clínicas & Prontuário", desc: "Equipe, salas e sigilo CFP", status: "BETA" },
+  { step: "01", label: "Site com a sua marca", desc: "Criado com IA a partir do seu posicionamento", status: "No ar" },
+  { step: "02", label: "Pacientes e funil", desc: "Do primeiro contato à primeira sessão", status: "BETA" },
+  { step: "03", label: "Agenda e WhatsApp", desc: "Link para marcar, confirmação e lembretes", status: "BETA" },
+  { step: "04", label: "Meu dia e portal", desc: "Pendências do dia e paciente com autonomia", status: "BETA" },
+  { step: "05", label: "Financeiro", desc: "Pix, recibos para o Receita Saúde e notas", status: "BETA" },
+  { step: "06", label: "Prontuário", desc: "Evoluções com sigilo e trilha de acesso", status: "BETA" },
 ];
 
+// Chaves iguais aos ids de DELIVERED_FEATURES (src/lib/roadmap/beta-modules.ts).
 const FEATURE_ICONS: Record<string, ComponentType<IconProps>> = {
   "sites-multitenant": IconGlobe,
-  "ia-3-pdfs": IconSparkles,
-  "blog-seo-midia": IconBookOpen,
-  "portais-acesso": IconLayout,
+  "editor-modulos": IconLayout,
+  "ia-documentos": IconSparkles,
+  "seo-blog": IconBookOpen,
+  dominios: IconLink,
+  "paineis-acesso": IconUsers,
+};
+
+// Esta página é aberta pelo painel admin, pelo site público e pelo portal do
+// profissional (Central BETA, com ?de=app). Quem vem do portal não tem acesso
+// ao /admin, então os links acompanham o painel de origem.
+export const instant = false;
+
+type PageProps = {
+  searchParams: Promise<{ de?: string | string[] }>;
 };
 
 const BETA_ICONS: Record<BetaModuleSlug, ComponentType<IconProps>> = {
+  "meu-dia": IconClock,
+  "portal-paciente": IconSmartphone,
   contatos: IconUsers,
   crm: IconKanban,
   agendamento: IconCalendar,
@@ -69,12 +104,17 @@ const BETA_ICONS: Record<BetaModuleSlug, ComponentType<IconProps>> = {
   prontuario: IconClipboard,
 };
 
-export default function ApresentacaoPage() {
+export default async function ApresentacaoPage({ searchParams }: PageProps) {
+  const { de } = await searchParams;
+  const fromApp = de === "app";
+  const betaRoot = fromApp ? "/app/beta" : "/admin/beta";
+  const selfHref = fromApp ? "/apresentacao?de=app" : "/apresentacao";
+
   return (
     <div className="deck">
       <header className="deck-nav">
         <div className="deck-container deck-nav-inner">
-          <Link href="/apresentacao" className="deck-brand">
+          <Link href={selfHref} className="deck-brand">
             <span className="portal-brand-mark">
               Mind<em>Care</em>
             </span>
@@ -84,17 +124,31 @@ export default function ApresentacaoPage() {
           <nav className="deck-links" aria-label="Seções da apresentação">
             <a href="#produto">Produto</a>
             <a href="#entregue">Disponível hoje</a>
-            <a href="#roadmap">Roadmap BETA</a>
+            <a href="#roadmap">Em construção</a>
+            <a href="#mentorias">Para mentorias</a>
             <a href="#jornada">Jornada integrada</a>
           </nav>
 
           <div className="deck-nav-cta">
-            <Link href="/admin" className="portal-btn portal-btn-ghost portal-btn-sm">
-              Painel Admin
-            </Link>
-            <Link href="/app" className="portal-btn portal-btn-primary portal-btn-sm">
-              Portal do Profissional
-            </Link>
+            {fromApp ? (
+              <>
+                <Link href={betaRoot} className="portal-btn portal-btn-ghost portal-btn-sm">
+                  Central BETA
+                </Link>
+                <Link href="/app" className="portal-btn portal-btn-primary portal-btn-sm">
+                  Voltar ao portal
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link href="/admin" className="portal-btn portal-btn-ghost portal-btn-sm">
+                  Painel Admin
+                </Link>
+                <Link href="/app" className="portal-btn portal-btn-primary portal-btn-sm">
+                  Portal do Profissional
+                </Link>
+              </>
+            )}
           </div>
         </div>
       </header>
@@ -107,55 +161,70 @@ export default function ApresentacaoPage() {
               <div className="deck-pill">
                 <span className="deck-pill-dot" aria-hidden="true" />
                 <span>
-                  Disponível hoje: Fase 1 em produção · +7 módulos BETA navegáveis
+                  Disponível hoje: site com IA · Em construção: a gestão do
+                  seu consultório
                 </span>
               </div>
 
               <h1 className="deck-h1">
-                Da presença digital de alto nível à{" "}
-                <em>gestão completa</em> do consultório.
+                Menos tempo organizando, <em>mais tempo atendendo</em>.
               </h1>
 
               <p className="deck-lead">
-                A MindCare capacita psicólogos, psiquiatras e clínicas a
-                lançarem sites editoriais com Inteligência Artificial em minutos
-                — sobre uma arquitetura pronta para crescer até o prontuário.
+                Do primeiro contato no seu site ao recibo da sessão: pacientes,
+                agenda, lembretes e financeiro num lugar só, com a sua marca.
+                Tudo começa pelo site profissional criado com IA, que já está no
+                ar.
               </p>
 
               <div className="deck-hero-actions">
-                <Link href="/admin" className="portal-btn portal-btn-primary">
-                  <span>Abrir Painel Admin</span>
-                  <IconArrowRight size={15} />
-                </Link>
-                <Link href="/app" className="portal-btn portal-btn-ghost">
-                  Portal do Profissional
-                </Link>
-                <Link href="/admin/beta" className="portal-btn portal-btn-soft">
-                  Explorar módulos BETA
-                </Link>
+                {fromApp ? (
+                  <>
+                    <Link href={betaRoot} className="portal-btn portal-btn-primary">
+                      <span>Explorar módulos BETA</span>
+                      <IconArrowRight size={15} />
+                    </Link>
+                    <Link href="/app" className="portal-btn portal-btn-ghost">
+                      Voltar ao portal
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/admin" className="portal-btn portal-btn-primary">
+                      <span>Abrir Painel Admin</span>
+                      <IconArrowRight size={15} />
+                    </Link>
+                    <Link href="/app" className="portal-btn portal-btn-ghost">
+                      Portal do Profissional
+                    </Link>
+                    <Link href={betaRoot} className="portal-btn portal-btn-soft">
+                      Explorar módulos BETA
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
 
             {/* INTERACTIVE PRODUCT SHOWCASE */}
-            <PresentationShowcase />
+            <PresentationShowcase betaRoot={betaRoot} />
 
             {/* VALUE METRICS STRIP */}
             <div className="deck-proof-strip">
               <div>
-                <strong>{DELIVERED_FEATURES.length} pilares</strong>
-                <span>em produção hoje (Fase 1)</span>
+                <strong>1 lugar só</strong>
+                <span>do primeiro contato ao recibo</span>
               </div>
               <div>
                 <strong>3 PDFs → 1 site</strong>
-                <span>geração assistida com aprovação explícita</span>
+                <span>com a sua voz e revisão antes de publicar</span>
               </div>
               <div>
-                <strong>{BETA_MODULES.length} módulos BETA</strong>
-                <span>demonstrações navegáveis do roadmap</span>
+                <strong>{BETA_MODULES.length} etapas</strong>
+                <span>da gestão do consultório em demonstração</span>
               </div>
               <div>
-                <strong>2 painéis</strong>
-                <span>Operação da agência + Portal do profissional</span>
+                <strong>Sua marca</strong>
+                <span>no site, nos lembretes e nos recibos</span>
               </div>
             </div>
           </div>
@@ -167,11 +236,12 @@ export default function ApresentacaoPage() {
             <div className="deck-section-head">
               <span className="deck-kicker">Proposta de valor</span>
               <h2 className="deck-h2">
-                Tecnologia pensada para a rotina real da saúde mental
+                Feito para a rotina real de quem atende em saúde mental
               </h2>
               <p className="deck-sub">
-                Sem interfaces frias ou engessadas: estética acolhedora, rigor
-                técnico e controle editorial que respeita a ética profissional.
+                Uma ferramenta só para o que hoje fica espalhado entre WhatsApp,
+                planilha, agenda do celular e bloco de notas, com estética
+                acolhedora e respeito à ética profissional.
               </p>
             </div>
 
@@ -248,18 +318,18 @@ export default function ApresentacaoPage() {
             <div className="deck-section-head deck-section-head-row">
               <div>
                 <span className="deck-kicker deck-kicker-dark">
-                  Roadmap BETA · Demonstrações conceituais
+                  Em construção · Demonstrações interativas
                 </span>
                 <h2 className="deck-h2 deck-h2-dark">
-                  O ecossistema futuro em <em>7 módulos</em>
+                  A gestão do consultório, <em>etapa por etapa</em>
                 </h2>
                 <p className="deck-sub deck-sub-dark">
-                  Cada módulo abaixo é uma demonstração interativa com dados
-                  fictícios para validar e apresentar a visão de produto — sem
-                  prometer funcionalidade em produção antes do lançamento.
+                  Cada etapa abaixo é uma demonstração com dados fictícios e
+                  tour guiado, para mostrar como a sua rotina vai ficar. Elas
+                  ainda não estão em produção.
                 </p>
               </div>
-              <Link href="/admin/beta" className="deck-btn-light">
+              <Link href={betaRoot} className="deck-btn-light">
                 <span>Abrir Central BETA</span>
                 <IconArrowRight size={15} />
               </Link>
@@ -290,7 +360,7 @@ export default function ApresentacaoPage() {
                     </ul>
                     <div className="deck-dark-footer">
                       <Link
-                        href={`/admin/beta/${mod.slug}`}
+                        href={`${betaRoot}/${mod.slug}`}
                         className="deck-link-dark"
                       >
                         <span>Explorar tela demonstrativa</span>
@@ -304,18 +374,45 @@ export default function ApresentacaoPage() {
           </div>
         </section>
 
+        {/* PARA MENTORIAS */}
+        <section id="mentorias" className="deck-section deck-section-tinted">
+          <div className="deck-container">
+            <div className="deck-section-head">
+              <span className="deck-kicker">Para mentorias</span>
+              <h2 className="deck-h2">
+                Sua mentoria vira consultório no ar para cada mentorado
+              </h2>
+              <p className="deck-sub">
+                Os documentos de posicionamento que você já produz na mentoria
+                viram, para cada mentorado, um site com a marca dele e, em
+                seguida, um consultório organizado.
+              </p>
+            </div>
+
+            <div className="deck-steps">
+              {MENTOR_POINTS.map((item) => (
+                <article key={item.step} className="deck-step">
+                  <span className="deck-step-num">{item.step}</span>
+                  <h3>{item.title}</h3>
+                  <p>{item.desc}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* JORNADA INTEGRADA */}
         <section id="jornada" className="deck-section">
           <div className="deck-container">
             <div className="deck-section-head">
-              <span className="deck-kicker">Arquitetura de crescimento</span>
+              <span className="deck-kicker">Como o MindCare cresce com você</span>
               <h2 className="deck-h2">
-                Uma jornada contínua, do primeiro clique à sessão clínica
+                Do primeiro contato ao recibo, numa base só
               </h2>
               <p className="deck-sub">
-                Enquanto o site atrai e educa o paciente hoje, cada próxima fase
-                se encaixa na mesma base para eliminar planilhas e ferramentas
-                fragmentadas.
+                O site já está no ar e trazendo pessoas até você. Cada próxima
+                etapa usa os mesmos dados, para você largar as planilhas e as
+                ferramentas soltas.
               </p>
             </div>
 
@@ -336,7 +433,7 @@ export default function ApresentacaoPage() {
                           : "portal-chip portal-chip-published"
                       }
                     >
-                      {item.status === "No ar" ? "Disponível hoje" : "Roadmap BETA"}
+                      {item.status === "No ar" ? "Disponível hoje" : "Em construção"}
                     </span>
                   </div>
                   <strong>{item.label}</strong>
@@ -353,21 +450,36 @@ export default function ApresentacaoPage() {
                   Veja o MindCare funcionando na prática
                 </h2>
                 <p className="deck-sub">
-                  Acesse o painel administrativo da operação, o portal de
-                  autonomia do profissional ou navegue pelas 7 prévias BETA.
+                  {fromApp
+                    ? `Volte ao seu portal ou explore as ${BETA_MODULES.length} prévias BETA, cada uma com tour guiado e balões explicando cada parte.`
+                    : `Acesse o painel administrativo da operação, o portal de autonomia do profissional ou navegue pelas ${BETA_MODULES.length} prévias BETA.`}
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2.5">
-                <Link href="/admin" className="portal-btn portal-btn-primary">
-                  <span>Painel Admin</span>
-                  <IconArrowRight size={15} />
-                </Link>
-                <Link href="/app" className="portal-btn portal-btn-ghost">
-                  Portal do Profissional
-                </Link>
-                <Link href="/admin/beta" className="portal-btn portal-btn-soft">
-                  Central BETA
-                </Link>
+                {fromApp ? (
+                  <>
+                    <Link href={betaRoot} className="portal-btn portal-btn-primary">
+                      <span>Central BETA</span>
+                      <IconArrowRight size={15} />
+                    </Link>
+                    <Link href="/app" className="portal-btn portal-btn-ghost">
+                      Voltar ao portal
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link href="/admin" className="portal-btn portal-btn-primary">
+                      <span>Painel Admin</span>
+                      <IconArrowRight size={15} />
+                    </Link>
+                    <Link href="/app" className="portal-btn portal-btn-ghost">
+                      Portal do Profissional
+                    </Link>
+                    <Link href={betaRoot} className="portal-btn portal-btn-soft">
+                      Central BETA
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           </div>

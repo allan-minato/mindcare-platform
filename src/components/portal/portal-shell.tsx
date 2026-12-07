@@ -20,6 +20,7 @@ import {
   IconChevronDown,
   IconChevronRight,
   IconClipboard,
+  IconClock,
   IconExternalLink,
   IconGlobe,
   IconHome,
@@ -32,6 +33,7 @@ import {
   IconPresentation,
   IconSearch,
   IconShield,
+  IconSmartphone,
   IconUser,
   IconUsers,
   IconWallet,
@@ -91,6 +93,8 @@ type PortalShellProps = {
 };
 
 const BETA_ICONS: Record<BetaModuleSlug, ComponentType<IconProps>> = {
+  "meu-dia": IconClock,
+  "portal-paciente": IconSmartphone,
   contatos: IconUsers,
   crm: IconKanban,
   agendamento: IconCalendar,

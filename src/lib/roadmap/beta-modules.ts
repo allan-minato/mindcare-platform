@@ -1,11 +1,43 @@
 export type BetaModuleSlug =
-  | "contatos"
-  | "crm"
+  | "meu-dia"
   | "agendamento"
   | "whatsapp"
+  | "contatos"
+  | "crm"
+  | "portal-paciente"
   | "financeiro"
-  | "clinicas"
-  | "prontuario";
+  | "prontuario"
+  | "clinicas";
+
+/** Grupos da Central BETA, na ordem da rotina do profissional. */
+export type BetaModuleGroup = "dia-a-dia" | "pacientes" | "gestao" | "futuro";
+
+export const BETA_GROUPS: Array<{
+  id: BetaModuleGroup;
+  title: string;
+  lead: string;
+}> = [
+  {
+    id: "dia-a-dia",
+    title: "Seu dia a dia",
+    lead: "O que precisa de você hoje, a agenda da semana e os lembretes que saem sozinhos.",
+  },
+  {
+    id: "pacientes",
+    title: "Pacientes, do primeiro contato em diante",
+    lead: "Quem chega pelo site é acompanhado até a primeira sessão e continua com você depois.",
+  },
+  {
+    id: "gestao",
+    title: "Dinheiro e registros",
+    lead: "Recebimentos, recibos, notas e prontuário organizados sem planilha.",
+  },
+  {
+    id: "futuro",
+    title: "Próxima fase",
+    lead: "Para quando o consultório crescer e tiver mais profissionais.",
+  },
+];
 
 export type DeliveredFeature = {
   id: string;
@@ -17,6 +49,7 @@ export type DeliveredFeature = {
 
 export type BetaModule = {
   slug: BetaModuleSlug;
+  group: BetaModuleGroup;
   title: string;
   shortLabel: string;
   badge: "BETA";
@@ -102,41 +135,29 @@ export const DELIVERED_FEATURES: DeliveredFeature[] = [
 
 export const BETA_MODULES: BetaModule[] = [
   {
-    slug: "contatos",
-    title: "Gestão de contatos e interessados",
-    shortLabel: "Contatos",
+    slug: "meu-dia",
+    group: "dia-a-dia",
+    title: "Meu dia",
+    shortLabel: "Meu dia",
     badge: "BETA",
-    phase: "Fase 2",
+    phase: "Etapa 2",
     summary:
-      "Base centralizada de pessoas que chegam pelo site, WhatsApp ou indicação, com histórico de origem e consentimento.",
+      "Ao abrir o MindCare você vê o que precisa de você hoje: sessões, quem não confirmou, pagamentos em aberto e retornos a dar.",
     highlights: [
-      "Captura automática de interessados vindos do site",
-      "Origem do contato, tags e observações iniciais",
-      "Registro de consentimento para comunicação (LGPD)",
-    ],
-  },
-  {
-    slug: "crm",
-    title: "CRM para profissionais",
-    shortLabel: "CRM",
-    badge: "BETA",
-    phase: "Fase 2",
-    summary:
-      "Funil visual para acompanhar cada interessado desde o primeiro contato até o início do acompanhamento clínico.",
-    highlights: [
-      "Etapas claras: Novo contato, Em conversa, Agendou, Em atendimento",
-      "Lembretes de retorno para não perder oportunidades",
-      "Visão simples de conversão por canal de entrada",
+      "Sessões do dia com status de confirmação",
+      "Lista de pendências que se monta sozinha",
+      "Atalhos para responder, confirmar e cobrar",
     ],
   },
   {
     slug: "agendamento",
-    title: "Agendamento e lembretes",
-    shortLabel: "Agendamento",
+    group: "dia-a-dia",
+    title: "Agenda e lembretes",
+    shortLabel: "Agenda",
     badge: "BETA",
-    phase: "Fase 3",
+    phase: "Etapa 2",
     summary:
-      "Agenda online configurável por modalidade (presencial e online) com confirmação e lembretes automáticos.",
+      "Agenda online por modalidade (presencial e online), com link para o paciente marcar, confirmação e lembretes automáticos.",
     highlights: [
       "Grade de horários disponíveis por dia e modalidade",
       "Confirmação de sessão e redução de faltas",
@@ -145,58 +166,107 @@ export const BETA_MODULES: BetaModule[] = [
   },
   {
     slug: "whatsapp",
-    title: "Automação de WhatsApp",
+    group: "dia-a-dia",
+    title: "Lembretes e conversas no WhatsApp",
     shortLabel: "WhatsApp",
     badge: "BETA",
-    phase: "Fase 3",
+    phase: "Etapa 2",
     summary:
-      "Mensagens automatizadas de boas-vindas, confirmação de consulta e lembretes antes da sessão via API oficial.",
+      "Mensagens automáticas de boas-vindas, confirmação de sessão e link da sala online pela API oficial do WhatsApp.",
     highlights: [
       "Respostas iniciais para novos contatos fora do horário",
-      "Disparo automático de lembretes 24h e 2h antes da sessão",
-      "Modelos aprovados com respeito ao opt-in do paciente",
+      "Lembretes automáticos 24h e 2h antes da sessão",
+      "Modelos aprovados com respeito ao consentimento do paciente",
+    ],
+  },
+  {
+    slug: "contatos",
+    group: "pacientes",
+    title: "Pacientes e interessados",
+    shortLabel: "Pacientes",
+    badge: "BETA",
+    phase: "Etapa 1",
+    summary:
+      "A ficha de cada pessoa, do primeiro contato pelo site, WhatsApp ou indicação até virar paciente, com origem e consentimento.",
+    highlights: [
+      "Quem escreve pelo site já entra na lista, sem digitar nada",
+      "Origem, demanda, modalidade e observações iniciais",
+      "Registro de consentimento para comunicação (LGPD)",
+    ],
+  },
+  {
+    slug: "crm",
+    group: "pacientes",
+    title: "Funil até a primeira sessão",
+    shortLabel: "Funil",
+    badge: "BETA",
+    phase: "Etapa 1",
+    summary:
+      "Quadro visual para acompanhar cada interessado do primeiro contato até o início do acompanhamento.",
+    highlights: [
+      "Etapas claras: novo contato, em conversa, agendou, em atendimento",
+      "Lembretes de retorno para ninguém ficar sem resposta",
+      "Visão simples de quais canais trazem mais pacientes",
+    ],
+  },
+  {
+    slug: "portal-paciente",
+    group: "pacientes",
+    title: "Portal do paciente",
+    shortLabel: "Portal do paciente",
+    badge: "BETA",
+    phase: "Etapa 3",
+    summary:
+      "Um espaço com a sua marca onde o paciente vê a próxima sessão, remarca dentro das suas regras e baixa recibos.",
+    highlights: [
+      "Sua identidade visual, não a do sistema",
+      "Remarcação dentro das regras que você define",
+      "Recibos e link da sala online sempre à mão",
     ],
   },
   {
     slug: "financeiro",
-    title: "Gestão financeira",
+    group: "gestao",
+    title: "Financeiro, recibos e notas",
     shortLabel: "Financeiro",
     badge: "BETA",
-    phase: "Fase 4",
+    phase: "Etapa 3",
     summary:
-      "Controle de sessões realizadas, recebimentos, pacotes mensais, inadimplência e organização para recibos.",
+      "Sessões realizadas, pacotes, Pix, inadimplência e recibos organizados para o Receita Saúde, com nota fiscal para quem atende como empresa.",
     highlights: [
       "Lançamentos vinculados às sessões da agenda",
       "Visão mensal de previsto, recebido e em aberto",
-      "Organização de dados para emissão de recibos",
-    ],
-  },
-  {
-    slug: "clinicas",
-    title: "Gestão de consultórios e clínicas",
-    shortLabel: "Clínicas",
-    badge: "BETA",
-    phase: "Fase 5",
-    summary:
-      "Estrutura multi-profissional para clínicas: vários psicólogos, salas físicas, permissões de recepção e repasses.",
-    highlights: [
-      "Múltiplos profissionais sob a mesma organização",
-      "Alocação de salas e agendas compartilhadas",
-      "Papéis dedicados para gestão, recepção e corpo clínico",
+      "Recibos organizados para o Receita Saúde e nota fiscal (NFS-e)",
     ],
   },
   {
     slug: "prontuario",
+    group: "gestao",
     title: "Prontuário eletrônico",
     shortLabel: "Prontuário",
     badge: "BETA",
-    phase: "Fase 6",
+    phase: "Etapa 5",
     summary:
-      "Registro clínico estruturado com foco em sigilo, conformidade com normas do CFP e segurança reforçada para dados sensíveis.",
+      "Registro clínico estruturado com foco em sigilo, orientações do CFP e segurança reforçada para dados sensíveis.",
     highlights: [
       "Evoluções por sessão com acesso restrito ao profissional",
       "Trilha de auditoria e guarda segura de documentos",
       "Arquitetura preparada para LGPD (dados sensíveis de saúde)",
+    ],
+  },
+  {
+    slug: "clinicas",
+    group: "futuro",
+    title: "Consultórios e clínicas",
+    shortLabel: "Clínicas",
+    badge: "BETA",
+    phase: "Próxima fase",
+    summary:
+      "Para consultórios com mais de um profissional: salas, agendas compartilhadas, recepção com permissões próprias e repasses.",
+    highlights: [
+      "Vários profissionais sob a mesma organização",
+      "Alocação de salas e agendas compartilhadas",
+      "Papéis dedicados para gestão, recepção e corpo clínico",
     ],
   },
 ];

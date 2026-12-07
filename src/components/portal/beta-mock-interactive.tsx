@@ -16,6 +16,10 @@ import type { BetaModuleSlug } from "@/lib/roadmap/beta-modules";
 
 export function InteractiveBetaMock({ slug }: { slug: BetaModuleSlug }) {
   switch (slug) {
+    case "meu-dia":
+      return <MeuDiaInteractive />;
+    case "portal-paciente":
+      return <PortalPacienteInteractive />;
     case "contatos":
       return <ContatosInteractive />;
     case "crm":
@@ -143,12 +147,12 @@ function ContatosInteractive() {
     <div className="beta-mock">
       <div className="beta-mock-toolbar">
         <div>
-          <h3 className="beta-mock-title">Base de contatos e interessados</h3>
+          <h3 className="beta-mock-title">Pacientes e interessados</h3>
           <p className="beta-mock-sub">
             Selecione qualquer registro para inspecionar origem, demanda e consentimento LGPD
           </p>
         </div>
-        <div className="beta-actions-row">
+        <div className="beta-actions-row" data-tour="acoes">
           <button
             type="button"
             className="portal-btn portal-btn-ghost portal-btn-sm"
@@ -167,7 +171,7 @@ function ContatosInteractive() {
         </div>
       </div>
 
-      <div className="beta-kpis">
+      <div className="beta-kpis" data-tour="kpis">
         <div className="beta-kpi">
           <span className="beta-mock-sub">Contatos ativos</span>
           <strong>48</strong>
@@ -190,7 +194,7 @@ function ContatosInteractive() {
         </div>
       </div>
 
-      <div className="beta-filter-bar">
+      <div className="beta-filter-bar" data-tour="filtros">
         <input
           type="text"
           className="beta-search-input"
@@ -216,7 +220,7 @@ function ContatosInteractive() {
       </div>
 
       <div className="beta-split">
-        <div className="beta-mock-table">
+        <div className="beta-mock-table" data-tour="lista">
           <div className="beta-mock-row beta-mock-row-head">
             <span>Contato</span>
             <span>Origem</span>
@@ -259,7 +263,7 @@ function ContatosInteractive() {
           )}
         </div>
 
-        <aside className="beta-detail-panel">
+        <aside className="beta-detail-panel" data-tour="detalhe">
           <div className="beta-detail-head">
             <span className="beta-avatar beta-avatar-lg">
               {selected.initials}
@@ -287,7 +291,10 @@ function ContatosInteractive() {
             <span className="beta-detail-label">Próxima ação sugerida</span>
             <p className="beta-detail-text">{selected.suggestion}</p>
           </div>
-          <div className="beta-actions-row pt-1 border-t border-[var(--portal-line)]">
+          <div
+            className="beta-actions-row pt-1 border-t border-[var(--portal-line)]"
+            data-tour="acoes-detalhe"
+          >
             <button
               type="button"
               className="portal-btn portal-btn-primary portal-btn-sm"
@@ -361,7 +368,7 @@ function CrmInteractive() {
             Experimente clicar em “Avançar etapa” em qualquer cartão para simular a jornada do paciente
           </p>
         </div>
-        <div className="beta-actions-row">
+        <div className="beta-actions-row" data-tour="acoes">
           <button
             type="button"
             className="portal-btn portal-btn-ghost portal-btn-sm"
@@ -381,7 +388,7 @@ function CrmInteractive() {
         </div>
       </div>
 
-      <div className="beta-kpis">
+      <div className="beta-kpis" data-tour="kpis">
         <div className="beta-kpi">
           <span className="beta-mock-sub">Em andamento no funil</span>
           <strong>{cards.length}</strong>
@@ -404,7 +411,7 @@ function CrmInteractive() {
         </div>
       </div>
 
-      <div className="beta-kanban">
+      <div className="beta-kanban" data-tour="funil">
         {CRM_STAGES.map((stageName, stageIdx) => {
           const stageCards = cards.filter((c) => c.stage === stageIdx);
           return (
@@ -415,7 +422,11 @@ function CrmInteractive() {
               </div>
               <div className="beta-kanban-cards">
                 {stageCards.map((card) => (
-                  <div key={card.id} className="beta-kanban-card">
+                  <div
+                    key={card.id}
+                    className="beta-kanban-card"
+                    data-tour={card.id === cards[0]?.id ? "cartao" : undefined}
+                  >
                     <div className="beta-person">
                       <span className="beta-avatar">{card.initials}</span>
                       <div className="min-w-0">
@@ -436,6 +447,7 @@ function CrmInteractive() {
                     <button
                       type="button"
                       className="beta-mini-action"
+                      data-tour={card.id === cards[0]?.id ? "avancar" : undefined}
                       onClick={() => advanceCard(card.id)}
                     >
                       {stageIdx < 3 ? "Avançar etapa →" : "Voltar ao início ↺"}
@@ -497,6 +509,10 @@ const SCHEDULE_DAYS = [
 function AgendamentoInteractive() {
   const [modeFilter, setModeFilter] = useState<"Todos" | "Online" | "Presencial">("Todos");
 
+  const firstWaitingId = SCHEDULE_DAYS.flatMap((d) => d.slots)
+    .filter((s) => modeFilter === "Todos" || s.mode === modeFilter)
+    .find((s) => s.status === "warn")?.id;
+
   return (
     <div className="beta-mock">
       <div className="beta-mock-toolbar">
@@ -507,7 +523,7 @@ function AgendamentoInteractive() {
           </p>
         </div>
         <div className="beta-actions-row">
-          <div className="beta-pills">
+          <div className="beta-pills" data-tour="modalidade">
             {(["Todos", "Online", "Presencial"] as const).map((m) => (
               <button
                 key={m}
@@ -524,6 +540,7 @@ function AgendamentoInteractive() {
           <button
             type="button"
             className="portal-btn portal-btn-primary portal-btn-sm"
+            data-tour="novo-agendamento"
             disabled
           >
             <IconCalendar size={14} />
@@ -532,7 +549,7 @@ function AgendamentoInteractive() {
         </div>
       </div>
 
-      <div className="beta-kpis">
+      <div className="beta-kpis" data-tour="kpis">
         <div className="beta-kpi">
           <span className="beta-mock-sub">Sessões na semana</span>
           <strong>22</strong>
@@ -555,7 +572,7 @@ function AgendamentoInteractive() {
         </div>
       </div>
 
-      <div className="beta-week-grid">
+      <div className="beta-week-grid" data-tour="semana">
         {SCHEDULE_DAYS.map((col) => {
           const slots = col.slots.filter(
             (s) => modeFilter === "Todos" || s.mode === modeFilter,
@@ -578,6 +595,9 @@ function AgendamentoInteractive() {
                         className={`beta-status beta-status-${
                           slot.status === "free" ? "muted" : slot.status
                         }`}
+                        data-tour={
+                          slot.id === firstWaitingId ? "status-sessao" : undefined
+                        }
                       >
                         {slot.label}
                       </span>
@@ -677,7 +697,7 @@ function WhatsappInteractive() {
           </p>
         </div>
         <div className="beta-actions-row">
-          <span className="beta-status beta-status-ok">
+          <span className="beta-status beta-status-ok" data-tour="api">
             <IconCheck size={12} />
             <span>API Oficial (simulação)</span>
           </span>
@@ -692,7 +712,7 @@ function WhatsappInteractive() {
         </div>
       </div>
 
-      <div className="beta-kpis">
+      <div className="beta-kpis" data-tour="kpis">
         <div className="beta-kpi">
           <span className="beta-mock-sub">Disparos no mês</span>
           <strong>170</strong>
@@ -701,7 +721,7 @@ function WhatsappInteractive() {
         <div className="beta-kpi">
           <span className="beta-mock-sub">Confirmações automáticas</span>
           <strong>70</strong>
-          <span className="beta-kpi-delta beta-delta-ok">Economia de ~5h/mês</span>
+          <span className="beta-kpi-delta beta-delta-ok">Sem você digitar nada</span>
         </div>
         <div className="beta-kpi">
           <span className="beta-mock-sub">Opt-in registrado</span>
@@ -718,7 +738,7 @@ function WhatsappInteractive() {
       </div>
 
       <div className="beta-split">
-        <div className="beta-cards-list">
+        <div className="beta-cards-list" data-tour="fluxos">
           {WA_FLOWS.map((flow) => {
             const isOn = Boolean(activeMap[flow.id]);
             return (
@@ -729,8 +749,13 @@ function WhatsappInteractive() {
                   selectedFlow.id === flow.id ? "beta-row-selected" : ""
                 }`}
               >
-                <div className="min-w-0 flex-1">
-                  <div className="beta-inline-head">
+                <button
+                  type="button"
+                  className="beta-flow-select min-w-0 flex-1"
+                  aria-pressed={selectedFlow.id === flow.id}
+                  onClick={() => setSelectedFlowId(flow.id)}
+                >
+                  <span className="beta-inline-head">
                     <strong>{flow.name}</strong>
                     <span
                       className={`beta-status ${
@@ -739,17 +764,19 @@ function WhatsappInteractive() {
                     >
                       {isOn ? "Ativo" : "Pausado"}
                     </span>
-                  </div>
-                  <p className="beta-mock-sub mt-0.5">{flow.trigger}</p>
-                  <div className="beta-inline-meta">
+                  </span>
+                  <span className="beta-mock-sub mt-0.5 block">{flow.trigger}</span>
+                  <span className="beta-inline-meta">
                     <span>{flow.sent}</span>
                     <span>·</span>
                     <span>{flow.rate}</span>
-                  </div>
-                </div>
+                  </span>
+                </button>
                 <button
                   type="button"
                   aria-label={`Alternar ${flow.name}`}
+                  aria-pressed={isOn}
+                  data-tour={flow.id === WA_FLOWS[0]!.id ? "alternar" : undefined}
                   onClick={(e) => {
                     e.stopPropagation();
                     toggleFlow(flow.id);
@@ -761,7 +788,7 @@ function WhatsappInteractive() {
           })}
         </div>
 
-        <aside className="beta-chat-preview">
+        <aside className="beta-chat-preview" data-tour="conversa">
           <div className="beta-chat-head">
             <span className="inline-grid h-9 w-9 place-items-center rounded-full bg-white/15">
               <IconMessageCircle size={18} />
@@ -826,7 +853,7 @@ function FinanceiroInteractive() {
           </p>
         </div>
         <div className="beta-actions-row">
-          <div className="beta-pills">
+          <div className="beta-pills" data-tour="filtros">
             {["Todos", "Pago", "Previsto", "Em aberto"].map((st) => (
               <button
                 key={st}
@@ -843,14 +870,15 @@ function FinanceiroInteractive() {
           <button
             type="button"
             className="portal-btn portal-btn-ghost portal-btn-sm"
+            data-tour="exportar"
             disabled
           >
-            Exportar recibos
+            Preparar recibos
           </button>
         </div>
       </div>
 
-      <div className="beta-kpis">
+      <div className="beta-kpis" data-tour="kpis">
         <div className="beta-kpi">
           <span className="beta-mock-sub">Previsto no mês</span>
           <strong>R$ 9.240</strong>
@@ -873,7 +901,7 @@ function FinanceiroInteractive() {
         </div>
       </div>
 
-      <div className="beta-chart-card">
+      <div className="beta-chart-card" data-tour="grafico">
         <div className="beta-inline-head">
           <div className="flex items-center gap-2">
             <IconTrendingUp size={16} className="text-[var(--mod-accent)]" />
@@ -894,7 +922,34 @@ function FinanceiroInteractive() {
         </div>
       </div>
 
-      <div className="beta-mock-table">
+      <div className="beta-fiscal-grid" data-tour="fiscal">
+        <div className="beta-list-item">
+          <div className="min-w-0 flex-1">
+            <div className="beta-inline-head">
+              <strong>Recibos para o Receita Saúde</strong>
+              <span className="beta-status beta-status-warn">2 pendentes</span>
+            </div>
+            <p className="beta-mock-sub mt-0.5">
+              Novembro: 14 de 16 recibos prontos, com CPF, valor e data de cada
+              sessão organizados para lançar.
+            </p>
+          </div>
+        </div>
+        <div className="beta-list-item">
+          <div className="min-w-0 flex-1">
+            <div className="beta-inline-head">
+              <strong>Notas fiscais (NFS-e)</strong>
+              <span className="beta-status beta-status-muted">Para quem é PJ</span>
+            </div>
+            <p className="beta-mock-sub mt-0.5">
+              Emissão pela prefeitura do seu município, a partir das sessões
+              pagas, por meio de um emissor parceiro.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div className="beta-mock-table" data-tour="lancamentos">
         <div className="beta-mock-row beta-mock-row-head">
           <span>Paciente</span>
           <span>Referência</span>
@@ -949,7 +1004,7 @@ function ClinicasInteractive() {
           </p>
         </div>
         <div className="beta-actions-row">
-          <div className="beta-pills">
+          <div className="beta-pills" data-tour="abas">
             <button
               type="button"
               onClick={() => setTab("equipe")}
@@ -972,6 +1027,7 @@ function ClinicasInteractive() {
           <button
             type="button"
             className="portal-btn portal-btn-primary portal-btn-sm"
+            data-tour="adicionar"
             disabled
           >
             <IconPlus size={14} />
@@ -980,7 +1036,7 @@ function ClinicasInteractive() {
         </div>
       </div>
 
-      <div className="beta-kpis">
+      <div className="beta-kpis" data-tour="kpis">
         <div className="beta-kpi">
           <span className="beta-mock-sub">Corpo clínico</span>
           <strong>3</strong>
@@ -1004,7 +1060,7 @@ function ClinicasInteractive() {
       </div>
 
       {tab === "equipe" ? (
-        <div className="beta-cards-list">
+        <div className="beta-cards-list" data-tour="lista">
           {team.map((m) => (
             <div key={m.name} className="beta-list-item">
               <div className="beta-person">
@@ -1025,7 +1081,7 @@ function ClinicasInteractive() {
           ))}
         </div>
       ) : (
-        <div className="beta-cards-list">
+        <div className="beta-cards-list" data-tour="lista">
           {rooms.map((r) => (
             <div key={r.name} className="beta-list-item">
               <div className="min-w-[200px] flex-1 grid gap-1.5">
@@ -1117,7 +1173,7 @@ function ProntuarioInteractive() {
             <h3 className="beta-mock-title">
               Prontuário clínico · {current.name}
             </h3>
-            <span className="beta-status beta-status-info">
+            <span className="beta-status beta-status-info" data-tour="sigilo">
               <IconLock size={12} />
               <span>Sigilo CFP / LGPD</span>
             </span>
@@ -1127,7 +1183,7 @@ function ProntuarioInteractive() {
           </p>
         </div>
         <div className="beta-actions-row">
-          <div className="beta-pills">
+          <div className="beta-pills" data-tour="pacientes">
             {RECORDS.map((r) => (
               <button
                 key={r.id}
@@ -1144,6 +1200,7 @@ function ProntuarioInteractive() {
           <button
             type="button"
             className="portal-btn portal-btn-primary portal-btn-sm"
+            data-tour="nova-evolucao"
             disabled
           >
             <IconPlus size={14} />
@@ -1153,7 +1210,7 @@ function ProntuarioInteractive() {
       </div>
 
       <div className="beta-split">
-        <div className="beta-timeline">
+        <div className="beta-timeline" data-tour="evolucoes">
           {current.notes.map((n) => (
             <article key={n.date} className="beta-note-card">
               <div className="beta-inline-head">
@@ -1170,7 +1227,7 @@ function ProntuarioInteractive() {
           ))}
         </div>
 
-        <aside className="beta-detail-panel">
+        <aside className="beta-detail-panel" data-tour="documentos">
           <div className="beta-detail-head">
             <span className="beta-avatar beta-avatar-lg">
               {current.initials}
@@ -1210,6 +1267,314 @@ function ProntuarioInteractive() {
               Exportar resumo (PDF)
             </button>
           </div>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+/* ==========================================================================
+   8. MEU DIA
+   ========================================================================== */
+const TODAY_SESSIONS = [
+  { id: "t1", time: "08:00", name: "Ana Paula Rocha", mode: "Online", label: "Link enviado", tone: "ok" },
+  { id: "t2", time: "10:00", name: "João Pedro Alves", mode: "Presencial", label: "Confirmada", tone: "ok" },
+  { id: "t3", time: "14:00", name: "Camila Duarte (1ª sessão)", mode: "Presencial", label: "Confirmada", tone: "ok" },
+  { id: "t4", time: "16:00", name: "Juliana Prado", mode: "Presencial", label: "Sem confirmação", tone: "warn" },
+  { id: "t5", time: "18:00", name: "Ricardo Silva", mode: "Online", label: "Lembrete enviado", tone: "info" },
+  { id: "t6", time: "19:00", name: "Mariana Costa", mode: "Online", label: "Pré-agendada", tone: "warn" },
+];
+
+const TODAY_TASKS = [
+  { id: "k1", kind: "Contato", text: "Responder Mariana Costa", detail: "Escreveu pelo site ontem às 22h", action: "Responder" },
+  { id: "k2", kind: "Confirmação", text: "Confirmar sessão de Juliana Prado", detail: "Hoje às 16h · lembrete sem resposta", action: "Ligar" },
+  { id: "k3", kind: "Financeiro", text: "Lembrar Juliana do pagamento de 12/11", detail: "R$ 220 em aberto há 25 dias", action: "Enviar lembrete" },
+  { id: "k4", kind: "Prontuário", text: "Registrar evolução de Ana Paula", detail: "Sessão de ontem ainda sem registro", action: "Registrar" },
+  { id: "k5", kind: "Recibo", text: "Enviar recibo de novembro para João Pedro", detail: "Pedido pelo paciente", action: "Enviar" },
+];
+
+function MeuDiaInteractive() {
+  const [done, setDone] = useState<Record<string, boolean>>({});
+  const doneCount = TODAY_TASKS.filter((t) => done[t.id]).length;
+
+  return (
+    <div className="beta-mock">
+      <div className="beta-mock-toolbar">
+        <div>
+          <h3 className="beta-mock-title">Bom dia, Helena</h3>
+          <p className="beta-mock-sub">
+            Terça-feira, 8 de dezembro · o que precisa de você hoje
+          </p>
+        </div>
+        <div className="beta-actions-row">
+          <button
+            type="button"
+            className="portal-btn portal-btn-ghost portal-btn-sm"
+            data-tour="abrir-agenda"
+            disabled
+          >
+            <IconCalendar size={14} />
+            <span>Abrir agenda da semana</span>
+          </button>
+        </div>
+      </div>
+
+      <div className="beta-kpis" data-tour="kpis">
+        <div className="beta-kpi">
+          <span className="beta-mock-sub">Sessões hoje</span>
+          <strong>6</strong>
+          <span className="beta-kpi-delta">3 online · 3 presenciais</span>
+        </div>
+        <div className="beta-kpi">
+          <span className="beta-mock-sub">A confirmar</span>
+          <strong>2</strong>
+          <span className="beta-kpi-delta beta-delta-warn">Juliana e Mariana</span>
+        </div>
+        <div className="beta-kpi">
+          <span className="beta-mock-sub">Em aberto</span>
+          <strong>R$ 440</strong>
+          <span className="beta-kpi-delta">2 pagamentos atrasados</span>
+        </div>
+        <div className="beta-kpi">
+          <span className="beta-mock-sub">Pendências</span>
+          <strong>
+            {TODAY_TASKS.length - doneCount} de {TODAY_TASKS.length}
+          </strong>
+          <span className="beta-kpi-delta beta-delta-ok">
+            {doneCount > 0 ? `${doneCount} resolvidas hoje` : "Atualiza conforme você resolve"}
+          </span>
+        </div>
+      </div>
+
+      <div className="beta-split">
+        <div className="beta-cards-list" data-tour="pendencias">
+          <div className="beta-inline-head">
+            <strong>Pendências do dia</strong>
+            <span className="beta-count-pill">
+              {doneCount}/{TODAY_TASKS.length}
+            </span>
+          </div>
+          {TODAY_TASKS.map((task, idx) => {
+            const isDone = Boolean(done[task.id]);
+            return (
+              <div
+                key={task.id}
+                className="beta-list-item beta-task"
+                data-done={isDone ? "true" : "false"}
+                data-tour={idx === 0 ? "tarefa" : undefined}
+              >
+                <button
+                  type="button"
+                  className="beta-task-check"
+                  role="checkbox"
+                  aria-checked={isDone}
+                  aria-label={`Marcar como feito: ${task.text}`}
+                  onClick={() =>
+                    setDone((prev) => ({ ...prev, [task.id]: !prev[task.id] }))
+                  }
+                >
+                  {isDone ? <IconCheck size={13} /> : null}
+                </button>
+                <div className="min-w-0 flex-1">
+                  <span className="beta-detail-label">{task.kind}</span>
+                  <strong className="beta-task-text">{task.text}</strong>
+                  <span className="beta-subline">{task.detail}</span>
+                </div>
+                <button
+                  type="button"
+                  className="beta-mini-action"
+                  disabled
+                >
+                  {task.action}
+                </button>
+              </div>
+            );
+          })}
+        </div>
+
+        <aside className="beta-detail-panel" data-tour="agenda-hoje">
+          <span className="beta-detail-label">Sessões de hoje</span>
+          <ol className="beta-day-list">
+            {TODAY_SESSIONS.map((s) => (
+              <li key={s.id} className="beta-day-item">
+                <strong className="tabular-nums">{s.time}</strong>
+                <div className="min-w-0 flex-1">
+                  <span className="block truncate font-semibold">{s.name}</span>
+                  <span className="beta-subline">{s.mode} · 50 min</span>
+                </div>
+                <span className={`beta-status beta-status-${s.tone}`}>
+                  {s.label}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </aside>
+      </div>
+    </div>
+  );
+}
+
+/* ==========================================================================
+   9. PORTAL DO PACIENTE
+   ========================================================================== */
+type PatientTab = "sessao" | "remarcar" | "recibos";
+
+function PortalPacienteInteractive() {
+  const [rules, setRules] = useState({
+    remarcar: true,
+    recibos: true,
+    pix: true,
+  });
+  const [tab, setTab] = useState<PatientTab>("sessao");
+
+  const tabs: Array<{ id: PatientTab; label: string; on: boolean }> = [
+    { id: "sessao", label: "Sessão", on: true },
+    { id: "remarcar", label: "Remarcar", on: rules.remarcar },
+    { id: "recibos", label: "Recibos", on: rules.recibos },
+  ];
+  const visibleTabs = tabs.filter((t) => t.on);
+  const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : "sessao";
+
+  const ruleList: Array<{ id: keyof typeof rules; label: string; detail: string }> = [
+    { id: "remarcar", label: "Remarcar pelo portal", detail: "Até 24h antes, só em horários livres da sua agenda" },
+    { id: "recibos", label: "Recibos disponíveis", detail: "O paciente baixa os recibos das sessões pagas" },
+    { id: "pix", label: "Pagamento por Pix", detail: "Mostra a chave Pix e o valor da sessão" },
+  ];
+
+  return (
+    <div className="beta-mock">
+      <div className="beta-mock-toolbar">
+        <div>
+          <h3 className="beta-mock-title">Portal do paciente</h3>
+          <p className="beta-mock-sub">
+            Toque no celular para ver o que o paciente vê e ajuste ao lado o que
+            ele pode fazer sozinho
+          </p>
+        </div>
+        <span className="beta-pill" data-tour="link">
+          <IconLock size={12} />
+          <span>helenanogueira.psc.br/paciente</span>
+        </span>
+      </div>
+
+      <div className="beta-kpis">
+        <div className="beta-kpi">
+          <span className="beta-mock-sub">Pacientes com acesso</span>
+          <strong>31</strong>
+          <span className="beta-kpi-delta">Entrada por código, sem senha</span>
+        </div>
+        <div className="beta-kpi">
+          <span className="beta-mock-sub">Remarcações pelo portal</span>
+          <strong>9</strong>
+          <span className="beta-kpi-delta beta-delta-ok">Sem troca de mensagens</span>
+        </div>
+        <div className="beta-kpi">
+          <span className="beta-mock-sub">Recibos baixados</span>
+          <strong>24</strong>
+          <span className="beta-kpi-delta">Neste mês</span>
+        </div>
+      </div>
+
+      <div className="beta-portal-split">
+        <div className="beta-phone" data-tour="celular">
+          <div className="beta-phone-screen">
+            <div className="beta-phone-brand">
+              <span className="beta-avatar">HN</span>
+              <div className="min-w-0">
+                <strong className="block truncate">Dra. Helena Nogueira</strong>
+                <span className="beta-subline">Psicologia clínica</span>
+              </div>
+            </div>
+            <div
+              className="beta-phone-tabs"
+              role="tablist"
+              aria-label="Abas do portal do paciente"
+              data-tour="abas-paciente"
+            >
+              {visibleTabs.map((t) => (
+                <button
+                  key={t.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={activeTab === t.id}
+                  data-active={activeTab === t.id ? "true" : "false"}
+                  onClick={() => setTab(t.id)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="beta-phone-body" role="tabpanel">
+              {activeTab === "sessao" ? (
+                <>
+                  <div className="beta-phone-card">
+                    <span className="beta-detail-label">Próxima sessão</span>
+                    <strong>Quinta, 10 de dezembro · 19:00</strong>
+                    <span className="beta-subline">Online · 50 min</span>
+                    <span className="beta-phone-btn">Entrar na sala</span>
+                  </div>
+                  {rules.pix ? (
+                    <div className="beta-phone-card">
+                      <span className="beta-detail-label">Pagamento</span>
+                      <strong>Sessão de 10/12 · R$ 220,00</strong>
+                      <span className="beta-subline">Pix: helena@consultorio.com</span>
+                    </div>
+                  ) : null}
+                </>
+              ) : null}
+              {activeTab === "remarcar" ? (
+                <div className="beta-phone-card">
+                  <span className="beta-detail-label">Horários livres</span>
+                  <div className="beta-pills">
+                    <span className="beta-pill">Sex 11 · 10:00</span>
+                    <span className="beta-pill">Sex 11 · 18:00</span>
+                    <span className="beta-pill">Seg 14 · 19:00</span>
+                  </div>
+                  <span className="beta-subline">
+                    Remarcação gratuita até 24h antes
+                  </span>
+                </div>
+              ) : null}
+              {activeTab === "recibos" ? (
+                <div className="beta-phone-card">
+                  <span className="beta-detail-label">Recibos</span>
+                  {["Novembro 2026 · 4 sessões", "Outubro 2026 · 4 sessões", "Setembro 2026 · 5 sessões"].map((r) => (
+                    <span key={r} className="beta-phone-row">
+                      {r}
+                      <span aria-hidden="true">↓</span>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
+
+        <aside className="beta-detail-panel" data-tour="regras">
+          <span className="beta-detail-label">O que o paciente pode fazer</span>
+          {ruleList.map((r) => (
+            <div key={r.id} className="beta-rule">
+              <div className="min-w-0 flex-1">
+                <strong className="block">{r.label}</strong>
+                <span className="beta-subline">{r.detail}</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                aria-checked={rules[r.id]}
+                aria-label={r.label}
+                className={`beta-toggle ${rules[r.id] ? "beta-toggle-on" : ""}`}
+                onClick={() =>
+                  setRules((prev) => ({ ...prev, [r.id]: !prev[r.id] }))
+                }
+              />
+            </div>
+          ))}
+          <p className="beta-subline pt-1 border-t border-[var(--portal-line)]">
+            Conversas clínicas nunca passam pelo portal: ele cuida só da
+            organização.
+          </p>
         </aside>
       </div>
     </div>

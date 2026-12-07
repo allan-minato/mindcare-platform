@@ -48,14 +48,18 @@ const TABS: Array<{
   },
   {
     id: "beta",
-    label: "Ecossistema BETA",
+    label: "Gestão do consultório",
     badge: "Roadmap",
     badgeTone: "beta",
-    url: "app.mindcare.com.br/admin/beta",
+    url: "app.mindcare.com.br/beta",
   },
 ];
 
-export function PresentationShowcase() {
+export function PresentationShowcase({
+  betaRoot = "/admin/beta",
+}: {
+  betaRoot?: string;
+}) {
   const [activeTab, setActiveTab] = useState<TabId>("editor");
   const current = TABS.find((t) => t.id === activeTab) ?? TABS[0]!;
 
@@ -111,7 +115,7 @@ export function PresentationShowcase() {
           {activeTab === "editor" && <EditorStage />}
           {activeTab === "ai" && <AiStage />}
           {activeTab === "seo" && <SeoStage />}
-          {activeTab === "beta" && <BetaStage />}
+          {activeTab === "beta" && <BetaStage betaRoot={betaRoot} />}
         </div>
       </div>
     </div>
@@ -315,12 +319,12 @@ function SeoStage() {
           </div>
           <div className="rounded-xl border border-black/10 bg-white p-3">
             <span className="text-[0.7rem] font-bold uppercase tracking-wider text-[#6e675e]">
-              Arquitetura
+              Velocidade
             </span>
             <strong className="mt-1 block text-xs text-[#161412]">
-              Multi-tenant + SSR
+              Abre rápido no celular
             </strong>
-            <span className="text-[0.72rem] text-[#6e675e]">Rápido no Google</span>
+            <span className="text-[0.72rem] text-[#6e675e]">Bom para o Google</span>
           </div>
         </div>
       </div>
@@ -369,7 +373,7 @@ function SeoStage() {
   );
 }
 
-function BetaStage() {
+function BetaStage({ betaRoot }: { betaRoot: string }) {
   return (
     <div className="grid gap-5 p-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -378,10 +382,10 @@ function BetaStage() {
             <IconLayers size={13} /> Próximas fases da plataforma
           </span>
           <h4 className="mt-1 font-serif text-xl font-medium text-[#161412]">
-            7 módulos interativos prontos para demonstração comercial
+            A gestão do consultório em {BETA_MODULES.length} demonstrações guiadas
           </h4>
         </div>
-        <Link href="/admin/beta" className="portal-btn portal-btn-primary portal-btn-sm">
+        <Link href={betaRoot} className="portal-btn portal-btn-primary portal-btn-sm">
           <span>Abrir Central BETA</span>
           <IconArrowRight size={14} />
         </Link>
@@ -391,7 +395,7 @@ function BetaStage() {
         {BETA_MODULES.map((mod) => (
           <Link
             key={mod.slug}
-            href={`/admin/beta/${mod.slug}`}
+            href={`${betaRoot}/${mod.slug}`}
             className="group flex flex-col gap-1.5 rounded-xl border border-black/10 bg-white p-3.5 transition-all hover:-translate-y-0.5 hover:border-[#9c7a46]"
           >
             <div className="flex items-center justify-between gap-2">
