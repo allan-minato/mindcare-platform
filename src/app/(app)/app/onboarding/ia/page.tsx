@@ -18,7 +18,7 @@ export default async function OnboardingIaPage() {
       <header className="mc-onboarding-hero">
         <h1>Envie os documentos e gere o site</h1>
         <p>
-          Suba os 3 PDFs da mentoria e deixe a IA escrever a primeira versão.
+          Suba os 3 documentos da mentoria (PDF ou Word) e deixe a IA escrever a primeira versão.
           Nada entra no site sem você revisar e aplicar.
         </p>
       </header>

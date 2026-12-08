@@ -3,14 +3,15 @@ import "server-only";
 import { createHash, randomUUID } from "crypto";
 
 import {
-  ALLOWED_AI_DOCUMENT_MIME,
+  AI_DOCUMENT_FORMATS,
   AI_DOCUMENT_TYPE_LABELS,
+  aiDocumentFormatFromName,
   type AiDocumentType,
   MAX_AI_DOCUMENT_BYTES,
   SITE_AI_DOCUMENTS_BUCKET,
   aiDocumentTypes,
 } from "@/lib/ai-content/constants";
-import { extractPdfText } from "@/lib/ai-content/extract";
+import { extractDocumentText } from "@/lib/ai-content/extract";
 import type {
   ActiveDocumentsByType,
   SiteAiDocument,
@@ -77,32 +78,32 @@ export async function uploadAiDocument(params: {
   const { siteId, documentType, file, userId } = params;
 
   if (!file || file.size === 0) {
-    return { ok: false, error: "Selecione um arquivo PDF." };
+    return { ok: false, error: "Selecione um arquivo PDF ou Word." };
   }
   if (file.size > MAX_AI_DOCUMENT_BYTES) {
-    return { ok: false, error: "O PDF deve ter no máximo 10 MB." };
+    return { ok: false, error: "O arquivo deve ter no máximo 10 MB." };
   }
-  if (file.type && file.type !== ALLOWED_AI_DOCUMENT_MIME) {
-    // Alguns browsers enviam application/octet-stream; validamos extensão também.
-    const name = file.name.toLowerCase();
-    if (!name.endsWith(".pdf") && file.type !== ALLOWED_AI_DOCUMENT_MIME) {
-      return { ok: false, error: "Envie apenas arquivos PDF." };
-    }
+  if (!aiDocumentFormatFromName(file.name)) {
+    return { ok: false, error: "Envie um arquivo PDF ou Word (.docx ou .doc)." };
   }
 
   // Cópia dedicada: unpdf/pdfjs podem "detach" o ArrayBuffer durante a extração.
   const bytes = new Uint8Array(await file.arrayBuffer());
   const bytesForUpload = bytes.slice();
   const checksum = createHash("sha256").update(bytes).digest("hex");
-  const extracted = await extractPdfText(bytes);
+  const extracted = await extractDocumentText(bytes, file.name);
+  if (!extracted.format) {
+    return { ok: false, error: extracted.ok ? "Formato não reconhecido." : extracted.error };
+  }
+  const format = AI_DOCUMENT_FORMATS[extracted.format];
 
-  const storagePath = `sites/${siteId}/${documentType}/${randomUUID()}.pdf`;
+  const storagePath = `sites/${siteId}/${documentType}/${randomUUID()}.${format.extension}`;
   const supabase = await createClient();
 
   const { error: uploadError } = await supabase.storage
     .from(SITE_AI_DOCUMENTS_BUCKET)
     .upload(storagePath, bytesForUpload, {
-      contentType: ALLOWED_AI_DOCUMENT_MIME,
+      contentType: format.mime,
       upsert: false,
     });
 
@@ -139,7 +140,7 @@ export async function uploadAiDocument(params: {
     status: extracted.ok ? ("extracted" as const) : ("extraction_failed" as const),
     storage_path: storagePath,
     original_filename: file.name.slice(0, 260) || null,
-    mime_type: ALLOWED_AI_DOCUMENT_MIME,
+    mime_type: format.mime,
     byte_size: file.size,
     checksum_sha256: checksum,
     extracted_text: extracted.ok ? extracted.text : null,

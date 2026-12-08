@@ -19,7 +19,9 @@ import {
   IconUpload,
 } from "@/components/portal/icons";
 import {
+  AI_DOCUMENT_ACCEPT,
   AI_DOCUMENT_TYPE_LABELS,
+  aiDocumentFormatFromName,
   aiDocumentTypes,
   type AiDocumentType,
 } from "@/lib/ai-content/constants";
@@ -121,7 +123,7 @@ export function AiDocumentsPanel({
     generateAction,
     initialState,
   );
-  useActionToast(uploadPending, uploadState, (s) => (s as { success?: string }).success ?? "PDF enviado");
+  useActionToast(uploadPending, uploadState, (s) => (s as { success?: string }).success ?? "Documento enviado");
   useActionToast(generatePending, generateState, (s) => (s as { success?: string }).success ?? "Proposta gerada");
   // Com os 3 PDFs prontos, os cards ficam recolhidos até o usuário pedir.
   const [managing, setManaging] = useState(false);
@@ -310,8 +312,9 @@ export function AiDocumentsPanel({
               </span>
             </div>
             <p className="portal-hint">
-              PDFs com texto selecionável, até 10 MB cada. Cada um vai no seu
-              campo: a IA lê cada documento pelo papel que ele tem.
+              PDF (com texto selecionável) ou Word (.docx ou .doc), até 10 MB
+              cada. Cada um vai no seu campo: a IA lê cada documento pelo papel
+              que ele tem.
             </p>
           </div>
           <div className="w-full sm:w-44 grid gap-1.5">
@@ -500,14 +503,12 @@ function PdfDropzone({
     if (!file || !inputRef.current) {
       return;
     }
-    const isPdf =
-      file.type === "application/pdf" || file.name.toLowerCase().endsWith(".pdf");
-    if (!isPdf) {
-      setError("Envie um arquivo PDF.");
+    if (!aiDocumentFormatFromName(file.name)) {
+      setError("Envie um arquivo PDF ou Word (.docx ou .doc).");
       return;
     }
     if (file.size > MAX_PDF_BYTES) {
-      setError("O PDF deve ter no máximo 10 MB.");
+      setError("O arquivo deve ter no máximo 10 MB.");
       return;
     }
     setError(null);
@@ -532,7 +533,7 @@ function PdfDropzone({
         id={inputId}
         type="file"
         name="file"
-        accept="application/pdf,.pdf"
+        accept={AI_DOCUMENT_ACCEPT}
         className="sr-only"
         disabled={uploadPending || locked}
         onChange={(event) => submitFile(event.target.files?.[0])}
@@ -563,14 +564,14 @@ function PdfDropzone({
           <span className="mc-dropzone-title">Aguarde a geração terminar</span>
         ) : hasDocument ? (
           <span className="mc-dropzone-title">
-            <span className="mc-on-pointer">Substituir: arraste outro PDF ou clique</span>
-            <span className="mc-on-touch">Toque para trocar o PDF</span>
+            <span className="mc-on-pointer">Substituir: arraste outro arquivo ou clique</span>
+            <span className="mc-on-touch">Toque para trocar o arquivo</span>
           </span>
         ) : (
           <>
             <span className="mc-dropzone-title">
-              <span className="mc-on-pointer">Arraste o PDF aqui</span>
-              <span className="mc-on-touch">Toque para escolher o PDF</span>
+              <span className="mc-on-pointer">Arraste o PDF ou Word aqui</span>
+              <span className="mc-on-touch">Toque para escolher o PDF ou Word</span>
             </span>
             <span className="mc-dropzone-hint">
               <span className="mc-on-pointer">ou clique para escolher · </span>até 10 MB

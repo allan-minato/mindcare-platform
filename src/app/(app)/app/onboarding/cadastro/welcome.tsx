@@ -15,8 +15,8 @@ import { ONBOARDING_GROUPS } from "@/lib/onboarding/steps";
 const BRING = [
   {
     icon: IconFileText,
-    title: "Os 3 PDFs da mentoria",
-    text: "Dossiê de Marca, Mapa de Identidade e Ficha do Paciente Ideal. É deles que a IA monta os textos.",
+    title: "Os 3 documentos da mentoria",
+    text: "Dossiê de Marca, Mapa de Identidade e Ficha do Paciente Ideal, em PDF ou Word. É deles que a IA monta os textos.",
   },
   {
     icon: IconShield,

@@ -16,7 +16,31 @@ export const AI_DOCUMENT_TYPE_LABELS: Record<AiDocumentType, string> = {
 };
 
 export const MAX_AI_DOCUMENT_BYTES = 10 * 1024 * 1024;
-export const ALLOWED_AI_DOCUMENT_MIME = "application/pdf" as const;
+/** Formatos aceitos: PDF e Word (DOCX atual e DOC antigo, 97–2003). */
+export const AI_DOCUMENT_FORMATS = {
+  pdf: { mime: "application/pdf", extension: "pdf" },
+  docx: {
+    mime: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    extension: "docx",
+  },
+  doc: { mime: "application/msword", extension: "doc" },
+} as const;
+export type AiDocumentFormat = keyof typeof AI_DOCUMENT_FORMATS;
+/** Valor do atributo `accept` do campo de arquivo. */
+export const AI_DOCUMENT_ACCEPT = [
+  ".pdf",
+  ".docx",
+  ".doc",
+  ...Object.values(AI_DOCUMENT_FORMATS).map((format) => format.mime),
+].join(",");
+/** Formato pela extensão do nome do arquivo (o navegador nem sempre manda o tipo). */
+export function aiDocumentFormatFromName(name: string): AiDocumentFormat | null {
+  const lower = name.toLowerCase();
+  if (lower.endsWith(".pdf")) return "pdf";
+  if (lower.endsWith(".docx")) return "docx";
+  if (lower.endsWith(".doc")) return "doc";
+  return null;
+}
 export const MIN_EXTRACTED_CHARS = 200;
 /** Orçamento aproximado de caracteres por documento no prompt (~tokens/4). */
 export const MAX_DOC_CHARS_IN_PROMPT = 28_000;

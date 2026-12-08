@@ -5,7 +5,7 @@ const nextConfig: NextConfig = {
   cacheComponents: true,
   partialPrefetching: true,
   // pdf-parse/pdfjs quebram se o bundler reescrever o worker.
-  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "unpdf"],
+  serverExternalPackages: ["pdf-parse", "pdfjs-dist", "unpdf", "mammoth", "word-extractor"],
   // Upload de imagem (5 MB) e PDFs de IA (10 MB) via Server Action.
   experimental: {
     serverActions: {
