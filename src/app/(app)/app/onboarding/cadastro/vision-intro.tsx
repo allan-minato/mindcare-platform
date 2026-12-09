@@ -1,6 +1,8 @@
 import type { CSSProperties } from "react";
+import Link from "next/link";
 
 import {
+  IconArrowRight,
   IconCalendar,
   IconClipboard,
   IconGlobe,
@@ -56,10 +58,13 @@ const PILLARS = [
   },
 ];
 
-/** Abertura do primeiro acesso: o que é o MindCare, antes de qualquer campo. */
+/**
+ * Apresentação do primeiro acesso: o que é o MindCare, numa tela só dela.
+ * O botão leva à boas-vindas prática (os passos e o que separar).
+ */
 export function VisionIntro() {
   return (
-    <div className="mc-vision" aria-labelledby="mc-vision-title">
+    <section className="mc-vision" aria-labelledby="mc-vision-title">
       <span className="mc-vision-glow mc-vision-glow-a" aria-hidden="true" />
       <span className="mc-vision-glow mc-vision-glow-b" aria-hidden="true" />
       <span className="mc-vision-grain" aria-hidden="true" />
@@ -121,7 +126,12 @@ export function VisionIntro() {
         <p className="mc-vision-diff">
           Outros sistemas começam pela agenda. <strong>O MindCare começa trazendo o paciente até você.</strong>
         </p>
+
+        <Link href="/app/onboarding/cadastro?inicio=passos" className="mc-vision-cta">
+          Vamos começar
+          <IconArrowRight size={18} />
+        </Link>
       </div>
-    </div>
+    </section>
   );
 }
