@@ -47,6 +47,8 @@ export type OnboardingProgress = {
   texts?: boolean;
   visual?: boolean;
   seo?: boolean;
+  /** Passou pela página do blog (título, imagem e apresentação). */
+  blog?: boolean;
   publish?: boolean;
   /** Escolheu escrever o site sem os PDFs (pula a IA no onboarding). */
   manual?: boolean;

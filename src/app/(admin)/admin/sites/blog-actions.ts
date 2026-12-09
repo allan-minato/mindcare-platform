@@ -44,6 +44,8 @@ function revalidateBlogPaths(siteId: string, portal: "admin" | "app") {
   revalidatePath(`${base}/${siteId}/blog`);
   revalidatePath(`/preview/${siteId}`);
   revalidatePath(`/preview/${siteId}/blog`);
+  // Passo "Blog" do onboarding usa o mesmo formulário.
+  if (portal === "app") revalidatePath("/app/onboarding/blog");
 }
 
 export async function updateBlogSettings(

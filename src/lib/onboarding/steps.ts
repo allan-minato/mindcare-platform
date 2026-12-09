@@ -12,12 +12,13 @@ export const ONBOARDING_STEPS = [
   { key: "visual", label: "Cores e fotos", path: "/app/onboarding/visual" },
   { key: "textos", label: "Seus textos", path: "/app/onboarding/textos" },
   { key: "seo", label: "Aparecer no Google", path: "/app/onboarding/seo" },
+  { key: "blog", label: "Blog", path: "/app/onboarding/blog" },
   { key: "publicar", label: "Enviar", path: "/app/onboarding/publicar" },
 ] as const;
 
 export type OnboardingStepKey = (typeof ONBOARDING_STEPS)[number]["key"];
 
-/** O que a barra de progresso mostra: 6 passos com nomes do dia a dia. */
+/** O que a barra de progresso mostra: 7 passos com nomes do dia a dia. */
 export const ONBOARDING_GROUPS: ReadonlyArray<{
   key: string;
   label: string;
@@ -32,6 +33,7 @@ export const ONBOARDING_GROUPS: ReadonlyArray<{
   { key: "visual", label: "Visual", steps: ["modelo", "visual"], entry: "visual" },
   { key: "textos", label: "Seus textos", steps: ["textos"] },
   { key: "google", label: "Aparecer no Google", steps: ["seo"] },
+  { key: "blog", label: "Blog", steps: ["blog"] },
   { key: "enviar", label: "Enviar", steps: ["publicar"] },
 ];
 

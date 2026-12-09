@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type MouseEvent } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { useFormStatus } from "react-dom";
 
 import { IconArrowRight } from "@/components/portal/icons";
@@ -9,7 +9,9 @@ type Action = (formData: FormData) => void | Promise<void>;
 
 /** Há alterações não salvas em alguma barra de salvar da página? */
 function pageHasUnsavedChanges() {
-  return Boolean(document.querySelector('.mc-editor-savebar[data-dirty="true"]'));
+  return Boolean(
+    document.querySelector('.mc-editor-savebar[data-dirty="true"], [data-unsaved="true"]'),
+  );
 }
 
 /**
@@ -18,6 +20,20 @@ function pageHasUnsavedChanges() {
  */
 function useUnsavedGuard() {
   const [warned, setWarned] = useState(false);
+  // Depois de salvar, o aviso some sozinho.
+  useEffect(() => {
+    if (!warned) return;
+    const observer = new MutationObserver(() => {
+      if (!pageHasUnsavedChanges()) setWarned(false);
+    });
+    observer.observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ["data-dirty", "data-unsaved"],
+    });
+    return () => observer.disconnect();
+  }, [warned]);
   const onClick = (event: MouseEvent<HTMLButtonElement>) => {
     if (!warned && pageHasUnsavedChanges()) {
       event.preventDefault();

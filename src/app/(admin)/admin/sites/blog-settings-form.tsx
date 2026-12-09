@@ -48,6 +48,12 @@ export function BlogSettingsForm({
   const [image, setImage] = useState<ImageMode>(initialImage);
   const [imageUrl, setImageUrl] = useState(initialImageUrl);
   const hasProfilePhoto = Boolean(previewDocument?.professional.photo_url);
+  // Compara com o que está salvo (as props voltam atualizadas depois de salvar).
+  const dirty =
+    title.trim() !== (initialTitle === "Blog" ? "" : initialTitle).trim() ||
+    intro.trim() !== initialIntro.trim() ||
+    image !== initialImage ||
+    imageUrl !== initialImageUrl;
 
   const document = useMemo(() => {
     if (!previewDocument) return null;
@@ -65,7 +71,7 @@ export function BlogSettingsForm({
   }, [previewDocument, title, intro, image, imageUrl]);
 
   return (
-    <div className="blog-page-editor">
+    <div className="blog-page-editor" data-unsaved={dirty ? "true" : undefined}>
       <form action={formAction} className="blog-page-form">
         {state.error ? (
           <p role="alert" className="portal-error">
@@ -75,7 +81,7 @@ export function BlogSettingsForm({
         <input type="hidden" name="image" value={image} />
         <input type="hidden" name="image_url" value={imageUrl} />
 
-        <div className="portal-label">
+        <div className="portal-label" data-tour="blog-titulo">
           <label htmlFor="blog-title">Título</label>
           <input
             id="blog-title"
@@ -93,7 +99,7 @@ export function BlogSettingsForm({
           ) : null}
         </div>
 
-        <div className="portal-label">
+        <div className="portal-label" data-tour="blog-imagem">
           <span>Imagem do topo</span>
           <SegmentedControl<ImageMode>
             label="Imagem do topo"
@@ -128,7 +134,7 @@ export function BlogSettingsForm({
           ) : null}
         </div>
 
-        <div className="portal-label">
+        <div className="portal-label" data-tour="blog-apresentacao">
           <label htmlFor="blog-intro">Texto de apresentação</label>
           <textarea
             id="blog-intro"
@@ -142,7 +148,7 @@ export function BlogSettingsForm({
           <p className="portal-hint">Aparece logo abaixo da imagem. Duas ou três frases bastam.</p>
         </div>
 
-        <div>
+        <div data-tour="blog-salvar">
           <button
             type="submit"
             disabled={pending}
@@ -154,7 +160,7 @@ export function BlogSettingsForm({
       </form>
 
       {document ? (
-        <div className="blog-page-preview">
+        <div className="blog-page-preview" data-tour="blog-previa">
           <LiveSitePreview
             document={document}
             view="blog"

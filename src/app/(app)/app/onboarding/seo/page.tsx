@@ -61,8 +61,8 @@ const TOUR_STEPS: BetaGuideStep[] = [
   },
   {
     target: "continuar",
-    title: "Último passo antes do envio",
-    body: "Com título e descrição prontos, continue para enviar o site à equipe MindCare. Dá para voltar e ajustar depois.",
+    title: "Próximo: o seu blog",
+    body: "Com título e descrição prontos, continue para preparar a página do blog. Dá para voltar e ajustar depois.",
   },
 ];
 
@@ -80,7 +80,7 @@ export default async function OnboardingSeoPage() {
   const continueAction = markOnboardingProgress.bind(
     null,
     { seo: true },
-    "/app/onboarding/publicar",
+    "/app/onboarding/blog",
   );
 
   return (
@@ -88,11 +88,11 @@ export default async function OnboardingSeoPage() {
       <header className="mc-onboarding-hero">
         <h1>Aparecer no Google</h1>
         <p>
-          Defina pelo menos título e descrição. Depois é só pedir a publicação.
+          Defina pelo menos título e descrição. Depois vem a página do blog.
         </p>
         <div className="mc-onboarding-hero-tour">
           <PageTour slug="onboarding-google" title="Aparecer no Google" steps={TOUR_STEPS} />
-          <OnboardingSkipLink action={continueAction} nextLabel="Enviar" />
+          <OnboardingSkipLink action={continueAction} nextLabel="Blog" />
         </div>
       </header>
       <SeoStudio
@@ -107,7 +107,7 @@ export default async function OnboardingSeoPage() {
       />
       <OnboardingNextStep
         action={continueAction}
-        nextLabel="Enviar"
+        nextLabel="Blog"
         hint="Aqui o salvamento é manual: salve antes de seguir."
       />
     </>

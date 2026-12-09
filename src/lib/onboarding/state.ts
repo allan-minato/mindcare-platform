@@ -61,7 +61,7 @@ function activeStep(
 /**
  * Em que passo o profissional está, calculado pelos dados reais.
  * Ordem: dados → (começar) → documentos/IA (ou escrever sem PDFs) →
- * visual → textos → Google → enviar.
+ * visual → textos → Google → blog → enviar.
  */
 export async function resolveOnboardingState(
   professional: Professional | null,
@@ -120,6 +120,11 @@ export async function resolveOnboardingState(
   // como feito quando o profissional passa por ele.
   if (!progress.seo) {
     return activeStep("seo", siteId, progress);
+  }
+
+  // Página do blog (título, imagem e apresentação). Os artigos ficam para depois.
+  if (!progress.blog) {
+    return activeStep("blog", siteId, progress);
   }
 
   return activeStep("publicar", siteId, progress);
