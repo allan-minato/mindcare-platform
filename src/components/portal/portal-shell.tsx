@@ -15,6 +15,7 @@ import {
 import { signOut } from "@/app/login/actions";
 import {
   IconArrowLeft,
+  IconBookOpen,
   IconBuilding,
   IconCalendar,
   IconChevronDown,
@@ -682,6 +683,8 @@ function SiteSidebarNav({
   const root = `${site.basePath}/sites/${site.id}`;
   const activeArea = resolveSiteArea(pathname, root);
   const items = siteWorkspaceItems(site.id, site.basePath, site.showDomains);
+  // O blog é o que mais atrai gente nova: fica em destaque, fora da lista.
+  const blogItem = items.find((item) => item.area === "blog");
 
   return (
     <div className="mc-site-nav">
@@ -704,12 +707,31 @@ function SiteSidebarNav({
         </span>
       </div>
 
+      {blogItem ? (
+        <Link
+          href={blogItem.href}
+          className="mc-nav-item mc-nav-feature mc-site-blog-feature"
+          data-active={activeArea === "blog" ? "true" : "false"}
+          aria-current={activeArea === "blog" ? "page" : undefined}
+          onClick={onNavigate}
+        >
+          <span className="mc-nav-feature-icon" aria-hidden="true">
+            <IconBookOpen size={16} />
+          </span>
+          <span className="mc-nav-feature-text">
+            <span className="mc-nav-item-label">Blog</span>
+            <span className="mc-nav-feature-hint">Atrai novos pacientes</span>
+          </span>
+          <IconChevronRight size={14} aria-hidden="true" />
+        </Link>
+      ) : null}
+
       <div className="mc-nav-group">
         <div className="mc-nav-group-label">
           <span>Site</span>
         </div>
         <div className="mc-nav-group-items">
-          {items.map((item) => {
+          {items.filter((item) => item.area !== "blog").map((item) => {
             const meta = SITE_AREA_META[item.area];
             const Icon = meta.icon;
             const active = item.area === activeArea;

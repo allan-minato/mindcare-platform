@@ -4,7 +4,12 @@ import { updateBlogSettings } from "@/app/(admin)/admin/sites/blog-actions";
 import { BlogPostList, type BlogListItem } from "@/app/(admin)/admin/sites/blog-post-list";
 import { BlogSettingsForm } from "@/app/(admin)/admin/sites/blog-settings-form";
 import { BlogIdeas } from "@/app/(admin)/admin/sites/blog-ideas";
-import { IconBookOpen } from "@/components/portal/icons";
+import {
+  IconBookOpen,
+  IconMessageCircle,
+  IconSearch,
+  IconUser,
+} from "@/components/portal/icons";
 import { SegmentedTabs } from "@/components/portal/segmented-tabs";
 import { PortalEmptyState } from "@/components/portal/portal-empty-state";
 import { blogIdeas, readingStats } from "@/lib/sites/blog-helpers";
@@ -40,6 +45,42 @@ function postState(post: SitePost, sitePublishedAt: string | null): BlogListItem
     ? "changed"
     : "ready";
 }
+
+/** Dias desde o artigo mais novo (null sem artigos). */
+function daysSinceNewest(posts: SitePost[]): number | null {
+  const now = Date.now();
+  if (posts.length === 0) return null;
+  const newest = Math.max(...posts.map((post) => new Date(post.created_at).getTime()));
+  return Math.max(0, Math.floor((now - newest) / 86_400_000));
+}
+
+function rhythmText(days: number | null): { tone: "ok" | "nudge"; text: string } {
+  if (days === null) {
+    return { tone: "nudge", text: "Comece com um artigo sobre a dúvida que você mais ouve no consultório." };
+  }
+  const when = days === 0 ? "hoje" : days === 1 ? "ontem" : `há ${days} dias`;
+  return days <= 30
+    ? { tone: "ok", text: `Último artigo escrito ${when}. Bom ritmo: um por mês já mantém o site vivo no Google.` }
+    : { tone: "nudge", text: `Último artigo escrito ${when}. Que tal um novo? Um por mês já mantém o site vivo no Google.` };
+}
+
+const WHY = [
+  {
+    icon: IconSearch,
+    title: "Encontram você no Google",
+    text: "Quem pesquisa “o que é burnout” pode cair no seu texto, e não no de outra pessoa.",
+  },
+  {
+    icon: IconUser,
+    title: "Conhecem como você pensa",
+    text: "O paciente chega à primeira conversa já sabendo do seu jeito de cuidar.",
+  },
+  {
+    icon: IconMessageCircle,
+    title: "Viram contato",
+    text: "Quem lê já está no seu site, a um clique de falar com você.",
+  },
+];
 
 export function BlogStudio({ site, posts, portal, previewDocument }: BlogStudioProps) {
   const base = `${portal === "admin" ? "/admin/sites" : "/app/sites"}/${site.id}/blog`;
@@ -83,8 +124,28 @@ export function BlogStudio({ site, posts, portal, previewDocument }: BlogStudioP
     href: `${base}/${post.id}`,
   }));
 
+  const rhythm = rhythmText(daysSinceNewest(posts));
+
   const articles = (
     <div className="blog-studio">
+      <section className="blog-why" aria-label="Por que escrever artigos">
+        <ul className="blog-why-list">
+          {WHY.map(({ icon: Icon, title, text }) => (
+            <li key={title}>
+              <span className="blog-why-icon" aria-hidden="true">
+                <Icon size={16} />
+              </span>
+              <span className="blog-why-text">
+                <strong>{title}</strong>
+                <span>{text}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+        <p className="blog-why-rhythm" data-tone={rhythm.tone}>
+          {rhythm.text}
+        </p>
+      </section>
       {posts.length === 0 ? (
         <PortalEmptyState
           icon={IconBookOpen}

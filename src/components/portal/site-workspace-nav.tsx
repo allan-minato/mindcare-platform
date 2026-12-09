@@ -120,6 +120,7 @@ export function SiteWorkspaceNav({
             href={item.href}
             className="portal-subnav-link"
             data-active={isActive ? "true" : undefined}
+            data-feature={item.area === "blog" ? "true" : undefined}
             aria-current={isActive ? "page" : undefined}
             prefetch
           >

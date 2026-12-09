@@ -38,7 +38,7 @@ export default async function AdminSiteBlogPage({ params }: PageProps) {
       <PortalPageHeader
         compact
         title="Blog"
-        lead="Artigos que mostram como você pensa e ajudam o site a ser encontrado. Os prontos entram no site na próxima publicação."
+        lead="Cada artigo responde a uma dúvida que alguém pesquisa no Google e traz essa pessoa até o seu site."
         actions={
           <>
             <Link
