@@ -17984,43 +17984,83 @@ a.blog-new-btn:focus-visible { outline: 3px solid var(--portal-sage-soft); outli
   animation: mc-vision-in 0.9s 0.4s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
-/* Jornada: do site ao recibo */
+/* Jornada: do site ao recibo, em dois capítulos */
 .mc-vision-journey {
   position: relative;
   display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 0.4rem;
+  grid-template-columns: 2fr 4fr;
+  gap: 0;
   margin: 0 0 2rem;
-  padding: 0;
-  list-style: none;
 }
+/* A linha passa pelo centro dos pontos: altura da faixa + espaço + meio ponto. */
 .mc-vision-journey::before,
 .mc-vision-journey::after {
   content: "";
   position: absolute;
-  top: 1.45rem;
+  top: calc(2rem + 0.9rem + 1.45rem - 1px);
   left: calc(100% / 12);
   right: calc(100% / 12);
   height: 2px;
   border-radius: 2px;
 }
 .mc-vision-journey::before {
-  background: linear-gradient(90deg, #e2be78 0%, #e2be78 28%, rgba(244, 239, 230, 0.18) 34%, rgba(244, 239, 230, 0.18) 100%);
+  background: linear-gradient(90deg, #e2be78 0%, #e2be78 28%, rgba(244, 239, 230, 0.18) 36%, rgba(244, 239, 230, 0.18) 100%);
 }
-/* Um brilho que percorre a linha, do site ao recibo. */
 .mc-vision-journey::after {
   background: linear-gradient(90deg, transparent, rgba(255, 240, 205, 0.95), transparent);
   background-size: 18% 100%;
   background-repeat: no-repeat;
   animation: mc-vision-travel 4.5s 1.4s cubic-bezier(0.45, 0, 0.25, 1) infinite;
 }
-.mc-vision-journey li {
+.mc-vision-phase { padding: 0 0.35rem; }
+/* Faixa do capítulo: um colchete que abraça os pontos do grupo. */
+.mc-vision-phase-label {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  height: 2rem;
+  margin: 0 0 0.9rem;
+  padding-top: 0.75rem;
+  border-top: 1.5px solid currentColor;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  animation: mc-vision-in 0.8s 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.mc-vision-phase-label::before,
+.mc-vision-phase-label::after {
+  content: "";
+  position: absolute;
+  top: -1.5px;
+  width: 1.5px;
+  height: 0.55rem;
+  background: currentColor;
+}
+.mc-vision-phase-label::before { left: 0; }
+.mc-vision-phase-label::after { right: 0; }
+.mc-vision-phase-label span { margin-right: 0.35em; }
+.is-now .mc-vision-phase-label { color: #e2be78; }
+.is-now .mc-vision-phase-label span { color: #f3dca6; }
+.is-later .mc-vision-phase-label { color: rgba(244, 239, 230, 0.55); }
+.is-later .mc-vision-phase-label span { color: rgba(244, 239, 230, 0.85); }
+.mc-vision-phase ol {
+  display: grid;
+  grid-template-columns: repeat(var(--vision-cols, 1), minmax(0, 1fr));
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mc-vision-phase li {
   position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.35rem;
-  animation: mc-vision-in 0.7s calc(0.55s + var(--vision-i, 0) * 0.11s) cubic-bezier(0.22, 1, 0.36, 1) both;
+  gap: 0.45rem;
+  animation: mc-vision-in 0.7s calc(0.6s + var(--vision-i, 0) * 0.11s) cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 .mc-vision-node {
   position: relative;
@@ -18048,15 +18088,7 @@ a.blog-new-btn:focus-visible { outline: 3px solid var(--portal-sage-soft); outli
   line-height: 1.25;
   color: #fbf7ef;
 }
-.is-later .mc-vision-step { color: rgba(244, 239, 230, 0.7); }
-.mc-vision-when {
-  font-size: 0.66rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: #e2be78;
-}
-.is-later .mc-vision-when { color: rgba(244, 239, 230, 0.42); }
+.is-later .mc-vision-step { color: rgba(244, 239, 230, 0.72); }
 
 /* Pilares */
 .mc-vision-pillars {
@@ -18120,9 +18152,11 @@ a.blog-new-btn:focus-visible { outline: 3px solid var(--portal-sage-soft); outli
 @media (max-width: 760px) {
   .mc-vision { border-radius: 24px; }
   .mc-vision-journey {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    row-gap: 1.2rem;
+    grid-template-columns: 1fr;
+    row-gap: 1.4rem;
   }
+  .mc-vision-phase ol { grid-template-columns: repeat(min(var(--vision-cols, 1), 2), minmax(0, 1fr)); row-gap: 1rem; }
+  .mc-vision-phase-label { white-space: normal; }
   .mc-vision-journey::before,
   .mc-vision-journey::after { display: none; }
   .mc-vision-pillars { grid-template-columns: 1fr; }

@@ -12,16 +12,30 @@ import {
 } from "@/components/portal/icons";
 
 /**
- * A jornada que o MindCare cobre, do site ao recibo. Os dois primeiros pontos
- * já existem; os outros são a gestão do consultório, ainda em construção.
+ * A jornada que o MindCare cobre, do site ao recibo, em dois capítulos: o site
+ * (já existe) e a gestão do consultório (ainda em construção).
  */
-const JOURNEY = [
-  { icon: IconGlobe, label: "Seu site", now: true },
-  { icon: IconSearch, label: "O paciente te encontra", now: true },
-  { icon: IconCalendar, label: "Agenda e lembretes", now: false },
-  { icon: IconUsers, label: "Pacientes", now: false },
-  { icon: IconClipboard, label: "Prontuário", now: false },
-  { icon: IconWallet, label: "Recibo", now: false },
+const PHASES = [
+  {
+    now: true,
+    when: "Agora",
+    label: "seu site",
+    steps: [
+      { icon: IconGlobe, label: "Seu site", order: 0 },
+      { icon: IconSearch, label: "O paciente te encontra", order: 1 },
+    ],
+  },
+  {
+    now: false,
+    when: "Em breve",
+    label: "a gestão do seu dia a dia",
+    steps: [
+      { icon: IconCalendar, label: "Agenda e lembretes", order: 2 },
+      { icon: IconUsers, label: "Pacientes", order: 3 },
+      { icon: IconClipboard, label: "Prontuário", order: 4 },
+      { icon: IconWallet, label: "Recibo", order: 5 },
+    ],
+  },
 ];
 
 const PILLARS = [
@@ -64,24 +78,32 @@ export function VisionIntro() {
           marca, feito para psicólogos e psiquiatras.
         </p>
 
-        <ol className="mc-vision-journey" aria-label="O caminho do paciente no MindCare">
-          {JOURNEY.map((step, index) => {
-            const Icon = step.icon;
-            return (
-              <li
-                key={step.label}
-                className={step.now ? "is-now" : "is-later"}
-                style={{ "--vision-i": index } as CSSProperties}
-              >
-                <span className="mc-vision-node" aria-hidden="true">
-                  <Icon size={18} />
-                </span>
-                <span className="mc-vision-step">{step.label}</span>
-                <span className="mc-vision-when">{step.now ? "Agora" : "Em breve"}</span>
-              </li>
-            );
-          })}
-        </ol>
+        <div className="mc-vision-journey" aria-label="O caminho do paciente no MindCare">
+          {PHASES.map((phase) => (
+            <div
+              key={phase.label}
+              className={`mc-vision-phase ${phase.now ? "is-now" : "is-later"}`}
+              style={{ "--vision-cols": phase.steps.length } as CSSProperties}
+            >
+              <p className="mc-vision-phase-label">
+                <span>{phase.when}</span> · {phase.label}
+              </p>
+              <ol>
+                {phase.steps.map((step) => {
+                  const Icon = step.icon;
+                  return (
+                    <li key={step.label} style={{ "--vision-i": step.order } as CSSProperties}>
+                      <span className="mc-vision-node" aria-hidden="true">
+                        <Icon size={18} />
+                      </span>
+                      <span className="mc-vision-step">{step.label}</span>
+                    </li>
+                  );
+                })}
+              </ol>
+            </div>
+          ))}
+        </div>
 
         <ul className="mc-vision-pillars">
           {PILLARS.map((pillar, index) => {
