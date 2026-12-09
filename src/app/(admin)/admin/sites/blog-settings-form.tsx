@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
 import { type BlogActionState } from "@/app/(admin)/admin/sites/blog-actions";
 import { SegmentedControl } from "@/components/portal/segmented-tabs";
 import { useActionToast } from "@/components/portal/toast";
+import { useUnsavedChanges } from "@/components/portal/use-unsaved-changes";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
 import type { SiteDocument } from "@/lib/sites/document";
 import { BLOG_DEFAULT_TITLE } from "@/templates/blog/index-page";
@@ -40,7 +41,6 @@ export function BlogSettingsForm({
   previewBasePath,
 }: BlogSettingsFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
-  useActionToast(pending, state, "Página do blog salva");
 
   // "Blog" é o padrão antigo do banco: no formulário vira campo vazio.
   const [title, setTitle] = useState(initialTitle === "Blog" ? "" : initialTitle);
@@ -54,6 +54,25 @@ export function BlogSettingsForm({
     intro.trim() !== initialIntro.trim() ||
     image !== initialImage ||
     imageUrl !== initialImageUrl;
+
+  // Salva sozinho poucos segundos depois de cada mudança, como nos outros editores.
+  const formRef = useRef<HTMLFormElement>(null);
+  const { shortcutLabel, shortcutTitle, autoSubmitted, markManualSave } = useUnsavedChanges(
+    dirty,
+    pending,
+    formRef,
+    { changeKey: JSON.stringify([title, intro, image, imageUrl]) },
+  );
+  useActionToast(pending, state, () =>
+    autoSubmitted.current ? null : "Página do blog salva no rascunho",
+  );
+
+  function discardChanges() {
+    setTitle(initialTitle === "Blog" ? "" : initialTitle);
+    setIntro(initialIntro);
+    setImage(initialImage);
+    setImageUrl(initialImageUrl);
+  }
 
   const document = useMemo(() => {
     if (!previewDocument) return null;
@@ -72,7 +91,7 @@ export function BlogSettingsForm({
 
   return (
     <div className="blog-page-editor" data-unsaved={dirty ? "true" : undefined}>
-      <form action={formAction} className="blog-page-form">
+      <form ref={formRef} action={formAction} className="blog-page-form">
         {state.error ? (
           <p role="alert" className="portal-error">
             {state.error}
@@ -148,14 +167,41 @@ export function BlogSettingsForm({
           <p className="portal-hint">Aparece logo abaixo da imagem. Duas ou três frases bastam.</p>
         </div>
 
-        <div data-tour="blog-salvar">
-          <button
-            type="submit"
-            disabled={pending}
-            className="portal-btn portal-btn-primary"
-          >
-            {pending ? "Salvando…" : "Salvar página do blog"}
-          </button>
+        <div
+          className="mc-editor-savebar theme-savebar"
+          data-tour="blog-salvar"
+          data-dirty={dirty && !pending ? "true" : undefined}
+        >
+          <div className="mc-editor-savebar-status">
+            <span
+              className={`mc-editor-savebar-dot${dirty ? " mc-editor-savebar-dot-dirty" : ""}`}
+              aria-hidden="true"
+            />
+            <span>
+              {pending
+                ? "Salvando no rascunho…"
+                : dirty
+                  ? "Alterações feitas · salvando em instantes"
+                  : "Tudo salvo no rascunho"}
+            </span>
+          </div>
+          <div className="theme-savebar-actions">
+            {dirty && !pending ? (
+              <button type="button" onClick={discardChanges} className="theme-savebar-discard">
+                Descartar
+              </button>
+            ) : null}
+            <button
+              type="submit"
+              disabled={pending || !dirty}
+              onClick={markManualSave}
+              className="portal-btn portal-btn-primary portal-btn-sm"
+              title={`Salvar página do blog agora (${shortcutTitle})`}
+            >
+              {pending ? "Salvando…" : "Salvar"}
+              {pending ? null : <kbd className="mc-savebar-kbd">{shortcutLabel}</kbd>}
+            </button>
+          </div>
         </div>
       </form>
 

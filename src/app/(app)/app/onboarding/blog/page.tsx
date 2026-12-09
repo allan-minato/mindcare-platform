@@ -39,7 +39,7 @@ const TOUR_STEPS: BetaGuideStep[] = [
   {
     target: "blog-salvar",
     title: "Salvar",
-    body: "Salve antes de seguir. Tudo fica no rascunho até o envio, e dá para mudar depois no menu Blog.",
+    body: "Salva sozinho poucos segundos depois de cada mudança (ou toque em Salvar). Tudo fica no rascunho até o envio, e dá para mudar depois no menu Blog.",
   },
   {
     target: "continuar",
@@ -93,7 +93,7 @@ export default async function OnboardingBlogPage() {
       <OnboardingNextStep
         action={continueAction}
         nextLabel="Enviar"
-        hint="Salve a página do blog antes de seguir."
+        hint="A página do blog salva sozinha no rascunho."
       />
     </>
   );
