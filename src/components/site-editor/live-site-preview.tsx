@@ -46,6 +46,11 @@ type LiveSitePreviewProps = {
    * tela 16:10). Para páginas em que a prévia é o centro, como o Visual.
    */
   fillHeight?: boolean;
+  /**
+   * Com `fillHeight`, desce até o pé da tela a partir de onde a prévia
+   * começa na página: a prévia inteira fica visível sem rolar.
+   */
+  fillToScreenBottom?: boolean;
 };
 
 /** iPhone 14/15 logical viewport */
@@ -81,6 +86,7 @@ export function LiveSitePreview({
   badge = "Prévia ao vivo",
   className,
   fillHeight = false,
+  fillToScreenBottom = false,
 }: LiveSitePreviewProps) {
   // No celular a prévia abre como celular; quem escolher outro modo mantém a escolha.
   const [chosenDevice, setDevice] = useState<PreviewDevice | null>(null);
@@ -123,7 +129,12 @@ export function LiveSitePreview({
 
       const fit = Math.min(1, Math.max(0.25, availableW / DESKTOP_WIDTH));
       // Altura de uma tela de computador para essa largura, sem passar da janela.
-      const maxH = Math.max(200, window.innerHeight - DESKTOP_CHROME_RESERVE);
+      const frameTop = frame.getBoundingClientRect().top + window.scrollY;
+      const maxH =
+        fillToScreenBottom && frame.offsetParent
+          ? Math.max(420, window.innerHeight - frameTop - 24)
+          : Math.max(200, window.innerHeight - DESKTOP_CHROME_RESERVE);
+
       setDesktopBox({
         base: Math.round(
           fillHeight ? maxH : Math.min(DESKTOP_WIDTH * fit * DESKTOP_SCREEN_ASPECT, maxH),
@@ -142,7 +153,7 @@ export function LiveSitePreview({
       observer.disconnect();
       window.removeEventListener("resize", updateScale);
     };
-  }, [device, fillHeight, phoneOuterHeight, phoneOuterWidth]);
+  }, [device, fillHeight, fillToScreenBottom, phoneOuterHeight, phoneOuterWidth]);
 
   useEffect(() => {
     if (!focusSectionKey && !focusSelector) {

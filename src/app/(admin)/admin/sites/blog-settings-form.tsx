@@ -161,6 +161,8 @@ export function BlogSettingsForm({
             previewBasePath={previewBasePath}
             fullPreviewHref={`${previewBasePath}/blog`}
             badge="Prévia da página do blog"
+            fillHeight
+            fillToScreenBottom
           />
         </div>
       ) : null}
