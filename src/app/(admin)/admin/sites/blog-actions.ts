@@ -82,6 +82,12 @@ export async function updateBlogSettings(
     blog: {
       title: parsed.data.title,
       intro: parsed.data.intro,
+      // Sem imagem própria enviada, "Outra imagem" volta para a foto do perfil.
+      image:
+        parsed.data.image === "custom" && !parsed.data.image_url
+          ? "profile"
+          : parsed.data.image,
+      image_url: parsed.data.image_url || null,
     },
   };
 

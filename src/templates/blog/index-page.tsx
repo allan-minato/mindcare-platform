@@ -11,7 +11,7 @@ import { siteHref } from "@/templates/shared";
  */
 
 /** Título padrão quando o profissional ainda não deu nome ao blog. */
-const DEFAULT_TITLE = "Textos sobre saúde mental";
+export const BLOG_DEFAULT_TITLE = "Textos sobre saúde mental";
 
 function readingMinutes(markdown: string): number {
   const words = markdown.trim().split(/\s+/).filter(Boolean).length;
@@ -24,6 +24,20 @@ function postTopic(post: SiteDocumentBlogPost): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
+/** Imagem do topo: a escolhida em "Página do blog" ou a foto do perfil. */
+export function blogHeroImage(document: SiteDocument): string | null {
+  const seo = document.site.seo as Record<string, unknown>;
+  const settings =
+    seo.blog && typeof seo.blog === "object" && !Array.isArray(seo.blog)
+      ? (seo.blog as Record<string, unknown>)
+      : {};
+  if (settings.image === "none") return null;
+  if (settings.image === "custom" && typeof settings.image_url === "string" && settings.image_url) {
+    return settings.image_url;
+  }
+  return document.professional.photo_url ?? null;
+}
+
 export function BlogIndex({
   document,
   basePath = "",
@@ -32,8 +46,9 @@ export function BlogIndex({
   basePath?: string;
 }) {
   const { blog, professional } = document;
-  const title = blog.title && blog.title !== "Blog" ? blog.title : DEFAULT_TITLE;
+  const title = blog.title && blog.title !== "Blog" ? blog.title : BLOG_DEFAULT_TITLE;
   const name = professionalDisplayName(professional);
+  const heroImage = blogHeroImage(document);
 
   return (
     <>
@@ -45,9 +60,9 @@ export function BlogIndex({
             <span>Blog</span>
           </nav>
           <h1 className="blogi-title">{title}</h1>
-          {professional.photo_url ? (
+          {heroImage ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={professional.photo_url} alt={name} className="blogi-photo" />
+            <img src={heroImage} alt={name} className="blogi-photo" />
           ) : null}
           {blog.intro ? <p className="blogi-intro">{blog.intro}</p> : null}
         </div>

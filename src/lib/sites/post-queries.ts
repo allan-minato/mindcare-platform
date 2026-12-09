@@ -88,6 +88,8 @@ export async function getSitePost(
 export function blogSettingsFromSiteSeo(seo: Record<string, unknown>): {
   title: string;
   intro: string;
+  image: "profile" | "custom" | "none";
+  imageUrl: string;
 } {
   const blog =
     seo.blog && typeof seo.blog === "object" && !Array.isArray(seo.blog)
@@ -100,5 +102,7 @@ export function blogSettingsFromSiteSeo(seo: Record<string, unknown>): {
         : // O mesmo padrão do snapshot do site (build no banco): "Blog".
           "Blog",
     intro: typeof blog.intro === "string" ? blog.intro : "",
+    image: blog.image === "custom" || blog.image === "none" ? blog.image : "profile",
+    imageUrl: typeof blog.image_url === "string" ? blog.image_url : "",
   };
 }

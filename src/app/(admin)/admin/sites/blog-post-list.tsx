@@ -3,8 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 
-import { StatusChip } from "@/components/portal";
-import { IconBookOpen, IconChevronRight } from "@/components/portal/icons";
+import { IconChevronRight } from "@/components/portal/icons";
 import { SegmentedControl } from "@/components/portal/segmented-tabs";
 
 export type BlogListItem = {
@@ -12,6 +11,8 @@ export type BlogListItem = {
   title: string;
   excerpt: string;
   coverUrl: string | null;
+  /** Assunto do artigo (campo "Assunto" do editor). */
+  topic: string | null;
   ready: boolean;
   updatedLabel: string;
   minutes: number;
@@ -24,26 +25,32 @@ export function BlogPostList({ items }: { items: BlogListItem[] }) {
   const [filter, setFilter] = useState<Filter>("all");
   const drafts = items.filter((item) => !item.ready).length;
   const ready = items.length - drafts;
+  // Filtro só quando ajuda: há rascunhos e prontos ao mesmo tempo.
+  const showFilter = drafts > 0 && ready > 0;
+  const active = showFilter ? filter : "all";
   const visible = items.filter((item) =>
-    filter === "all" ? true : filter === "ready" ? item.ready : !item.ready,
+    active === "all" ? true : active === "ready" ? item.ready : !item.ready,
   );
 
   return (
     <div className="blog-list">
-      <SegmentedControl
-        label="Filtrar artigos"
-        value={filter}
-        onChange={setFilter}
-        options={[
-          { value: "all", label: "Todos", count: items.length },
-          { value: "draft", label: "Rascunhos", count: drafts },
-          { value: "ready", label: "Prontos", count: ready },
-        ]}
-      />
+      {showFilter ? (
+        <SegmentedControl
+          label="Filtrar artigos"
+          size="sm"
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: "Todos", count: items.length },
+            { value: "draft", label: "Rascunhos", count: drafts },
+            { value: "ready", label: "Prontos", count: ready },
+          ]}
+        />
+      ) : null}
 
       {visible.length === 0 ? (
         <p className="mc-empty-note">
-          {filter === "draft" ? "Nenhum rascunho." : "Nenhum artigo pronto ainda."}
+          {active === "draft" ? "Nenhum rascunho." : "Nenhum artigo pronto ainda."}
         </p>
       ) : (
         <div className="mc-group mc-rise-children">
@@ -54,21 +61,20 @@ export function BlogPostList({ items }: { items: BlogListItem[] }) {
                   // eslint-disable-next-line @next/next/no-img-element
                   <img src={item.coverUrl} alt="" />
                 ) : (
-                  <IconBookOpen size={18} />
+                  <span className="blog-row-cover-card">{item.title}</span>
                 )}
               </span>
               <span className="mc-row-text">
+                {item.topic ? <span className="blog-row-topic">{item.topic}</span> : null}
                 <span className="mc-row-title">{item.title}</span>
                 {item.excerpt ? <span className="blog-row-excerpt">{item.excerpt}</span> : null}
                 <span className="mc-row-sub">
                   {item.updatedLabel} · {item.minutes} min de leitura
                 </span>
               </span>
-              <StatusChip
-                live={item.ready}
-                pending={!item.ready}
-                label={item.ready ? "Pronto para o site" : "Rascunho"}
-              />
+              <span className="blog-row-status" data-ready={item.ready ? "true" : undefined}>
+                {item.ready ? "Pronto" : "Rascunho"}
+              </span>
               <IconChevronRight size={16} className="mc-row-chevron" />
             </Link>
           ))}

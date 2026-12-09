@@ -20,7 +20,7 @@ import type {
   SiteDocument,
   SiteDocumentBlogPost,
 } from "@/lib/sites/document";
-import { BlogPostRenderer } from "@/templates/blog/render";
+import { BlogListRenderer, BlogPostRenderer } from "@/templates/blog/render";
 import { TemplateRenderer } from "@/templates/render";
 import { SegmentedTab } from "@/components/portal/segmented-tab";
 import { useNarrowScreen } from "@/components/portal/use-narrow-screen";
@@ -31,6 +31,8 @@ type LiveSitePreviewProps = {
   document: SiteDocument;
   /** Quando informado, renderiza o artigo do blog em vez da home do site. */
   post?: SiteDocumentBlogPost | null;
+  /** "blog" mostra a página com a lista de artigos (/blog). */
+  view?: "home" | "blog";
   /** Base `/preview/{siteId}` para links do template. Padrão: `fullPreviewHref`. */
   previewBasePath?: string;
   fullPreviewHref?: string;
@@ -71,6 +73,7 @@ const ZOOM_STEP = 0.1;
 export function LiveSitePreview({
   document,
   post = null,
+  view = "home",
   previewBasePath,
   fullPreviewHref,
   focusSectionKey,
@@ -376,6 +379,7 @@ export function LiveSitePreview({
                         <PreviewContent
                           document={deferredDocument}
                           post={deferredPost}
+                          view={view}
                           basePath={linkBasePath}
                         />
                       </div>
@@ -415,6 +419,7 @@ export function LiveSitePreview({
                   <PreviewContent
                     document={deferredDocument}
                     post={deferredPost}
+                    view={view}
                     basePath={linkBasePath}
                     banner={
                       <div
@@ -488,11 +493,13 @@ function PhoneHomeIndicator() {
 function PreviewContent({
   document,
   post,
+  view,
   basePath,
   banner,
 }: {
   document: SiteDocument;
   post: SiteDocumentBlogPost | null | undefined;
+  view: "home" | "blog";
   basePath?: string;
   banner?: ReactNode;
 }) {
@@ -501,6 +508,17 @@ function PreviewContent({
       <BlogPostRenderer
         document={document}
         post={post}
+        mode="preview"
+        basePath={basePath}
+        banner={banner ?? null}
+      />
+    );
+  }
+
+  if (view === "blog") {
+    return (
+      <BlogListRenderer
+        document={document}
         mode="preview"
         basePath={basePath}
         banner={banner ?? null}

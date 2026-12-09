@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 
 import { BlogStudio } from "@/app/(admin)/admin/sites/blog-studio";
 import { PortalPage, PortalPageHeader } from "@/components/portal";
+import { IconPlus } from "@/components/portal/icons";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import { listSitePosts } from "@/lib/sites/post-queries";
+import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
 
 export const instant = false;
@@ -21,7 +23,11 @@ type PageProps = {
 export default async function AppSiteBlogPage({ params }: PageProps) {
   const profile = await requireProfessionalProfile();
   const { id } = await params;
-  const [site, posts] = await Promise.all([getSite(id), listSitePosts(id)]);
+  const [site, posts, previewDocument] = await Promise.all([
+    getSite(id),
+    listSitePosts(id),
+    getPreviewDocument(id),
+  ]);
 
   if (!site || site.professional_id !== profile.professionalId) {
     notFound();
@@ -43,13 +49,14 @@ export default async function AppSiteBlogPage({ params }: PageProps) {
             >
               Ver o blog
             </Link>
-            <Link href={`/app/sites/${id}/blog/new`} className="portal-btn portal-btn-primary">
+            <Link href={`/app/sites/${id}/blog/new`} className="blog-new-btn">
+              <IconPlus size={18} aria-hidden="true" />
               Novo artigo
             </Link>
           </>
         }
       />
-      <BlogStudio site={site} posts={posts} portal="app" />
+      <BlogStudio site={site} posts={posts} previewDocument={previewDocument} portal="app" />
     </PortalPage>
   );
 }

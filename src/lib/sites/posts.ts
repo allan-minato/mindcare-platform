@@ -78,12 +78,12 @@ export const sitePostFormSchema = z.object({
 export type SitePostFormValues = z.infer<typeof sitePostFormSchema>;
 
 export const blogSettingsFormSchema = z.object({
-  title: z
-    .string()
-    .trim()
-    .min(1, "Informe o título do blog.")
-    .max(200),
+  /** Vazio: o site usa "Textos sobre saúde mental". */
+  title: z.string().trim().max(200).default(""),
   intro: z.string().trim().max(2000).default(""),
+  /** Imagem do topo da página /blog. */
+  image: z.enum(["profile", "custom", "none"]).default("profile"),
+  image_url: z.string().trim().max(2000).default(""),
 });
 
 export type BlogSettingsFormValues = z.infer<typeof blogSettingsFormSchema>;
@@ -116,6 +116,8 @@ export function parseBlogSettingsForm(formData: FormData) {
   return blogSettingsFormSchema.safeParse({
     title: String(formData.get("title") ?? ""),
     intro: String(formData.get("intro") ?? ""),
+    image: String(formData.get("image") ?? "profile"),
+    image_url: String(formData.get("image_url") ?? ""),
   });
 }
 

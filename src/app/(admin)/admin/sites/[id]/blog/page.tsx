@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 
 import { BlogStudio } from "@/app/(admin)/admin/sites/blog-studio";
 import { PortalPage, PortalPageHeader } from "@/components/portal";
+import { IconPlus } from "@/components/portal/icons";
 import { requireAdminProfile } from "@/lib/auth/admin";
 import { listSitePosts } from "@/lib/sites/post-queries";
+import { getPreviewDocument } from "@/lib/sites/preview";
 import { getSite } from "@/lib/sites/queries";
 
 export const instant = false;
@@ -21,7 +23,11 @@ type PageProps = {
 export default async function AdminSiteBlogPage({ params }: PageProps) {
   await requireAdminProfile();
   const { id } = await params;
-  const [site, posts] = await Promise.all([getSite(id), listSitePosts(id)]);
+  const [site, posts, previewDocument] = await Promise.all([
+    getSite(id),
+    listSitePosts(id),
+    getPreviewDocument(id),
+  ]);
 
   if (!site) {
     notFound();
@@ -43,13 +49,14 @@ export default async function AdminSiteBlogPage({ params }: PageProps) {
             >
               Ver o blog
             </Link>
-            <Link href={`/admin/sites/${id}/blog/new`} className="portal-btn portal-btn-primary">
+            <Link href={`/admin/sites/${id}/blog/new`} className="blog-new-btn">
+              <IconPlus size={18} aria-hidden="true" />
               Novo artigo
             </Link>
           </>
         }
       />
-      <BlogStudio site={site} posts={posts} portal="admin" />
+      <BlogStudio site={site} posts={posts} previewDocument={previewDocument} portal="admin" />
     </PortalPage>
   );
 }

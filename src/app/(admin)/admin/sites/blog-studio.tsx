@@ -3,11 +3,13 @@ import Link from "next/link";
 import { updateBlogSettings } from "@/app/(admin)/admin/sites/blog-actions";
 import { BlogPostList, type BlogListItem } from "@/app/(admin)/admin/sites/blog-post-list";
 import { BlogSettingsForm } from "@/app/(admin)/admin/sites/blog-settings-form";
-import { PortalSection } from "@/components/portal";
-import { IconBookOpen, IconPlus } from "@/components/portal/icons";
+import { BlogIdeas } from "@/app/(admin)/admin/sites/blog-ideas";
+import { IconBookOpen } from "@/components/portal/icons";
+import { SegmentedTabs } from "@/components/portal/segmented-tabs";
 import { PortalEmptyState } from "@/components/portal/portal-empty-state";
 import { blogIdeas, readingStats } from "@/lib/sites/blog-helpers";
 import { blogSettingsFromSiteSeo } from "@/lib/sites/post-queries";
+import type { SiteDocument } from "@/lib/sites/document";
 import type { SitePost } from "@/lib/sites/posts";
 import type { SiteDetail } from "@/lib/sites/schema";
 
@@ -15,6 +17,7 @@ type BlogStudioProps = {
   site: SiteDetail;
   posts: SitePost[];
   portal: "admin" | "app";
+  previewDocument?: SiteDocument | null;
 };
 
 function stringItems(content: Record<string, unknown> | undefined, key: string): unknown[] {
@@ -22,7 +25,7 @@ function stringItems(content: Record<string, unknown> | undefined, key: string):
   return Array.isArray(value) ? value : [];
 }
 
-export function BlogStudio({ site, posts, portal }: BlogStudioProps) {
+export function BlogStudio({ site, posts, portal, previewDocument }: BlogStudioProps) {
   const base = `${portal === "admin" ? "/admin/sites" : "/app/sites"}/${site.id}/blog`;
   const settings = blogSettingsFromSiteSeo(site.seo);
   const sections = site.home_page?.sections ?? [];
@@ -50,6 +53,10 @@ export function BlogStudio({ site, posts, portal }: BlogStudioProps) {
     title: post.title,
     excerpt: post.excerpt,
     coverUrl: post.cover_image_url,
+    topic:
+      typeof post.seo.category === "string" && post.seo.category.trim()
+        ? post.seo.category.trim()
+        : null,
     ready: post.status === "published",
     updatedLabel: `Atualizado em ${new Date(post.updated_at).toLocaleDateString("pt-BR", {
       day: "2-digit",
@@ -59,7 +66,7 @@ export function BlogStudio({ site, posts, portal }: BlogStudioProps) {
     href: `${base}/${post.id}`,
   }));
 
-  return (
+  const articles = (
     <div className="blog-studio">
       {posts.length === 0 ? (
         <PortalEmptyState
@@ -75,49 +82,36 @@ export function BlogStudio({ site, posts, portal }: BlogStudioProps) {
       ) : (
         <BlogPostList items={items} />
       )}
-
-      {ideas.length > 0 ? (
-        <section className="blog-ideas" aria-label="Ideias de artigos">
-          <span className="mc-group-title">Ideias para os próximos artigos</span>
-          <div className="mc-group">
-            {ideas.map((idea) => (
-              <Link
-                key={idea}
-                href={`${base}/new?titulo=${encodeURIComponent(idea)}`}
-                className="mc-row mc-row-link"
-              >
-                <span className="mc-row-badge" aria-hidden="true">
-                  <IconPlus size={14} />
-                </span>
-                <span className="mc-row-text">
-                  <span className="mc-row-title">{idea}</span>
-                </span>
-              </Link>
-            ))}
-          </div>
-          <p className="blog-ideas-foot">
-            Tiradas das suas áreas de atuação e das perguntas frequentes do site.
-            Toque numa ideia para começar o artigo com esse título.
-          </p>
-        </section>
-      ) : null}
-
-      <PortalSection
-        title="Página do blog"
-        description="O título e a introdução que aparecem no topo da lista de artigos do site."
-      >
-        <details className="blog-settings">
-          <summary>
-            <span className="blog-settings-current">{settings.title || "Blog"}</span>
-            <span className="blog-settings-edit">Editar</span>
-          </summary>
-          <BlogSettingsForm
-            action={updateBlogSettings.bind(null, site.id, portal)}
-            initialTitle={settings.title}
-            initialIntro={settings.intro}
-          />
-        </details>
-      </PortalSection>
+      {ideas.length > 0 ? <BlogIdeas ideas={ideas} base={base} /> : null}
     </div>
+  );
+
+  const pageSettings = (
+    <div className="blog-studio">
+      <p className="blog-page-lead">
+        O topo da página que lista os seus artigos no site: título, imagem e um texto de
+        apresentação.
+      </p>
+      <BlogSettingsForm
+        action={updateBlogSettings.bind(null, site.id, portal)}
+        siteId={site.id}
+        initialTitle={settings.title}
+        initialIntro={settings.intro}
+        initialImage={settings.image}
+        initialImageUrl={settings.imageUrl}
+        previewDocument={previewDocument}
+        previewBasePath={`/preview/${site.id}`}
+      />
+    </div>
+  );
+
+  return (
+    <SegmentedTabs
+      label="Blog"
+      tabs={[
+        { key: "artigos", label: "Artigos", count: posts.length || undefined, content: articles },
+        { key: "pagina", label: "Página do blog", content: pageSettings },
+      ]}
+    />
   );
 }
