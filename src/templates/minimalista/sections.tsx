@@ -1,5 +1,6 @@
 import {
   ABOUT_LAYOUTS,
+  splitAroundPhoto,
   FAQ_LAYOUTS,
   HERO_LAYOUTS,
   ITEMS_LAYOUTS,
@@ -191,6 +192,30 @@ function AboutSection({ section }: TemplateSectionProps) {
   if (!content.title && !content.body && !content.image_url) return null;
   const layout = sectionLayout(section.settings, ABOUT_LAYOUTS, "foto-direita");
   const imageUrl = layout === "texto" ? "" : content.image_url;
+  // Texto, foto larga e o resto do texto.
+  if (layout === "texto-foto-texto" && imageUrl) {
+    const [before, after] = splitAroundPhoto(content.body);
+    return (
+      <Block id={section.key} label="Sobre" title={content.title} alt>
+        <div className="mn-about" data-layout={layout} data-has-image="true">
+          {before ? <p className="minimalista-body">{before}</p> : null}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageUrl}
+            alt={content.title?.trim() || "Sobre o profissional"}
+            className="mn-about-media"
+            style={photoFocusStyle(section.settings)}
+          />
+          <div>
+            {after ? <p className="minimalista-body">{after}</p> : null}
+            {content.credential ? (
+              <p className="minimalista-muted mn-credential">{content.credential}</p>
+            ) : null}
+          </div>
+        </div>
+      </Block>
+    );
+  }
   return (
     <Block id={section.key} label="Sobre" title={content.title} alt>
       <div className="mn-about" data-layout={layout} data-has-image={imageUrl ? "true" : undefined}>

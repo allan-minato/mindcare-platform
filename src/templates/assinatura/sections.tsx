@@ -1,5 +1,6 @@
 import {
   ABOUT_LAYOUTS,
+  splitAroundPhoto,
   FAQ_LAYOUTS,
   HERO_LAYOUTS,
   ITEMS_LAYOUTS,
@@ -153,6 +154,33 @@ function AboutSection({ section, document }: TemplateSectionProps) {
   if (!content.title && !content.body && !content.image_url) return null;
   const layout = sectionLayout(section.settings, ABOUT_LAYOUTS, "foto-esquerda");
   const imageUrl = layout === "texto" ? "" : content.image_url;
+  // Texto, foto larga e o resto do texto.
+  if (layout === "texto-foto-texto" && imageUrl) {
+    const [before, after] = splitAroundPhoto(content.body);
+    return (
+      <section id={section.key} className="as-section as-section-alt">
+        <BrandWatermark document={document} />
+        <div className="as-wrap as-split" data-layout={layout} data-has-image="true">
+          <div>
+            <p className="as-kicker">Sobre</p>
+            {content.title ? <h2 className="as-title">{content.title}</h2> : null}
+            {before ? <p className="as-body">{before}</p> : null}
+          </div>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={imageUrl}
+            alt={content.title?.trim() || "Sobre o profissional"}
+            className="as-about-media"
+            style={photoFocusStyle(section.settings)}
+          />
+          <div>
+            {after ? <p className="as-body">{after}</p> : null}
+            {content.credential ? <p className="as-pill as-credential">{content.credential}</p> : null}
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section id={section.key} className="as-section as-section-alt">
       <BrandWatermark document={document} />
@@ -415,8 +443,19 @@ export const assinaturaSectionsCss = `
 .as-hero[data-layout="circulo"] .as-lead { margin-inline: auto; }
 .as-hero[data-layout="circulo"] .as-pills,
 .as-hero[data-layout="circulo"] .as-hero-actions { justify-content: center; }
+/* Abertura: texto, foto larga no meio e o resto do texto */
+.as-hero[data-layout="texto-foto-texto"] .as-hero-grid { grid-template-columns: minmax(0, 1fr) !important; max-width: 60rem; margin-inline: auto; row-gap: 0; }
+.as-hero[data-layout="texto-foto-texto"] .as-hero-copy { display: contents; }
+.as-hero[data-layout="texto-foto-texto"] .as-hero-copy > * { order: 2; }
+.as-hero[data-layout="texto-foto-texto"] .as-hero-copy > :is(.as-hero-seal, .as-kicker, .as-hero-title) { order: 0; }
+.as-hero[data-layout="texto-foto-texto"] .as-hero-media { order: 1; width: 100%; margin: 1.8rem 0 2rem; }
+.as-hero[data-layout="texto-foto-texto"] .as-hero-media img { aspect-ratio: 16 / 9; height: auto; max-height: none; }
+.as-hero[data-layout="texto-foto-texto"] .as-hero-media-badge { display: none; }
+
 .as-split[data-layout="foto-larga"] { grid-template-columns: minmax(0, 1fr) !important; }
 .as-split[data-layout="foto-larga"] > img { aspect-ratio: 21 / 9; }
+.as-split[data-layout="texto-foto-texto"] { grid-template-columns: minmax(0, 1fr) !important; max-width: 54rem; gap: 2rem; align-items: start; }
+.as-split[data-layout="texto-foto-texto"] > img { aspect-ratio: 16 / 9; }
 
 /* Formatos de seção escolhidos no editor */
 .as-hero[data-layout="fundo"] { color: #fff; }

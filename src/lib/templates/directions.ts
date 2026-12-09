@@ -82,12 +82,14 @@ const LAYOUT_TRAIT: Partial<Record<ModuleKey, Record<string, string>>> = {
     lado: "Abertura com foto ao lado",
     fundo: "Abertura com foto de fundo",
     circulo: "Abertura com foto em círculo",
+    "texto-foto-texto": "Abertura com foto no meio do texto",
     centro: "Abertura só com texto",
   },
   about: {
     "foto-esquerda": "Sobre com foto à esquerda",
     "foto-direita": "Sobre com foto à direita",
     "foto-larga": "Sobre com foto larga",
+    "texto-foto-texto": "Sobre com foto no meio do texto",
     texto: "Sobre só com texto",
   },
   services: {

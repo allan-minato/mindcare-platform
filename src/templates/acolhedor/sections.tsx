@@ -1,5 +1,6 @@
 import {
   ABOUT_LAYOUTS,
+  splitAroundPhoto,
   FAQ_LAYOUTS,
   HERO_LAYOUTS,
   ITEMS_LAYOUTS,
@@ -204,6 +205,46 @@ function AboutSection({ section, document }: SectionProps) {
   if (!content.title && !content.body && !content.image_url) {
     return null;
   }
+  const signoff = logoUrl ? (
+    // Fecho do texto, como a assinatura no fim de uma carta.
+    <div className="acolhedor-signoff">
+      <span className="acolhedor-signoff-line" aria-hidden="true" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={logoUrl} alt="" aria-hidden="true" className="acolhedor-signoff-logo" />
+      <span className="acolhedor-signoff-name">{name}</span>
+    </div>
+  ) : null;
+  // Texto, foto larga e o resto do texto.
+  if (layout === "texto-foto-texto" && imageUrl) {
+    const [before, after] = splitAroundPhoto(content.body);
+    return (
+      <section id={section.key} className="acolhedor-section">
+        <div className="acolhedor-wrap acolhedor-about-grid" data-layout={layout}>
+          <div>
+            <p className="acolhedor-kicker">Sobre</p>
+            {content.title ? <h2 className="acolhedor-title">{content.title}</h2> : null}
+            {before ? <p className="acolhedor-body">{before}</p> : null}
+          </div>
+          <div className="acolhedor-about-visual">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imageUrl}
+              alt={content.title?.trim() || "Sobre o profissional"}
+              className="acolhedor-media"
+              style={photoFocusStyle(section.settings)}
+            />
+          </div>
+          <div>
+            {after ? <p className="acolhedor-body">{after}</p> : null}
+            {content.credential ? (
+              <span className="acolhedor-credential">{content.credential}</span>
+            ) : null}
+            {signoff}
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section id={section.key} className="acolhedor-section">
       <div className="acolhedor-wrap acolhedor-about-grid" data-layout={layout}>
@@ -227,15 +268,7 @@ function AboutSection({ section, document }: SectionProps) {
           {content.credential ? (
             <span className="acolhedor-credential">{content.credential}</span>
           ) : null}
-          {logoUrl ? (
-            // Fecho do texto, como a assinatura no fim de uma carta.
-            <div className="acolhedor-signoff">
-              <span className="acolhedor-signoff-line" aria-hidden="true" />
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logoUrl} alt="" aria-hidden="true" className="acolhedor-signoff-logo" />
-              <span className="acolhedor-signoff-name">{name}</span>
-            </div>
-          ) : null}
+          {signoff}
         </div>
       </div>
     </section>

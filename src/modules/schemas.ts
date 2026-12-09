@@ -20,10 +20,25 @@ const optionalHttpsUrl = z
     },
   );
 
+/**
+ * Lista de textos curtos (selos, temas, formações). Linhas em branco são
+ * descartadas ao salvar: o botão "Adicionar" cria uma linha vazia e o
+ * salvamento automático não pode falhar enquanto ela ainda não foi preenchida.
+ */
+function stringList(max: number) {
+  return z.preprocess(
+    (value) =>
+      Array.isArray(value)
+        ? value.filter((item) => typeof item !== "string" || item.trim() !== "")
+        : value,
+    z.array(z.string().trim().min(1).max(max)).default([]),
+  );
+}
+
 export const heroContentSchema = z.object({
   headline: z.string().trim().max(200).default(""),
   support: z.string().trim().max(2000).default(""),
-  badges: z.array(z.string().trim().min(1).max(80)).default([]),
+  badges: stringList(80),
   image_url: optionalHttpsUrl,
 });
 
@@ -58,7 +73,7 @@ export const servicesContentSchema = z.object({
 
 export const specialtiesContentSchema = z.object({
   title: z.string().trim().max(200).default(""),
-  items: z.array(z.string().trim().min(1).max(120)).default([]),
+  items: stringList(120),
 });
 
 /** Formato da seção escolhido no editor (ver modules/layouts.ts). */
@@ -68,11 +83,13 @@ const photoFocusSchema = z.object({
   y: z.number().min(0).max(100),
 });
 export const heroSettingsSchema = z.object({
-  layout: z.enum(["lado", "fundo", "centro", "circulo"]).optional(),
+  layout: z.enum(["lado", "fundo", "centro", "circulo", "texto-foto-texto"]).optional(),
   focus: photoFocusSchema.optional(),
 });
 export const aboutSettingsSchema = z.object({
-  layout: z.enum(["foto-esquerda", "foto-direita", "foto-larga", "texto"]).optional(),
+  layout: z
+    .enum(["foto-esquerda", "foto-direita", "foto-larga", "texto-foto-texto", "texto"])
+    .optional(),
   focus: photoFocusSchema.optional(),
 });
 export const servicesSettingsSchema = z.object({
@@ -117,7 +134,7 @@ export const contactContentSchema = z.object({
 
 export const educationContentSchema = z.object({
   title: z.string().trim().max(200).default(""),
-  items: z.array(z.string().trim().min(1).max(300)).default([]),
+  items: stringList(300),
 });
 
 export const faqContentSchema = z.object({

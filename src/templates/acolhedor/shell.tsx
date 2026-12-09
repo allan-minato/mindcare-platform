@@ -1124,6 +1124,8 @@ const acolhedorCss = `
 
 .acolhedor-about-grid[data-layout="texto"] { grid-template-columns: minmax(0, 1fr) !important; max-width: 46rem; }
 .acolhedor-about-grid[data-layout="foto-direita"] > .acolhedor-about-visual { order: 2; }
+.acolhedor-about-grid[data-layout="texto-foto-texto"] { grid-template-columns: minmax(0, 1fr) !important; max-width: 52rem; gap: 2.2rem; }
+.acolhedor-about-grid[data-layout="texto-foto-texto"] > .acolhedor-about-visual { aspect-ratio: 16 / 9; }
 
 .acolhedor-list-cards[data-layout="lista"] { grid-template-columns: minmax(0, 1fr) !important; gap: 0; }
 .acolhedor-list-cards[data-layout="lista"] > li {
@@ -1147,6 +1149,14 @@ const acolhedorCss = `
 .acolhedor-hero[data-layout="circulo"] .acolhedor-lead { margin-inline: auto; }
 .acolhedor-hero[data-layout="circulo"] .acolhedor-hero-actions { justify-content: center; }
 .acolhedor-hero[data-layout="circulo"] { padding-top: 9rem; }
+/* Abertura: texto, foto larga no meio e o resto do texto */
+.acolhedor-hero[data-layout="texto-foto-texto"] .acolhedor-hero-grid { grid-template-columns: minmax(0, 1fr) !important; max-width: 60rem; margin-inline: auto; row-gap: 0; }
+.acolhedor-hero[data-layout="texto-foto-texto"] .acolhedor-hero-grid > div:first-child { display: contents; }
+.acolhedor-hero[data-layout="texto-foto-texto"] .acolhedor-hero-grid > div:first-child > * { order: 2; }
+.acolhedor-hero[data-layout="texto-foto-texto"] .acolhedor-hero-grid > div:first-child > :is(.acolhedor-kicker, .acolhedor-title) { order: 0; }
+.acolhedor-hero[data-layout="texto-foto-texto"] .acolhedor-media-frame { order: 1; width: 100%; margin: 1.8rem 0 2rem; }
+.acolhedor-hero[data-layout="texto-foto-texto"] .acolhedor-media-frame { aspect-ratio: 16 / 9; height: auto; max-height: none; }
+
 .acolhedor-about-grid[data-layout="foto-larga"] { grid-template-columns: minmax(0, 1fr) !important; }
 .acolhedor-about-grid[data-layout="foto-larga"] > .acolhedor-about-visual { aspect-ratio: 21 / 9; }
 .acolhedor-faq-acc .acolhedor-item-title { margin: 0; }

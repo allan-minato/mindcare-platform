@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 
 import {
   ABOUT_LAYOUTS,
+  splitAroundPhoto,
   FAQ_LAYOUTS,
   HERO_LAYOUTS,
   ITEMS_LAYOUTS,
@@ -258,6 +259,58 @@ function AboutSection({ section, document }: TemplateSectionProps) {
     attendance ? { label: "Atendimento", value: attendance } : null,
   ].filter((item): item is { label: string; value: string } => Boolean(item));
 
+  const factList =
+    facts.length > 0 ? (
+      <dl className="rv-facts">
+        {facts.map((fact) => (
+          <div key={fact.label}>
+            <dt>{fact.label}</dt>
+            <dd>{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+    ) : null;
+
+  // Texto, foto larga (com legenda, como numa matéria) e o resto do texto.
+  if (layout === "texto-foto-texto" && imageUrl) {
+    const [before, after] = splitAroundPhoto(content.body);
+    const [beforeLede, ...beforeRest] = paragraphs(before);
+    return (
+      <section id={section.key} className="rv-section rv-about">
+        <div className="rv-wrap rv-about-grid" data-layout={layout} data-has-image="true">
+          <div className="rv-about-text">
+            <SectionHead module="about" title={content.title} />
+            {beforeLede ? <p className="rv-lede">{beforeLede}</p> : null}
+            {beforeRest.map((paragraph) => (
+              <p key={paragraph.slice(0, 40)} className="rv-body">
+                {paragraph}
+              </p>
+            ))}
+          </div>
+          <figure className="rv-about-figure">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={imageUrl}
+              alt={content.title?.trim() || `Foto de ${name}`}
+              loading="lazy"
+              decoding="async"
+              style={photoFocusStyle(section.settings)}
+            />
+            <figcaption>{name}</figcaption>
+          </figure>
+          <div className="rv-about-text rv-about-after">
+            {paragraphs(after).map((paragraph) => (
+              <p key={paragraph.slice(0, 40)} className="rv-body">
+                {paragraph}
+              </p>
+            ))}
+            {factList}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <section id={section.key} className="rv-section rv-about">
       <div className="rv-wrap rv-about-grid" data-layout={layout} data-has-image={imageUrl ? "true" : undefined}>
@@ -282,16 +335,7 @@ function AboutSection({ section, document }: TemplateSectionProps) {
               {paragraph}
             </p>
           ))}
-          {facts.length > 0 ? (
-            <dl className="rv-facts">
-              {facts.map((fact) => (
-                <div key={fact.label}>
-                  <dt>{fact.label}</dt>
-                  <dd>{fact.value}</dd>
-                </div>
-              ))}
-            </dl>
-          ) : null}
+          {factList}
         </div>
       </div>
     </section>
@@ -843,6 +887,20 @@ export const revistaSectionsCss = `
 }
 
 /* Abertura: foto em círculo */
+/* Abertura: título, foto larga no meio e o resto do texto (em qualquer largura) */
+.rv-hero[data-layout="texto-foto-texto"] .rv-hero-grid[data-has-image] {
+  grid-template-columns: minmax(0, 1fr) !important;
+  grid-template-areas: "head" "figure" "body" !important;
+  max-width: 62rem;
+  margin-inline: auto;
+}
+.rv-hero[data-layout="texto-foto-texto"] .rv-hero-grid[data-has-image] > * { grid-column: auto !important; grid-row: auto !important; }
+.rv-hero[data-layout="texto-foto-texto"] .rv-hero-head { grid-area: head; }
+.rv-hero[data-layout="texto-foto-texto"] .rv-hero-figure { grid-area: figure; }
+.rv-hero[data-layout="texto-foto-texto"] .rv-hero-body { grid-area: body; padding-top: 2.5rem !important; }
+.rv-hero[data-layout="texto-foto-texto"] .rv-hero-photo { width: 100%; }
+.rv-hero[data-layout="texto-foto-texto"] .rv-hero-photo img { aspect-ratio: 16 / 9; }
+
 .rv-hero[data-layout="circulo"] .rv-hero-grid { grid-template-areas: "figure" "head" "body"; }
 .rv-hero[data-layout="circulo"] .rv-hero-figure::before,
 .rv-hero[data-layout="circulo"] .rv-hero-caption { display: none; }
@@ -930,6 +988,7 @@ export const revistaSectionsCss = `
 }
 .rv-facts dd { margin: 0; font-size: 0.98rem; }
 .rv-about-grid[data-layout="foto-larga"] .rv-about-figure img { aspect-ratio: 21 / 9; }
+.rv-about-grid[data-layout="texto-foto-texto"] .rv-about-figure img { aspect-ratio: 16 / 9; }
 
 /* Abordagem */
 .rv-approach-grid { display: grid; gap: 2rem; }
@@ -1248,6 +1307,8 @@ export const revistaSectionsCss = `
   .rv-about-grid[data-has-image][data-layout="foto-direita"] .rv-about-text { grid-column: 1 / 7; grid-row: 1; }
   .rv-about-grid[data-layout="foto-larga"] .rv-about-figure { grid-column: 1 / 13; }
   .rv-about-grid[data-layout="foto-larga"] .rv-about-text { grid-column: 3 / 11; }
+  .rv-about-grid[data-layout="texto-foto-texto"] .rv-about-text { grid-column: 3 / 11; }
+  .rv-about-grid[data-layout="texto-foto-texto"] .rv-about-figure { grid-column: 2 / 12; }
   .rv-about-grid:not([data-has-image]) .rv-about-text { grid-column: 2 / 10; }
 
   .rv-approach-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); column-gap: 5rem; }

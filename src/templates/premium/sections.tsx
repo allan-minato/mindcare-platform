@@ -1,5 +1,6 @@
 import {
   ABOUT_LAYOUTS,
+  splitAroundPhoto,
   FAQ_LAYOUTS,
   HERO_LAYOUTS,
   ITEMS_LAYOUTS,
@@ -204,6 +205,28 @@ function AboutSection({ section }: TemplateSectionProps) {
   if (!content.title && !content.body && !content.image_url) return null;
   const layout = sectionLayout(section.settings, ABOUT_LAYOUTS, "foto-esquerda");
   const imageUrl = layout === "texto" ? "" : content.image_url;
+  // Texto, foto larga e o resto do texto.
+  if (layout === "texto-foto-texto" && imageUrl) {
+    const [before, after] = splitAroundPhoto(content.body);
+    return (
+      <section id={section.key} className="premium-section">
+        <div className="premium-wrap pr-about" data-layout={layout} data-has-image="true">
+          <div>
+            <SectionHead kicker="Sobre" title={content.title} align="left" />
+            {before ? <p className="premium-body pr-dropcap">{before}</p> : null}
+          </div>
+          <figure className="pr-framed">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={imageUrl} alt={content.title?.trim() || "Sobre o profissional"} style={photoFocusStyle(section.settings)} />
+          </figure>
+          <div>
+            {after ? <p className="premium-body">{after}</p> : null}
+            {content.credential ? <p className="pr-credential">{content.credential}</p> : null}
+          </div>
+        </div>
+      </section>
+    );
+  }
   return (
     <section id={section.key} className="premium-section">
       <div

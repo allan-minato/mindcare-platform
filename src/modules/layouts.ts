@@ -6,8 +6,20 @@ import type { ModuleKey } from "@/modules/registry";
  * modelos, deixam cada site com uma "planta" própria. Guardados em
  * `site_sections.settings.layout`; sem valor, vale o formato padrão do modelo.
  */
-export const HERO_LAYOUTS = ["lado", "fundo", "centro", "circulo"] as const;
-export const ABOUT_LAYOUTS = ["foto-esquerda", "foto-direita", "foto-larga", "texto"] as const;
+export const HERO_LAYOUTS = [
+  "lado",
+  "fundo",
+  "circulo",
+  "texto-foto-texto",
+  "centro",
+] as const;
+export const ABOUT_LAYOUTS = [
+  "foto-esquerda",
+  "foto-direita",
+  "foto-larga",
+  "texto-foto-texto",
+  "texto",
+] as const;
 export const SERVICES_LAYOUTS = ["cartoes", "lista", "colunas", "numerada"] as const;
 /** Listas de itens (diferenciais, abordagem). */
 export const ITEMS_LAYOUTS = ["cartoes", "lista", "colunas", "numerada"] as const;
@@ -41,12 +53,14 @@ export const SECTION_LAYOUT_OPTIONS: Partial<Record<ModuleKey, LayoutOption[]>> 
     { value: "lado", label: "Foto ao lado", hint: "Texto e foto lado a lado" },
     { value: "fundo", label: "Foto de fundo", hint: "A foto ocupa a abertura inteira" },
     { value: "circulo", label: "Foto em círculo", hint: "Foto redonda acima do texto, centralizada" },
+    { value: "texto-foto-texto", label: "Texto, foto e texto", hint: "Título, a foto larga no meio e o resto embaixo" },
     { value: "centro", label: "Centralizada", hint: "Só o texto, no centro, sem foto", noPhoto: true },
   ],
   about: [
     { value: "foto-esquerda", label: "Foto à esquerda", hint: "Foto antes do texto" },
     { value: "foto-direita", label: "Foto à direita", hint: "Texto antes da foto" },
     { value: "foto-larga", label: "Foto larga", hint: "Uma faixa de foto acima do texto" },
+    { value: "texto-foto-texto", label: "Texto, foto e texto", hint: "A foto larga no meio do texto" },
     { value: "texto", label: "Só texto", hint: "Sem foto, texto em destaque", noPhoto: true },
   ],
   services: ITEM_OPTIONS,
@@ -110,6 +124,42 @@ export function photoFocus(settings: Record<string, unknown> | undefined): Photo
 export function photoFocusStyle(settings: Record<string, unknown> | undefined): CSSProperties {
   const { x, y } = photoFocus(settings);
   return { objectPosition: `${x}% ${y}%` };
+}
+
+/**
+ * Divide o texto do Sobre em duas partes para o formato "texto, foto e texto":
+ * pelos parágrafos quando há mais de um; senão, pelas frases, perto do meio.
+ * Texto curto demais (uma frase só) fica inteiro na primeira parte.
+ */
+export function splitAroundPhoto(body: string): [string, string] {
+  const text = body.trim();
+  const paragraphs = text
+    .split(/\n\s*\n/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+  if (paragraphs.length > 1) {
+    const cut = Math.ceil(paragraphs.length / 2);
+    return [paragraphs.slice(0, cut).join("\n\n"), paragraphs.slice(cut).join("\n\n")];
+  }
+  const sentences =
+    text
+      .match(/[^.!?…]+[.!?…]+["”’)]*\s*|[^.!?…]+$/g)
+      ?.map((part) => part.trim())
+      .filter(Boolean) ?? [];
+  if (sentences.length < 2) return [text, ""];
+  // Corta na frase que deixa as duas partes mais parecidas em tamanho.
+  let best = 1;
+  let bestDiff = Infinity;
+  let before = 0;
+  for (let index = 1; index < sentences.length; index += 1) {
+    before += sentences[index - 1].length;
+    const diff = Math.abs(text.length - 2 * before);
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      best = index;
+    }
+  }
+  return [sentences.slice(0, best).join(" "), sentences.slice(best).join(" ")];
 }
 
 /** Atributos para ligar o estilo compartilhado de listas (templates/layouts-css). */

@@ -3,7 +3,7 @@ import type {
   SiteDocumentProfessional,
   SiteDocumentSection,
 } from "@/lib/sites/document";
-import { isModuleKey } from "@/modules/registry";
+import { getModuleDefinition, isModuleKey } from "@/modules/registry";
 import {
   isTemplateKey,
   type TemplateKey,
@@ -17,6 +17,41 @@ export type LiveEditorSection = {
   content: Record<string, unknown>;
   settings: Record<string, unknown>;
 };
+
+/**
+ * A prévia mostra o que está sendo digitado, inclusive itens ainda pela metade
+ * (formação em branco, pergunta sem resposta). Os modelos validam o conteúdo e
+ * quebrariam com isso, então aqui saem da prévia só os itens de lista que ainda
+ * não passam na validação; aparecem assim que forem preenchidos.
+ */
+function previewableContent(
+  moduleKey: string,
+  content: Record<string, unknown>,
+): Record<string, unknown> {
+  const schema = getModuleDefinition(moduleKey)?.contentSchema;
+  if (!schema) return content;
+  let current = content;
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const parsed = schema.safeParse(current);
+    if (parsed.success) return current;
+    // Junta, por lista, os itens com problema (ex.: items[2]).
+    const drop = new Map<string, Set<number>>();
+    for (const issue of parsed.error.issues) {
+      const [field, index] = issue.path;
+      if (typeof field === "string" && typeof index === "number" && Array.isArray(current[field])) {
+        if (!drop.has(field)) drop.set(field, new Set());
+        drop.get(field)!.add(index);
+      }
+    }
+    if (drop.size === 0) return current;
+    const next: Record<string, unknown> = { ...current };
+    for (const [field, indexes] of drop) {
+      next[field] = (current[field] as unknown[]).filter((_, i) => !indexes.has(i));
+    }
+    current = next;
+  }
+  return current;
+}
 
 export function buildLiveDocument(
   baseDocument: SiteDocument,
@@ -32,7 +67,7 @@ export function buildLiveDocument(
         {
           key: section.section_key,
           module: section.module_key,
-          content: section.content,
+          content: previewableContent(section.module_key, section.content),
           settings: section.settings,
         },
       ];

@@ -105,10 +105,29 @@ function LayoutSketch({ moduleKey, layout }: { moduleKey: string; layout: string
     if (layout === "fundo") body = <>{photo(2, 2, 56, 36)}{text(8, 14, 26)}</>;
     else if (layout === "centro") body = text(17, 13, 26);
     else if (layout === "circulo") body = <>{photo(23, 3, 14, 14, true)}{text(17, 21, 26)}</>;
+    else if (layout === "texto-foto-texto")
+      body = (
+        <>
+          <rect x={12} y={3} width={36} height={3} rx={1.5} className="sk-strong" />
+          {photo(6, 10, 48, 15)}
+          <rect x={12} y={29} width={36} height={2} rx={1} />
+          <rect x={18} y={33} width={24} height={3} rx={1.5} className="sk-strong" />
+        </>
+      );
     else body = <>{text(5, 13, 26)}{photo(36, 6, 19, 28)}</>;
   } else if (moduleKey === "about") {
     if (layout === "texto") body = <>{text(10, 8, 40)}{text(10, 22, 34)}</>;
     else if (layout === "foto-larga") body = <>{photo(6, 4, 48, 14)}{text(10, 23, 40)}</>;
+    else if (layout === "texto-foto-texto")
+      body = (
+        <>
+          <rect x={10} y={3} width={40} height={3} rx={1.5} className="sk-strong" />
+          <rect x={10} y={9} width={32} height={2} rx={1} />
+          {photo(6, 14, 48, 12)}
+          <rect x={10} y={30} width={40} height={2} rx={1} />
+          <rect x={10} y={34} width={28} height={2} rx={1} />
+        </>
+      );
     else {
       const left = layout === "foto-esquerda";
       body = <>{photo(left ? 5 : 36, 6, 19, 28)}{text(left ? 29 : 5, 13, 26)}</>;
