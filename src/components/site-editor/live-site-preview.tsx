@@ -47,8 +47,15 @@ const MOBILE = {
 } as const;
 
 const DESKTOP_WIDTH = 1280;
-/** Tela mais "alta" considerada no desktop (1280 × 900 ≈ 0,7). */
-const DESKTOP_MAX_ASPECT = 0.7;
+/**
+ * Proporção da caixa da prévia no desktop: uma tela de notebook (16:10,
+ * 1280 × 800). Antes a caixa ocupava a coluna toda e virava uma faixa alta.
+ */
+const DESKTOP_SCREEN_ASPECT = 0.625;
+/** Espaço da janela reservado ao topo do portal e à barra da prévia. */
+const DESKTOP_CHROME_RESERVE = 170;
+/** Respiro entre o menu fixo do site e a seção em foco. */
+const FOCUS_TOP_GAP = 32;
 
 const ZOOM_MIN = 0.4;
 const ZOOM_MAX = 1.25;
@@ -69,7 +76,11 @@ export function LiveSitePreview({
   const device: PreviewDevice = chosenDevice ?? (narrow ? "mobile" : "desktop");
   const [fitScale, setFitScale] = useState(0.4);
   const [zoom, setZoom] = useState(1);
-  const [desktopFrameH, setDesktopFrameH] = useState(720);
+  // Caixa do desktop: no mínimo uma tela 16:10; cresce até a altura da
+  // janela para mostrar inteira a seção em edição.
+  const [desktopBox, setDesktopBox] = useState({ base: 450, max: 720 });
+  /** Altura (em px do site) para mostrar a seção em foco inteira; 0 sem foco. */
+  const [focusHeight, setFocusHeight] = useState(0);
   const deferredDocument = useDeferredValue(document);
   const deferredPost = useDeferredValue(post);
   const linkBasePath = previewBasePath ?? fullPreviewHref;
@@ -98,16 +109,25 @@ export function LiveSitePreview({
         return;
       }
 
-      setDesktopFrameH(availableH);
-      setFitScale(
-        Math.min(1, Math.max(0.25, availableW / DESKTOP_WIDTH)),
-      );
+      const fit = Math.min(1, Math.max(0.25, availableW / DESKTOP_WIDTH));
+      // Altura de uma tela de computador para essa largura, sem passar da janela.
+      const maxH = Math.max(200, window.innerHeight - DESKTOP_CHROME_RESERVE);
+      setDesktopBox({
+        base: Math.round(Math.min(DESKTOP_WIDTH * fit * DESKTOP_SCREEN_ASPECT, maxH)),
+        max: Math.round(maxH),
+      });
+      setFitScale(fit);
     };
 
     updateScale();
     const observer = new ResizeObserver(updateScale);
     observer.observe(frame);
-    return () => observer.disconnect();
+    // A altura máxima no desktop depende da janela, não só da coluna.
+    window.addEventListener("resize", updateScale);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", updateScale);
+    };
   }, [device, phoneOuterHeight, phoneOuterWidth]);
 
   useEffect(() => {
@@ -125,12 +145,32 @@ export function LiveSitePreview({
     if (!target) {
       return;
     }
+    // As medidas da tela vêm com o zoom da prévia; a rolagem é em px do
+    // site. Converte antes de somar (sem isso a seção parava fora do lugar).
+    const boxRect = scrollBox.getBoundingClientRect();
+    const zoomed = scrollBox.offsetHeight > 0 ? boxRect.height / scrollBox.offsetHeight : 1;
+    // O menu do topo do site fica fixo ao rolar (no celular passa de 120px):
+    // a seção para logo abaixo dele, senão o começo dela fica escondido.
+    const stickyTop = Array.from(
+      root.querySelectorAll<HTMLElement>("header, [class$='-top'], [class*='-top ']"),
+    ).find((element) => getComputedStyle(element).position === "sticky");
+    const gap = (stickyTop?.offsetHeight ?? 0) + FOCUS_TOP_GAP;
     const top =
-      target.getBoundingClientRect().top -
-      scrollBox.getBoundingClientRect().top +
+      (target.getBoundingClientRect().top - boxRect.top) / (zoomed || 1) +
       scrollBox.scrollTop -
-      72;
+      gap;
     scrollBox.scrollTo({ top, behavior: "smooth" });
+    // A caixa cresce para a seção caber inteira (medida após o desenho).
+    // Altura que a caixa precisa (px do site): o trecho acima da seção que
+    // fica à vista (folga do topo, ou o menu do site quando ela está no
+    // começo da página), a própria seção e um respiro embaixo.
+    const timer = window.setTimeout(() => {
+      const contentTop = root.getBoundingClientRect().top;
+      const offset = (target.getBoundingClientRect().top - contentTop) / (zoomed || 1);
+      const lead = Math.max(0, Math.min(gap, offset));
+      setFocusHeight(lead + target.offsetHeight + 32);
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [focusSectionKey, deferredDocument, deferredPost, device, zoom]);
 
   useEffect(() => {
@@ -187,14 +227,22 @@ export function LiveSitePreview({
 
   const scale = fitScale * zoom;
   const zoomPercent = Math.round(zoom * 100);
+  const desktopFrameH = Math.round(
+    Math.min(
+      desktopBox.max,
+      Math.max(
+        desktopBox.base,
+        focusSectionKey && focusHeight ? focusHeight * scale : 0,
+      ),
+    ),
+  );
   const desktopSiteVh = Math.round(desktopFrameH / scale);
-  // Altura de "tela" que o site enxerga (100vh). A caixa de rolagem usa a
-  // altura toda da prévia, mas uma tela de computador de 1280px de largura
-  // não passa de ~900px de altura: sem o teto, numa prévia alta e estreita
-  // a abertura do site ganhava um vão branco enorme.
+  // Altura de "tela" que o site enxerga (100vh): a de um notebook (1280 × 800),
+  // fixa. Assim a abertura tem o tamanho real de uma tela, e a caixa crescer
+  // para mostrar outra seção não muda o desenho do site.
   const desktopViewportH = Math.min(
     desktopSiteVh,
-    Math.round(DESKTOP_WIDTH * DESKTOP_MAX_ASPECT),
+    Math.round(DESKTOP_WIDTH * DESKTOP_SCREEN_ASPECT),
   );
 
   return (
@@ -272,9 +320,9 @@ export function LiveSitePreview({
 
       <div
         ref={frameRef}
-        className={`relative min-h-0 flex-1 overflow-hidden rounded-xl border border-[var(--portal-line-strong)] ${
+        className={`relative min-h-0 overflow-hidden rounded-xl border border-[var(--portal-line-strong)] ${
           device === "mobile"
-            ? "overflow-auto bg-[radial-gradient(ellipse_at_center,#2d2b28_0%,#181614_60%,#100e0c_100%)]"
+            ? "flex-1 overflow-auto bg-[radial-gradient(ellipse_at_center,#2d2b28_0%,#181614_60%,#100e0c_100%)]"
             : "live-preview-desk p-2"
         }`}
       >
@@ -336,6 +384,7 @@ export function LiveSitePreview({
               style={{
                 width: DESKTOP_WIDTH * scale,
                 height: desktopFrameH,
+                transition: "height 0.25s ease",
               }}
             >
               <div

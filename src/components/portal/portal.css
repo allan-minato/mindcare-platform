@@ -14613,6 +14613,11 @@ a.mc-segmented-item {
   margin: 0 auto;
   padding: 1.5rem 1.25rem 3rem;
 }
+/* Passos com prévia ao lado (Seus textos, Visual): mais largura para a
+   prévia parecer uma tela de computador, e não uma faixa estreita. */
+.mc-onboarding-main:has(.site-editor-workspace, .theme-workspace) {
+  max-width: 1440px;
+}
 .mc-onboarding-hero {
   margin-bottom: 1.5rem;
 }

@@ -38,7 +38,7 @@ export function SiteEditorWorkspace({
   );
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div className="site-editor-workspace flex min-h-0 flex-1 flex-col">
       <div className="flex items-center gap-2 border-b border-[var(--portal-line)] bg-white px-5 py-2 lg:hidden">
         <SegmentedTab
           active={mobileTab === "edit"}
