@@ -8,6 +8,7 @@ export type LiveBlogPostFields = {
   cover_image_url: string;
   seo_title: string;
   seo_description: string;
+  category?: string;
 };
 
 export function buildLiveBlogPost(
@@ -19,6 +20,11 @@ export function buildLiveBlogPost(
 
   const seoTitle = fields.seo_title.trim();
   const seoDescription = fields.seo_description.trim();
+  const category = fields.category?.trim() ?? "";
+  const baseSeo: Record<string, unknown> = {
+    ...(typeof base?.seo === "object" && base.seo ? base.seo : {}),
+  };
+  delete baseSeo.category;
 
   return {
     slug: fields.slug.trim() || "rascunho",
@@ -27,10 +33,12 @@ export function buildLiveBlogPost(
     body_markdown: fields.body_markdown,
     cover_image_url: coverOk && cover.length > 0 ? cover : null,
     published_at: base?.published_at ?? new Date().toISOString(),
+    updated_at: base?.updated_at ?? null,
     seo: {
-      ...(typeof base?.seo === "object" && base.seo ? base.seo : {}),
+      ...baseSeo,
       ...(seoTitle ? { title: seoTitle } : {}),
       ...(seoDescription ? { description: seoDescription } : {}),
+      ...(category ? { category } : {}),
     },
   };
 }

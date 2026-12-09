@@ -149,3 +149,57 @@ export const BLOG_TEMPLATES: BlogTemplate[] = [
 `,
   },
 ];
+
+/**
+ * Sugestões de assunto para um artigo, sem IA: os assuntos já usados em
+ * outros artigos e as áreas de atuação do site (curtas o bastante para um selo).
+ */
+export function topicSuggestions(
+  document: {
+    pages: Array<{ sections: Array<{ module: string; content: Record<string, unknown> }> }>;
+    blog: { posts: Array<{ seo: Record<string, unknown> }> };
+  },
+): string[] {
+  const used = document.blog.posts
+    .map((post) => post.seo.category)
+    .filter((value): value is string => typeof value === "string");
+  const areas = document.pages
+    .flatMap((page) => page.sections)
+    .filter((section) => section.module === "specialties")
+    .flatMap((section) => {
+      const items = section.content.items;
+      return Array.isArray(items) ? items : [];
+    })
+    .filter((item): item is string => typeof item === "string");
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of [...used, ...areas, "Saúde mental"]) {
+    const topic = raw.trim();
+    const key = topic.toLowerCase();
+    if (!topic || topic.length > 40 || seen.has(key)) continue;
+    seen.add(key);
+    out.push(topic);
+  }
+  return out.slice(0, 8);
+}
+
+/**
+ * Descrição de reserva de um artigo: o primeiro parágrafo de texto corrido
+ * (sem títulos, listas ou citações), sem marcação, cortado em ~155 caracteres.
+ * Evita que vários artigos usem a mesma descrição do site no Google.
+ */
+export function firstParagraphDescription(markdown: string, max = 155): string {
+  const paragraph = markdown
+    .replace(/\r\n/g, "\n")
+    .split(/\n\s*\n/)
+    .map((block) => block.trim())
+    .find((block) => block && !/^(#{1,6}\s|[-*]\s|\d+\.\s|>\s|---)/.test(block) && !/^\[.*\]$/.test(block));
+  if (!paragraph) return "";
+  const text = paragraph
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/[*_`]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (text.length <= max) return text;
+  return `${text.slice(0, max - 1).replace(/\s+\S*$/, "")}…`;
+}

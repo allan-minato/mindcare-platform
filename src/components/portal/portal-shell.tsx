@@ -150,8 +150,6 @@ function buildBreadcrumbs(
   if (section === "sites") {
     if (mode === "admin") {
       crumbs.push({ label: "Sites", href: "/admin/sites" });
-    } else {
-      crumbs.push({ label: "Início", href: rootHref });
     }
     if (segments[2] === "new") {
       crumbs.push({ label: "Novo site" });
@@ -243,8 +241,9 @@ export function PortalShell({
     }
     // Dentro de um site: "Sites / Nome do site / Área" — sem "Admin" e
     // com o nome real no lugar de "Editor".
+    // No portal do profissional, "Início" continua como primeiro item.
     return crumbs
-      .filter((_, index) => index > 0)
+      .filter((_, index) => mode === "app" || index > 0)
       .map((crumb) =>
         crumb.label === "Editor" ? { ...crumb, label: activeSite.name } : crumb,
       );

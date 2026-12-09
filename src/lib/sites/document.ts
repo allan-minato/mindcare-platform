@@ -44,6 +44,8 @@ export const siteDocumentBlogPostSchema = z.object({
   body_markdown: z.string().default(""),
   cover_image_url: z.string().nullable().optional(),
   published_at: z.string().nullable().optional(),
+  /** Última edição do artigo (snapshots antigos não têm). */
+  updated_at: z.string().nullable().optional(),
   seo: jsonObject,
 });
 

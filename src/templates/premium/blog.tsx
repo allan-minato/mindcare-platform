@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/lib/markdown";
+import { BlogAuthorBox, BlogRelated, blogExtrasCss } from "@/templates/blog/extras";
 import type {
   SiteDocument,
   SiteDocumentBlogPost,
@@ -72,6 +73,9 @@ export function PremiumBlogPost({
           <div className="pr-blog-body">
             <Markdown source={post.body_markdown} />
           </div>
+          <style>{blogExtrasCss}</style>
+          <BlogAuthorBox document={document} post={post} basePath={basePath} />
+          <BlogRelated document={document} post={post} basePath={basePath} />
           <p className="pr-blog-back">
             <a href={siteHref("/blog", basePath)}>← Voltar ao blog</a>
           </p>

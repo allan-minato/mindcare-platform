@@ -36,9 +36,11 @@ export function buildPublishedSitemapEntries(
   for (const post of blog.posts) {
     entries.push({
       url: publishedCanonicalUrl(published, `/blog/${post.slug}`),
-      lastModified: post.published_at
-        ? new Date(post.published_at)
-        : lastMod,
+      lastModified: post.updated_at
+        ? new Date(post.updated_at)
+        : post.published_at
+          ? new Date(post.published_at)
+          : lastMod,
       changeFrequency: "monthly",
       priority: 0.6,
     });

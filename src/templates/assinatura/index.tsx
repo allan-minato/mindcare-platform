@@ -1,6 +1,7 @@
 import { Fragment, type ReactNode } from "react";
 
 import type { SiteDocument } from "@/lib/sites/document";
+import { BlogLatest, blogExtrasCss, latestPostsAnchor } from "@/templates/blog/extras";
 import { BrandDivider } from "@/templates/assinatura/brand";
 import {
   assinaturaSectionsCss,
@@ -24,6 +25,14 @@ export function AssinaturaTemplate({
   basePath = "",
 }: AssinaturaTemplateProps) {
   const sections = homeSections(document);
+  const latestAnchor = latestPostsAnchor(sections);
+  const latest =
+    document.blog.enabled && document.blog.posts.length > 0 ? (
+    <ScrollReveal>
+      <style>{blogExtrasCss}</style>
+      <BlogLatest document={document} basePath={basePath} />
+    </ScrollReveal>
+    ) : null;
 
   return (
     <AssinaturaShell document={document} banner={banner} basePath={basePath}>
@@ -34,6 +43,7 @@ export function AssinaturaTemplate({
         if (!node) return null;
         return (
           <Fragment key={section.key}>
+            {section.key === latestAnchor ? latest : null}
             {DIVIDER_BEFORE.has(section.module) && sectionHasNavContent(section) ? (
               <BrandDivider document={document} />
             ) : null}
@@ -43,6 +53,7 @@ export function AssinaturaTemplate({
           </Fragment>
         );
       })}
+      {latestAnchor ? null : latest}
     </AssinaturaShell>
   );
 }

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/lib/markdown";
+import { BlogRelated, BlogUpdatedNote, blogExtrasCss } from "@/templates/blog/extras";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { revistaPostDate, revistaReadingTime, revistaReadingCss } from "@/templates/revista/reading";
 import { revistaSectionsCss } from "@/templates/revista/sections";
@@ -154,6 +155,11 @@ export function RevistaBlogPost({ document, post, banner, basePath = "" }: BlogP
             ) : null}
           </div>
         </aside>
+        <div className="rv-narrow">
+          <style>{blogExtrasCss}</style>
+          <BlogUpdatedNote post={post} />
+          <BlogRelated document={document} post={post} basePath={basePath} />
+        </div>
       </article>
     </RevistaShell>
   );

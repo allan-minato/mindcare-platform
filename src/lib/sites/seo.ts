@@ -1,3 +1,4 @@
+import { firstParagraphDescription } from "@/lib/sites/blog-helpers";
 import type { Metadata } from "next";
 import { z } from "zod";
 
@@ -421,7 +422,9 @@ export function postSeoMetadata(
   const seoDescription =
     typeof post.seo.description === "string" && post.seo.description.trim()
       ? post.seo.description.trim()
-      : post.excerpt?.trim() || siteSeo.description;
+      : post.excerpt?.trim() ||
+        firstParagraphDescription(post.body_markdown) ||
+        siteSeo.description;
 
   return {
     title: seoTitle,

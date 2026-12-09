@@ -38,8 +38,12 @@ export function BlogSettingsForm({
           name="title"
           required
           defaultValue={initialTitle}
+          placeholder="Ex.: Reflexões sobre saúde mental"
           className="portal-input"
         />
+        <p className="portal-hint">
+          Dê um nome com a sua cara. Sem um nome próprio, o site mostra só “Blog”.
+        </p>
         {state.fieldErrors?.title?.[0] ? (
           <p className="portal-error">{state.fieldErrors.title[0]}</p>
         ) : null}
@@ -51,6 +55,7 @@ export function BlogSettingsForm({
           name="intro"
           rows={3}
           defaultValue={initialIntro}
+          placeholder="Ex.: Textos curtos sobre ansiedade, sono e rotina, para quem quer entender antes de procurar ajuda."
           className="portal-input"
         />
       </div>

@@ -35,6 +35,8 @@ type LiveSitePreviewProps = {
   previewBasePath?: string;
   fullPreviewHref?: string;
   focusSectionKey?: string | null;
+  /** Seletor CSS de um trecho para acompanhar (tem prioridade sobre a seção). */
+  focusSelector?: string | null;
   badge?: string;
   className?: string;
   /**
@@ -72,6 +74,7 @@ export function LiveSitePreview({
   previewBasePath,
   fullPreviewHref,
   focusSectionKey,
+  focusSelector,
   badge = "Prévia ao vivo",
   className,
   fillHeight = false,
@@ -139,7 +142,7 @@ export function LiveSitePreview({
   }, [device, fillHeight, phoneOuterHeight, phoneOuterWidth]);
 
   useEffect(() => {
-    if (!focusSectionKey) {
+    if (!focusSectionKey && !focusSelector) {
       return;
     }
     const root = contentRef.current;
@@ -148,7 +151,7 @@ export function LiveSitePreview({
       return;
     }
     const target = root.querySelector<HTMLElement>(
-      `#${CSS.escape(focusSectionKey)}`,
+      focusSelector || `#${CSS.escape(focusSectionKey ?? "")}`,
     );
     if (!target) {
       return;
@@ -179,7 +182,7 @@ export function LiveSitePreview({
       setFocusHeight(lead + target.offsetHeight + 32);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [focusSectionKey, deferredDocument, deferredPost, device, zoom]);
+  }, [focusSectionKey, focusSelector, deferredDocument, deferredPost, device, zoom]);
 
   useEffect(() => {
     const root = contentRef.current;
@@ -240,7 +243,7 @@ export function LiveSitePreview({
       desktopBox.max,
       Math.max(
         desktopBox.base,
-        focusSectionKey && focusHeight ? focusHeight * scale : 0,
+        (focusSectionKey || focusSelector) && focusHeight ? focusHeight * scale : 0,
       ),
     ),
   );

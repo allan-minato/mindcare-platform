@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/lib/markdown";
+import { BlogAuthorBox, BlogRelated, blogExtrasCss } from "@/templates/blog/extras";
 import type {
   SiteDocument,
   SiteDocumentBlogPost,
@@ -184,14 +185,13 @@ export function AcolhedorBlogPost({
               alt={post.title}
               className="acolhedor-blog-cover"
             />
-          ) : (
-            <div className="acolhedor-blog-article-banner" aria-hidden="true">
-              <span>{post.title}</span>
-            </div>
-          )}
+          ) : null}
           <div className="acolhedor-blog-body">
             <Markdown source={post.body_markdown} />
           </div>
+          <style>{blogExtrasCss}</style>
+          <BlogAuthorBox document={document} post={post} basePath={basePath} />
+          <BlogRelated document={document} post={post} basePath={basePath} />
           <div className="acolhedor-blog-article-foot">
             <a
               href={siteHref("/blog", basePath)}
@@ -235,10 +235,7 @@ function postCategory(post: SiteDocumentBlogPost) {
   if (typeof fromSeo === "string" && fromSeo.trim()) {
     return fromSeo.trim();
   }
-  const title = post.title.toLowerCase();
-  if (title.includes("depress")) return "Depressão";
-  if (title.includes("ansied") || title.includes("tag")) return "Ansiedade";
-  if (title.includes("tcc") || title.includes("pensamento")) return "TCC";
+  // Sem assunto escolhido: um selo neutro (antes era adivinhado pelo título).
   return "Saúde mental";
 }
 

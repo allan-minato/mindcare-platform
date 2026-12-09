@@ -17511,3 +17511,99 @@ li[data-when="amanha"] .beta-vision-when {
     radial-gradient(62% 44% at 50% 100%, color-mix(in srgb, var(--thumb-accent) 55%, var(--thumb-bg)) 98%, transparent),
     linear-gradient(160deg, color-mix(in srgb, var(--thumb-accent) 22%, var(--thumb-bg)), color-mix(in srgb, var(--thumb-accent) 10%, var(--thumb-bg)));
 }
+
+/* Blog · editor: assunto com sugestões e área de texto que cresce */
+.blog-topics { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.5rem; }
+.blog-topic {
+  padding: 0.3rem 0.7rem;
+  border: 1px solid var(--portal-line);
+  border-radius: 999px;
+  background: var(--portal-paper-elevated);
+  font: inherit;
+  font-size: 0.8rem;
+  color: var(--portal-ink);
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+.blog-topic:hover { border-color: var(--portal-sage-border); }
+.blog-topic[aria-pressed="true"] {
+  border-color: var(--portal-sage);
+  background: var(--portal-sage-soft);
+  color: var(--portal-sage);
+  font-weight: 650;
+}
+.blog-editor .mc-md-editor-content { min-height: 26rem; }
+
+/* Blog · editor: "Como aparece no Google" em destaque (o artigo é a porta
+   de entrada do site pela busca). */
+.blog-google {
+  border-color: var(--portal-sage-border);
+  background:
+    radial-gradient(110% 70% at 100% 0%, rgba(31, 87, 66, 0.09), transparent 60%),
+    var(--mc-card, #fff);
+  box-shadow: 0 18px 40px -28px rgba(18, 52, 40, 0.55);
+}
+.blog-google-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.blog-google-eyebrow {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--portal-sage);
+}
+.blog-google-title { margin: 0.2rem 0 0; font-size: 1.15rem; font-weight: 750; color: var(--portal-ink); }
+.blog-google-status {
+  flex: none;
+  padding: 0.3rem 0.7rem;
+  border-radius: 999px;
+  background: rgba(214, 168, 92, 0.18);
+  color: #8a5a12;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.blog-google-status[data-ok="true"] { background: var(--portal-sage-soft); color: var(--portal-sage); }
+.blog-google-lead { margin: 0.4rem 0 0.9rem; font-size: 0.88rem; line-height: 1.5; color: var(--portal-muted); }
+.blog-google-device { display: flex; margin-bottom: 0.6rem; }
+.blog-google-serp { box-shadow: 0 8px 22px -16px rgba(0, 0, 0, 0.35); }
+.blog-google-serp[data-device="mobile"] { max-width: 380px; }
+.blog-google-checks {
+  display: grid;
+  gap: 0.4rem;
+  margin: 0.9rem 0 1rem;
+  padding: 0;
+  list-style: none;
+}
+.blog-google-checks li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: var(--portal-ink);
+}
+.blog-google-check-mark {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 1.15rem;
+  height: 1.15rem;
+  margin-top: 0.05rem;
+  border-radius: 999px;
+  background: rgba(214, 168, 92, 0.22);
+  color: #8a5a12;
+  font-size: 0.7rem;
+  font-weight: 800;
+}
+.blog-google-checks li[data-ok="true"] .blog-google-check-mark {
+  background: var(--portal-sage);
+  color: #fff;
+}
+.blog-google-checks li[data-ok="true"] { color: var(--portal-muted); }
+.blog-body-goal { color: var(--portal-muted); }
+.blog-body-stats[data-good="true"] .blog-body-goal { color: var(--portal-sage); font-weight: 650; }

@@ -67,6 +67,12 @@ export const sitePostFormSchema = z.object({
     .trim()
     .max(500)
     .transform(emptyToNull),
+  /** Assunto do artigo (o selo acima do título no site). */
+  category: z
+    .string()
+    .trim()
+    .max(40, "Assunto com no máximo 40 caracteres.")
+    .transform(emptyToNull),
 });
 
 export type SitePostFormValues = z.infer<typeof sitePostFormSchema>;
@@ -102,6 +108,7 @@ export function parseSitePostForm(formData: FormData) {
     status: String(formData.get("status") ?? "draft"),
     seo_title: String(formData.get("seo_title") ?? ""),
     seo_description: String(formData.get("seo_description") ?? ""),
+    category: String(formData.get("category") ?? ""),
   });
 }
 
@@ -116,5 +123,6 @@ export function postSeoFromForm(values: SitePostFormValues) {
   const seo: Record<string, string> = {};
   if (values.seo_title) seo.title = values.seo_title;
   if (values.seo_description) seo.description = values.seo_description;
+  if (values.category) seo.category = values.category;
   return seo;
 }

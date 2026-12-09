@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/lib/markdown";
+import { BlogAuthorBox, BlogRelated, blogExtrasCss } from "@/templates/blog/extras";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { BrandMark } from "@/templates/assinatura/brand";
 import { AssinaturaShell } from "@/templates/assinatura/shell";
@@ -69,6 +70,9 @@ export function AssinaturaBlogPost({ document, post, banner, basePath = "" }: Bl
           <div className="as-blog-body">
             <Markdown source={post.body_markdown} />
           </div>
+          <style>{blogExtrasCss}</style>
+          <BlogAuthorBox document={document} post={post} basePath={basePath} />
+          <BlogRelated document={document} post={post} basePath={basePath} />
         </div>
       </article>
     </AssinaturaShell>

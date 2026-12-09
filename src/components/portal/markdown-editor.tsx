@@ -13,6 +13,8 @@ type MarkdownEditorProps = {
   placeholder?: string;
   id?: string;
   ariaLabel?: string;
+  /** Bloco (parágrafo, título, lista…) onde está o cursor, a partir de 0. */
+  onActiveBlock?: (index: number | null) => void;
 };
 
 /**
@@ -33,9 +35,15 @@ export function MarkdownEditor({
   placeholder = "Escreva aqui…",
   id,
   ariaLabel = "Texto do artigo",
+  onActiveBlock,
 }: MarkdownEditorProps) {
   // Último Markdown que o editor emitiu: evita reaplicar o próprio texto.
   const lastEmitted = useRef(value);
+  // O editor guarda os callbacks da 1ª renderização: lê sempre o atual.
+  const activeBlockRef = useRef(onActiveBlock);
+  useEffect(() => {
+    activeBlockRef.current = onActiveBlock;
+  }, [onActiveBlock]);
 
   const editor = useEditor({
     immediatelyRender: false,
@@ -63,6 +71,12 @@ export function MarkdownEditor({
         "aria-label": ariaLabel,
         ...(id ? { id } : {}),
       },
+    },
+    onSelectionUpdate: ({ editor: current }) => {
+      activeBlockRef.current?.(current.state.selection.$from.index(0));
+    },
+    onFocus: ({ editor: current }) => {
+      activeBlockRef.current?.(current.state.selection.$from.index(0));
     },
     onUpdate: ({ editor: current }) => {
       const markdown = toSiteMarkdown(current.getMarkdown());

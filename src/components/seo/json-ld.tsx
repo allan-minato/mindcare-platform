@@ -11,6 +11,25 @@ import {
   socialProfileUrls,
 } from "@/lib/sites/seo";
 
+const COUNCIL_NAMES: Record<string, string> = {
+  CRP: "Conselho Regional de Psicologia",
+  CRM: "Conselho Regional de Medicina",
+};
+
+/** Registro profissional (CRP/CRM) no formato que o Google entende. */
+function credentialLd(pro: SiteDocument["professional"]): Record<string, unknown> | null {
+  const council = pro.council?.trim().toUpperCase();
+  const number = pro.registration_number?.trim();
+  if (!council || !number) return null;
+  const councilName = COUNCIL_NAMES[council];
+  return {
+    "@type": "EducationalOccupationalCredential",
+    credentialCategory: "Registro profissional",
+    name: `${council} ${number}`,
+    ...(councilName ? { recognizedBy: { "@type": "Organization", name: councilName } } : {}),
+  };
+}
+
 function JsonLdScript({ data }: { data: Record<string, unknown> }) {
   return (
     <script
@@ -81,6 +100,10 @@ export function SiteJsonLd({
   }
   if (sameAs.length > 0) {
     person.sameAs = sameAs;
+  }
+  const credential = credentialLd(pro);
+  if (credential) {
+    person.hasCredential = credential;
   }
 
   const address = officeAddress(
@@ -203,9 +226,35 @@ export function ArticleJsonLd({
   blogUrl: string;
 }) {
   const meta = postSeoMetadata(document, post);
-  const author = professionalDisplayName(document.professional);
+  const pro = document.professional;
   const seo = seoFromDocument(document);
   const publishedAt = post.published_at ?? undefined;
+  // Só conta como atualização se for depois da publicação.
+  const modifiedAt =
+    post.updated_at && publishedAt && post.updated_at > publishedAt ? post.updated_at : publishedAt;
+  const sameAs = socialProfileUrls(document);
+  const credential = credentialLd(pro);
+  const aboutKey = document.pages
+    .flatMap((page) => page.sections)
+    .find((section) => section.module === "about")?.key;
+  const category = typeof post.seo.category === "string" ? post.seo.category.trim() : "";
+  const words = post.body_markdown.trim().split(/\s+/).filter(Boolean).length;
+
+  // Quem escreveu, com especialidade e registro: em temas de saúde o Google
+  // pesa quem é o autor. Mesmo @id da pessoa descrita na página inicial.
+  const author: Record<string, unknown> = {
+    "@type": "Person",
+    "@id": `${homeUrl}#person`,
+    name: professionalDisplayName(pro),
+    url: aboutKey ? `${homeUrl.replace(/\/$/, "")}/#${aboutKey}` : homeUrl,
+  };
+  if (pro.photo_url) author.image = pro.photo_url;
+  if (pro.specialty) author.jobTitle = pro.specialty;
+  if (credential) author.hasCredential = credential;
+  if (sameAs.length > 0) author.sameAs = sameAs;
+  if (seo.locality) {
+    author.address = { "@type": "PostalAddress", addressLocality: seo.locality };
+  }
 
   const data: Record<string, unknown> = {
     "@context": "https://schema.org",
@@ -213,27 +262,20 @@ export function ArticleJsonLd({
     headline: meta.title,
     description: meta.description,
     url,
+    mainEntityOfPage: url,
     inLanguage: "pt-BR",
-    author: {
-      "@type": "Person",
-      name: author,
-      ...(seo.locality
-        ? {
-            address: {
-              "@type": "PostalAddress",
-              addressLocality: seo.locality,
-            },
-          }
-        : {}),
-    },
+    author,
+    publisher: { "@id": `${homeUrl}#person` },
   };
+  if (category) data.articleSection = category;
+  if (words > 0) data.wordCount = words;
 
   if (meta.ogImage) {
     data.image = meta.ogImage;
   }
   if (publishedAt) {
     data.datePublished = publishedAt;
-    data.dateModified = publishedAt;
+    data.dateModified = modifiedAt;
   }
 
   return (

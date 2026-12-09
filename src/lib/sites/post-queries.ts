@@ -97,7 +97,8 @@ export function blogSettingsFromSiteSeo(seo: Record<string, unknown>): {
     title:
       typeof blog.title === "string" && blog.title.trim()
         ? blog.title.trim()
-        : "Reflexões sobre saúde mental",
+        : // O mesmo padrão do snapshot do site (build no banco): "Blog".
+          "Blog",
     intro: typeof blog.intro === "string" ? blog.intro : "",
   };
 }
