@@ -53,6 +53,7 @@ const STEPS = [
   },
 ] as const;
 
+/** Só ideias: o campo é livre e cada sugestão tocada entra junto ao texto. */
 const SPECIALTY_HINTS: Record<string, string[]> = {
   crp: [
     "Psicologia Clínica",
@@ -69,6 +70,25 @@ const SPECIALTY_HINTS: Record<string, string[]> = {
     "Psiquiatria Forense",
   ],
 };
+
+const SPECIALTY_SEPARATOR = ", ";
+
+function specialtyParts(value: string): string[] {
+  return value
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean);
+}
+
+/** Junta a sugestão ao que já está escrito, ou tira se já estiver lá. */
+function toggleSpecialty(value: string, hint: string): string {
+  const parts = specialtyParts(value);
+  const has = parts.some((part) => part.toLowerCase() === hint.toLowerCase());
+  const next = has
+    ? parts.filter((part) => part.toLowerCase() !== hint.toLowerCase())
+    : [...parts, hint];
+  return next.join(SPECIALTY_SEPARATOR);
+}
 
 const initialState: PortalProfessionalActionState = {};
 
@@ -337,22 +357,37 @@ export function ProfileSetupWizard({
                 id="specialty"
                 name="specialty"
                 className="portal-input"
-                placeholder="Escreva ou toque numa sugestão"
+                placeholder={
+                  values.council === "crm"
+                    ? "Ex.: Psiquiatria, com foco em ansiedade e depressão"
+                    : "Ex.: Psicologia clínica, com foco em ansiedade"
+                }
+                maxLength={200}
                 value={values.specialty}
                 onChange={(e) => set("specialty", e.target.value)}
               />
-              <div className="setup-chips" aria-label="Sugestões de especialidade">
-                {specialtyHints.map((hint) => (
-                  <button
-                    key={hint}
-                    type="button"
-                    className="setup-chip"
-                    aria-pressed={values.specialty === hint}
-                    onClick={() => set("specialty", hint)}
-                  >
-                    {hint}
-                  </button>
-                ))}
+              <p className="portal-hint">
+                Escreva com as suas palavras, do jeito que quer aparecer no site. Se ajudar, toque
+                numa ideia abaixo para juntar ao texto.
+              </p>
+              <div className="setup-chips" aria-label="Ideias de especialidade">
+                {specialtyHints.map((hint) => {
+                  const included = specialtyParts(values.specialty).some(
+                    (part) => part.toLowerCase() === hint.toLowerCase(),
+                  );
+                  return (
+                    <button
+                      key={hint}
+                      type="button"
+                      className="setup-chip"
+                      aria-pressed={included}
+                      onClick={() => set("specialty", toggleSpecialty(values.specialty, hint))}
+                    >
+                      {included ? "✓ " : "+ "}
+                      {hint}
+                    </button>
+                  );
+                })}
               </div>
             </Field>
           </fieldset>
