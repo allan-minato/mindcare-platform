@@ -2094,6 +2094,79 @@ a.portal-btn-danger:hover {
   background: var(--portal-surface-tint);
 }
 
+/* Cabeçalho do cartão: a faixa inteira abre e fecha. */
+.mc-section-card-head {
+  cursor: pointer;
+  flex-wrap: nowrap;
+}
+.mc-section-card-head:hover .mc-section-chevron {
+  background: var(--portal-paper-subtle);
+  color: var(--portal-ink);
+}
+.mc-section-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-shrink: 0;
+}
+/* Interruptor com o nome do estado: "No site" ou "Oculta". */
+.mc-section-visibility {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  cursor: pointer;
+}
+.mc-section-visibility-label {
+  min-width: 3.4rem;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--portal-sage);
+}
+.mc-section-card[data-hidden="true"] .mc-section-visibility-label {
+  color: var(--portal-muted);
+}
+.mc-section-chevron {
+  width: 30px;
+  height: 30px;
+  display: inline-grid;
+  place-items: center;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--portal-muted);
+  cursor: pointer;
+  transition: transform 0.2s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.mc-section-chevron[data-open="true"] {
+  transform: rotate(180deg);
+  color: var(--portal-sage);
+}
+/* Ordem da seção no site: só com o cartão aberto, com texto claro. */
+.mc-section-order {
+  margin-top: 1.1rem;
+  padding-top: 0.85rem;
+  border-top: 1px dashed var(--portal-line);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  color: var(--portal-muted);
+}
+.mc-section-order strong {
+  color: var(--portal-ink);
+}
+.mc-section-order-actions {
+  display: flex;
+  gap: 0.4rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-section-chevron {
+    transition: none;
+  }
+}
+
 .mc-icon-btn {
   width: 28px;
   height: 28px;

@@ -20,10 +20,9 @@ import {
   type TemplateSwitcherConfig,
 } from "@/app/(admin)/admin/sites/template-switcher";
 import {
+  IconArrowDown,
+  IconArrowUp,
   IconChevronDown,
-  IconChevronUp,
-  IconEye,
-  IconEyeOff,
 } from "@/components/portal/icons";
 import { SiteEditorWorkspace } from "@/components/site-editor/site-editor-workspace";
 import type { LiveEditorSection } from "@/components/site-editor/build-live-document";
@@ -280,6 +279,18 @@ export function SiteSectionsEditor({
     });
   }
 
+  // Move e mantém a seção à vista (o cartão troca de lugar na lista).
+  function moveSectionAndFollow(section: LiveEditorSection, index: number, direction: -1 | 1) {
+    moveSection(index, direction);
+    setFocusSectionKey(section.section_key);
+    window.setTimeout(() => {
+      document
+        .getElementById(`editor-section-${section.id}`)
+        ?.querySelector(".mc-section-order")
+        ?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 60);
+  }
+
   function toggleExpand(section: LiveEditorSection) {
     setExpandedIds((prev) => {
       const nextOpen = !prev[section.id];
@@ -444,7 +455,14 @@ export function SiteSectionsEditor({
                 data-hidden={!section.is_visible ? "true" : "false"}
                 onFocusCapture={() => setFocusSectionKey(section.section_key)}
               >
-                <div className="mc-section-card-head">
+                <div
+                  className="mc-section-card-head"
+                  onClick={(event) => {
+                    // A faixa toda abre e fecha; o interruptor e os botões têm ação própria.
+                    if ((event.target as HTMLElement).closest("button, label, input")) return;
+                    toggleExpand(section);
+                  }}
+                >
                   <button
                     type="button"
                     className="mc-section-toggle"
@@ -481,76 +499,47 @@ export function SiteSectionsEditor({
                     </span>
                   </button>
 
-                  <div className="flex items-center gap-1.5">
+                  <div className="mc-section-head-actions">
                     <label
-                      className="mc-switch mr-1"
+                      className="mc-section-visibility"
                       title={
                         section.is_visible
-                          ? "Ocultar seção no site"
-                          : "Exibir seção no site"
+                          ? "Aparece no site. Desligue para ocultar esta seção."
+                          : "Oculta no site. Ligue para mostrar esta seção."
                       }
                     >
-                      <input
-                        type="checkbox"
-                        checked={section.is_visible}
-                        onChange={(event) => {
-                          const visible = event.target.checked;
-                          setSections((current) =>
-                            current.map((item, itemIndex) =>
-                              itemIndex === index
-                                ? { ...item, is_visible: visible }
-                                : item,
-                            ),
-                          );
-                        }}
-                      />
-                      <span className="mc-switch-track" aria-hidden="true" />
-                      <span className="sr-only">Visível</span>
+                      <span className="mc-switch">
+                        <input
+                          type="checkbox"
+                          checked={section.is_visible}
+                          aria-label={`Mostrar ${moduleLabel(section.module_key)} no site`}
+                          onChange={(event) => {
+                            const visible = event.target.checked;
+                            setSections((current) =>
+                              current.map((item, itemIndex) =>
+                                itemIndex === index
+                                  ? { ...item, is_visible: visible }
+                                  : item,
+                              ),
+                            );
+                          }}
+                        />
+                        <span className="mc-switch-track" aria-hidden="true" />
+                      </span>
+                      <span className="mc-section-visibility-label" aria-hidden="true">
+                        {section.is_visible ? "No site" : "Oculta"}
+                      </span>
                     </label>
 
-                    <span
-                      className="text-[var(--portal-muted)] mr-1"
-                      aria-hidden="true"
-                    >
-                      {section.is_visible ? (
-                        <IconEye size={14} />
-                      ) : (
-                        <IconEyeOff size={14} />
-                      )}
-                    </span>
-
                     <button
                       type="button"
-                      className="mc-icon-btn"
-                      disabled={index === 0}
-                      onClick={() => moveSection(index, -1)}
-                      title="Mover para cima"
-                      aria-label={`Mover ${moduleLabel(section.module_key)} para cima`}
-                    >
-                      <IconChevronUp size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="mc-icon-btn"
-                      disabled={index === sections.length - 1}
-                      onClick={() => moveSection(index, 1)}
-                      title="Mover para baixo"
-                      aria-label={`Mover ${moduleLabel(section.module_key)} para baixo`}
-                    >
-                      <IconChevronDown size={15} />
-                    </button>
-                    <button
-                      type="button"
-                      className="mc-icon-btn"
+                      className="mc-section-chevron"
+                      data-open={expanded ? "true" : undefined}
                       onClick={() => toggleExpand(section)}
-                      aria-label={expanded ? "Recolher seção" : "Expandir seção"}
-                      title={expanded ? "Recolher" : "Expandir"}
+                      aria-label={expanded ? "Fechar seção" : "Abrir seção"}
+                      title={expanded ? "Fechar" : "Abrir"}
                     >
-                      {expanded ? (
-                        <IconChevronUp size={15} />
-                      ) : (
-                        <IconChevronDown size={15} />
-                      )}
+                      <IconChevronDown size={16} />
                     </button>
                   </div>
                 </div>
@@ -605,6 +594,31 @@ export function SiteSectionsEditor({
                         );
                       }}
                     />
+                    <div className="mc-section-order">
+                      <span>
+                        Posição no site: <strong>{index + 1}</strong> de {sections.length}
+                      </span>
+                      <div className="mc-section-order-actions">
+                        <button
+                          type="button"
+                          className="portal-btn portal-btn-ghost portal-btn-sm"
+                          disabled={index === 0}
+                          onClick={() => moveSectionAndFollow(section, index, -1)}
+                        >
+                          <IconArrowUp size={14} />
+                          <span>Subir</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="portal-btn portal-btn-ghost portal-btn-sm"
+                          disabled={index === sections.length - 1}
+                          onClick={() => moveSectionAndFollow(section, index, 1)}
+                        >
+                          <IconArrowDown size={14} />
+                          <span>Descer</span>
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 ) : null}
               </section>
