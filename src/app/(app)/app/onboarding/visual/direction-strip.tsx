@@ -96,7 +96,7 @@ export function DirectionStrip({
           );
         })}
       </form>
-      <div className="direction-strip-models">
+      <div className="direction-strip-models" data-tour="modelos">
         <p className="direction-strip-models-title">
           Ou escolha você mesmo o modelo{" "}
           <span>(com as cores e fontes originais dele, para ajustar abaixo)</span>

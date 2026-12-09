@@ -68,6 +68,7 @@ export function SiteEditorWorkspace({
         </div>
 
         <div
+          data-tour="previa"
           className={`min-h-[70vh] border-t border-[var(--portal-line)] bg-[var(--portal-paper-subtle)] px-3 pb-3 pt-1 lg:sticky lg:top-[58px] lg:h-[calc(100dvh-58px)] lg:max-h-[calc(100dvh-58px)] lg:border-t-0 lg:border-l ${
             mobileTab === "preview" ? "block" : "hidden lg:block"
           }`}

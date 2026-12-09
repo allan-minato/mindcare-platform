@@ -139,7 +139,7 @@ export function ThemeShortcuts({
     : false;
 
   return (
-    <section className="theme-shortcuts" aria-label="Atalhos de estilo">
+    <section className="theme-shortcuts" aria-label="Atalhos de estilo" data-tour="estilos">
       <div className="theme-shortcuts-head">
         <span className="theme-shortcuts-title">Comece por um estilo pronto</span>
         <span className="theme-shortcuts-desc">

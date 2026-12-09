@@ -703,8 +703,15 @@ function GuidedTour({
         card.style.removeProperty("left");
         return;
       }
-      const r = el.getBoundingClientRect();
+      const full = el.getBoundingClientRect();
       const pad = 8;
+      // Alvo mais alto que a janela (uma lista longa): destaca só o começo,
+      // o que cabe acima do cartão, e o cartão fica logo embaixo.
+      const room = window.innerHeight - card.offsetHeight - 18 - 32;
+      const r =
+        !sheet && full.height > room
+          ? new DOMRect(full.left, full.top, full.width, Math.max(80, room - Math.max(0, full.top)))
+          : full;
       spot.dataset.visible = "true";
       spot.style.top = `${r.top - pad}px`;
       spot.style.left = `${r.left - pad}px`;
@@ -719,16 +726,24 @@ function GuidedTour({
       const h = card.offsetHeight;
       const gap = 18;
       let top: number;
+      let left = clamp(r.left, 16, window.innerWidth - w - 16);
       if (r.bottom + gap + h <= window.innerHeight - 16) top = r.bottom + gap;
       else if (r.top - gap - h >= 16) top = r.top - gap - h;
-      else top = window.innerHeight - h - 16;
+      else {
+        // Alvo alto (ex.: a prévia ocupando a janela): o cartão vai ao lado.
+        top = clamp(r.top + 16, 16, window.innerHeight - h - 16);
+        if (r.left - gap - w >= 16) left = r.left - gap - w;
+        else if (r.right + gap + w <= window.innerWidth - 16) left = r.right + gap;
+        else top = window.innerHeight - h - 16;
+      }
       card.style.top = `${top}px`;
-      card.style.left = `${clamp(r.left, 16, window.innerWidth - w - 16)}px`;
+      card.style.left = `${left}px`;
     };
 
     if (el) {
+      const tall = el.getBoundingClientRect().height > window.innerHeight * 0.6;
       el.scrollIntoView({
-        block: isSheetLayout() ? "start" : "center",
+        block: isSheetLayout() || tall ? "start" : "center",
         inline: "nearest",
         behavior: reducedMotion ? "auto" : "smooth",
       });

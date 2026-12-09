@@ -101,7 +101,7 @@ export function SeoStudio({ site, baseDocument, portal, resolve }: SeoStudioProp
 
   return (
     <div className="seo-studio">
-      <section className="ai-next seo-health mc-card-rise" aria-label="Sua presença no Google">
+      <section className="ai-next seo-health mc-card-rise" aria-label="Sua presença no Google" data-tour="saude">
         <div className="ai-next-top">
           <ScoreRing percent={summary.percent} />
           <div className="ai-next-text">
@@ -149,6 +149,7 @@ export function SeoStudio({ site, baseDocument, portal, resolve }: SeoStudioProp
 
       <PortalSection
         title="Como o Google entende você"
+        tourId="entende"
         description="O que o site informa ao Google para mostrar você nos resultados."
       >
         <SeoGoogleSummary document={baseDocument} />
@@ -157,6 +158,7 @@ export function SeoStudio({ site, baseDocument, portal, resolve }: SeoStudioProp
       <PortalSection
         title={`Checklist · ${summary.done} de ${summary.total} prontos`}
         description="O que já ajuda o site a ser encontrado e o que ainda falta."
+        tourId="checklist"
       >
         <SeoChecklist items={checklist} hideScore />
       </PortalSection>

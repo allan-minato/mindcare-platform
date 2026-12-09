@@ -22,12 +22,14 @@ export const ONBOARDING_GROUPS: ReadonlyArray<{
   key: string;
   label: string;
   steps: readonly OnboardingStepKey[];
+  /** Tela que o link da barra abre ao voltar a este passo (padrão: a primeira). */
+  entry?: OnboardingStepKey;
 }> = [
   { key: "dados", label: "Seus dados", steps: ["cadastro"] },
   // "Começar" só aparece se o site não foi criado ao salvar o cadastro, e a
   // revisão só quando a primeira geração não entrou sozinha no rascunho.
-  { key: "gerar", label: "Seus documentos", steps: ["comecar", "ia", "revisar"] },
-  { key: "visual", label: "Visual", steps: ["modelo", "visual"] },
+  { key: "gerar", label: "Seus documentos", steps: ["comecar", "ia", "revisar"], entry: "ia" },
+  { key: "visual", label: "Visual", steps: ["modelo", "visual"], entry: "visual" },
   { key: "textos", label: "Seus textos", steps: ["textos"] },
   { key: "google", label: "Aparecer no Google", steps: ["seo"] },
   { key: "enviar", label: "Enviar", steps: ["publicar"] },

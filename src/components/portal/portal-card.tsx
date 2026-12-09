@@ -27,6 +27,8 @@ type PortalSectionProps = {
   description?: string;
   action?: ReactNode;
   children: ReactNode;
+  /** Marca a seção para o tour da página (`data-tour`). */
+  tourId?: string;
 };
 
 export function PortalSection({
@@ -34,9 +36,10 @@ export function PortalSection({
   description,
   action,
   children,
+  tourId,
 }: PortalSectionProps) {
   return (
-    <section className="portal-section">
+    <section className="portal-section" data-tour={tourId}>
       <div className="portal-section-head">
         <div>
           <h2 className="portal-section-title">{title}</h2>

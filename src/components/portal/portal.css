@@ -17347,3 +17347,81 @@ li[data-when="amanha"] .beta-vision-when {
 .direction-strip-model:disabled { cursor: default; }
 .direction-strip-model[data-current="true"] { color: #fff; background: var(--portal-sage); border-color: var(--portal-sage); }
 .direction-strip-model:disabled:not([data-current="true"]) { opacity: 0.6; }
+
+/* Tours de página: ao rolar até um trecho, ele não fica atrás do topo fixo. */
+[data-tour] {
+  scroll-margin-top: 6.5rem;
+}
+
+/* Onboarding: cartão de próximo passo no fim da página (antes, um
+   "Continuar" pequeno e solto que se perdia depois da prévia). */
+.mc-next-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  margin-top: 2rem;
+  padding: 1.25rem 1.4rem;
+  border-radius: 22px;
+  background: #1f5742;
+  color: #fffdf9;
+  box-shadow: 0 22px 44px -22px rgba(18, 52, 40, 0.75);
+}
+.mc-next-step-text { display: grid; gap: 0.25rem; min-width: 0; }
+.mc-next-step-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(255, 253, 249, 0.7);
+}
+.mc-next-step-text strong { font-size: 1.15rem; font-weight: 700; }
+.mc-next-step-text em { font-style: normal; color: #f6d48a; }
+.mc-next-step-hint { font-size: 0.85rem; color: rgba(255, 253, 249, 0.78); }
+.mc-next-step-warn { font-size: 0.85rem; font-weight: 600; color: #fbbf24; }
+.mc-next-step-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3.25rem;
+  padding: 0 1.6rem;
+  border: 0;
+  border-radius: 999px;
+  background: #fffdf9;
+  color: #1f5742;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 10px 24px -12px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.mc-next-step-btn:hover { transform: translateY(-1px); box-shadow: 0 14px 28px -12px rgba(0, 0, 0, 0.5); }
+.mc-next-step-btn:active { transform: scale(0.98); }
+.mc-next-step-btn:focus-visible { outline: 3px solid #f6d48a; outline-offset: 3px; }
+@media (max-width: 640px) {
+  .mc-next-step-btn { width: 100%; justify-content: center; }
+}
+
+/* Atalho no topo, ao lado do tour */
+.mc-onboarding-hero-tour { align-items: center; flex-wrap: wrap; gap: 0.6rem 1rem; }
+.mc-skip-ahead { display: inline-flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; }
+.mc-skip-ahead button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--portal-sage);
+  text-decoration: underline;
+  text-decoration-color: var(--portal-sage-border);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.mc-skip-ahead button:hover { text-decoration-color: currentColor; }
+.mc-skip-ahead .mc-next-step-warn { color: #b45309; }

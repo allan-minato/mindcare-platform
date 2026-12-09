@@ -542,7 +542,7 @@ export function SiteThemeForm({
           aiHref={aiHref}
         />
 
-        <fieldset id="logo" className="seo-fieldset theme-anchor" data-preview-module="hero">
+        <fieldset id="logo" className="seo-fieldset theme-anchor" data-preview-module="hero" data-tour="logo">
           <legend className="seo-legend">
             <span className="seo-legend-step">{steps.logo}</span>
             Logo
@@ -607,7 +607,7 @@ export function SiteThemeForm({
         </fieldset>
 
         {photos ? (
-          <fieldset id="fotos" className="seo-fieldset theme-anchor">
+          <fieldset id="fotos" className="seo-fieldset theme-anchor" data-tour="fotos">
             <legend className="seo-legend">
               <span className="seo-legend-step">{steps.photos}</span>
               Suas fotos
@@ -687,7 +687,7 @@ export function SiteThemeForm({
           </fieldset>
         ) : null}
 
-        <fieldset className="seo-fieldset">
+        <fieldset className="seo-fieldset" data-tour="cor">
           <legend className="seo-legend">
             <span className="seo-legend-step">{steps.color}</span>
             Cor da marca
@@ -968,7 +968,7 @@ export function SiteThemeForm({
           </div>
         </fieldset>
 
-        <div className="mc-editor-savebar theme-savebar" data-dirty={isDirty && !pending ? "true" : undefined}>
+        <div className="mc-editor-savebar theme-savebar" data-tour="salvar" data-dirty={isDirty && !pending ? "true" : undefined}>
           <div className="mc-editor-savebar-status">
             <span
               className={`mc-editor-savebar-dot${
@@ -1020,7 +1020,7 @@ export function SiteThemeForm({
       </form>
       </div>
 
-      <div id="theme-preview" className="theme-preview">
+      <div id="theme-preview" className="theme-preview" data-tour="previa">
         <LiveSitePreview
           document={previewDocument}
           fullPreviewHref={previewHref}

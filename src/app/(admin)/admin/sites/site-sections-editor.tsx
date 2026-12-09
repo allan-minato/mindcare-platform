@@ -382,7 +382,7 @@ export function SiteSectionsEditor({
           const flagged = sections.filter((section) => activeOverlap(section).length > 0);
           if (flagged.length === 0) return null;
           return (
-            <div className="overlap-summary" role="status">
+            <div className="overlap-summary" role="status" data-tour="parecidos">
               <span className="overlap-summary-icon" aria-hidden="true">≈</span>
               <div>
                 <p className="overlap-summary-title">
@@ -421,6 +421,7 @@ export function SiteSectionsEditor({
         {sections.length > 1 ? (
           <div
             className="mc-editor-outline"
+            data-tour="atalhos"
             role="navigation"
             aria-label="Atalhos de seções"
           >
@@ -451,6 +452,7 @@ export function SiteSectionsEditor({
                 id={`editor-section-${section.id}`}
                 key={section.id}
                 className="mc-section-card"
+                data-tour={index === 0 ? "secao" : undefined}
                 data-expanded={expanded ? "true" : "false"}
                 data-hidden={!section.is_visible ? "true" : "false"}
                 onFocusCapture={() => setFocusSectionKey(section.section_key)}
@@ -502,6 +504,7 @@ export function SiteSectionsEditor({
                   <div className="mc-section-head-actions">
                     <label
                       className="mc-section-visibility"
+                      data-tour={index === 0 ? "visibilidade" : undefined}
                       title={
                         section.is_visible
                           ? "Aparece no site. Desligue para ocultar esta seção."
@@ -627,7 +630,7 @@ export function SiteSectionsEditor({
         </div>
 
         {/* Floating Sticky Save Bar */}
-        <div className="mc-editor-savebar" data-dirty={isDirty && !pending ? "true" : undefined}>
+        <div className="mc-editor-savebar" data-tour="salvar" data-dirty={isDirty && !pending ? "true" : undefined}>
           <div className="mc-editor-savebar-status">
             <span
               className={`mc-editor-savebar-dot${

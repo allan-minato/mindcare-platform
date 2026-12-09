@@ -141,7 +141,7 @@ export function SiteSeoForm({
   const coveredTerms = terms.filter((item) => item.covered).length;
 
   const searchTab = (
-    <fieldset className="seo-fieldset">
+    <fieldset className="seo-fieldset" data-tour="busca">
       <legend className="seo-legend">Como aparece na busca</legend>
       <p className="seo-legend-desc">
         O título azul e o texto cinza do Google. Escreva como o paciente fala,
@@ -210,7 +210,7 @@ export function SiteSeoForm({
       </div>
 
       {terms.length > 0 ? (
-        <div className="seo-terms">
+        <div className="seo-terms" data-tour="termos">
           <div className="seo-terms-head">
             <span className="seo-terms-title">Como as pessoas procuram você</span>
             <span className="seo-terms-count">
@@ -504,6 +504,7 @@ export function SiteSeoForm({
 
           <SegmentedTabs
             label="Partes de Aparecer no Google"
+            tourId="abas-google"
             tabs={[
               { key: "busca", label: "Busca", content: searchTab },
               { key: "compartilhar", label: "Compartilhar", content: shareTab },
@@ -512,7 +513,7 @@ export function SiteSeoForm({
             ]}
           />
 
-          <div className="mc-editor-savebar theme-savebar" data-dirty={isDirty && !pending ? "true" : undefined}>
+          <div className="mc-editor-savebar theme-savebar" data-tour="salvar" data-dirty={isDirty && !pending ? "true" : undefined}>
             <div className="mc-editor-savebar-status">
               <span
                 className={`mc-editor-savebar-dot${isDirty ? " mc-editor-savebar-dot-dirty" : ""}`}
@@ -547,7 +548,7 @@ export function SiteSeoForm({
       </div>
 
       <aside className="seo-workspace-aside" aria-label="Prévia ao vivo">
-        <div className="seo-preview-block">
+        <div className="seo-preview-block" data-tour="previa-google">
           <div className="seo-preview-head">
             <p className="seo-preview-kicker">Prévia no Google</p>
             <SegmentedControl
@@ -576,7 +577,7 @@ export function SiteSeoForm({
           </p>
         </div>
 
-        <div className="seo-preview-block">
+        <div className="seo-preview-block" data-tour="previa-compartilhar">
           <div className="seo-preview-head">
             <p className="seo-preview-kicker">Prévia ao compartilhar</p>
             <p className="seo-preview-note">WhatsApp, LinkedIn…</p>

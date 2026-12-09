@@ -3,6 +3,11 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SiteSectionsEditor } from "@/app/(admin)/admin/sites/site-sections-editor";
+import { PageTour } from "@/components/portal/beta-guide";
+import {
+  OnboardingNextStep,
+  OnboardingSkipLink,
+} from "@/components/portal/onboarding-next-step";
 import { IconSparkles } from "@/components/portal/icons";
 import { hasAppliedGeneration } from "@/lib/ai-content";
 import { markOnboardingProgress } from "@/lib/onboarding/actions";
@@ -10,7 +15,47 @@ import { loadOnboardingSite } from "@/lib/onboarding/load";
 import { getPreviewDocument } from "@/lib/sites/preview";
 import type { SiteSection } from "@/lib/sites/schema";
 import { getTextOverlap } from "@/lib/sites/variety";
+import type { BetaGuideStep } from "@/lib/roadmap/beta-guides";
 import { moduleLabel } from "@/modules/registry";
+
+/** Tour da página: cada passo aponta para um trecho marcado com `data-tour`. */
+const TOUR_STEPS: BetaGuideStep[] = [
+  {
+    target: "atalhos",
+    title: "Todas as seções num lugar",
+    body: "Cada botão leva direto a uma seção do site, na ordem em que aparecem. As ocultas aparecem riscadas.",
+  },
+  {
+    target: "secao",
+    title: "Abra uma seção para editar",
+    body: "Toque no cartão para abrir os campos. Escreva com as suas palavras; no fim do cartão dá para subir ou descer a seção no site.",
+  },
+  {
+    target: "visibilidade",
+    title: "Mostrar ou ocultar",
+    body: "Desligue para esconder a seção sem apagar o texto. Ela volta igual quando você ligar de novo.",
+  },
+  {
+    target: "parecidos",
+    title: "Textos parecidos com outros sites",
+    body: "Quando um texto fica parecido com o de outros sites da plataforma, aparece um aviso com o caminho para reescrever. Texto original deixa o site com a sua cara e ajuda no Google.",
+  },
+  {
+    target: "previa",
+    title: "Prévia ao vivo",
+    body: "A seção que você está editando aparece inteira aqui, e cada letra digitada entra na hora.",
+  },
+  {
+    target: "salvar",
+    title: "Salvamento automático",
+    body: "O que você escreve é salvo sozinho em instantes, no rascunho. Nada vai ao ar antes do envio para a equipe MindCare.",
+  },
+  {
+    target: "continuar",
+    title: "Seguir em frente",
+    body: "Não precisa revisar tudo agora: continue e volte quando quiser. A equipe MindCare revisa o site antes de colocá-lo no ar.",
+  },
+];
 
 export const instant = false;
 
@@ -79,6 +124,10 @@ export default async function OnboardingTextosPage({ searchParams }: PageProps) 
           Ajuste as seções com as suas palavras. Não precisa editar tudo agora —
           você pode continuar e voltar depois.
         </p>
+        <div className="mc-onboarding-hero-tour">
+          <PageTour slug="onboarding-textos" title="Seus textos" steps={TOUR_STEPS} />
+          <OnboardingSkipLink action={continueAction} nextLabel="Aparecer no Google" />
+        </div>
       </header>
       {aiApplied && !manual && !state.progress.texts ? (
         // A primeira geração entra sozinha no rascunho: aqui é onde a pessoa revisa.
@@ -136,13 +185,11 @@ export default async function OnboardingTextosPage({ searchParams }: PageProps) 
         openSectionKey={typeof abrir === "string" ? abrir : undefined}
         openFieldPath={typeof campo === "string" ? campo : undefined}
       />
-      <div className="mc-onboarding-actions">
-        <form action={continueAction}>
-          <button type="submit" className="portal-btn portal-btn-primary">
-            Continuar
-          </button>
-        </form>
-      </div>
+      <OnboardingNextStep
+        action={continueAction}
+        nextLabel="Aparecer no Google"
+        hint="Não precisa revisar tudo agora: dá para voltar depois."
+      />
     </>
   );
 }

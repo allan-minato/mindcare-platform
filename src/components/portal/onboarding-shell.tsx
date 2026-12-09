@@ -53,7 +53,8 @@ export function OnboardingShell({
 
   const groupHref = (index: number) => {
     if (index === reachedGroup) return currentPath;
-    const first = ONBOARDING_GROUPS[index].steps[0];
+    const group = ONBOARDING_GROUPS[index];
+    const first = group.entry ?? group.steps[0];
     return ONBOARDING_STEPS.find((step) => step.key === first)?.path ?? currentPath;
   };
 

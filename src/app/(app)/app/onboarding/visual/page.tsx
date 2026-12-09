@@ -11,6 +11,11 @@ import {
   switchTemplateOnboarding,
 } from "@/app/(app)/app/onboarding/visual/actions";
 import { DirectionStrip } from "@/app/(app)/app/onboarding/visual/direction-strip";
+import { PageTour } from "@/components/portal/beta-guide";
+import {
+  OnboardingNextStep,
+  OnboardingSkipLink,
+} from "@/components/portal/onboarding-next-step";
 import { listActiveAiDocuments } from "@/lib/ai-content/documents";
 import { markOnboardingProgress } from "@/lib/onboarding/actions";
 import { loadOnboardingSite } from "@/lib/onboarding/load";
@@ -19,6 +24,56 @@ import { parseSiteTheme } from "@/lib/sites/theme";
 import { hasThemeSourceDocuments } from "@/lib/sites/theme-suggestion";
 import { currentDirectionId, loadSiteDirections } from "@/lib/templates/site-directions";
 import { templateKeys, templateLabel } from "@/lib/templates/registry";
+import type { BetaGuideStep } from "@/lib/roadmap/beta-guides";
+
+/** Tour da página: cada passo aponta para um trecho marcado com `data-tour`. */
+const TOUR_STEPS: BetaGuideStep[] = [
+  {
+    target: "direcoes",
+    title: "Combinações prontas",
+    body: "Seu site já chega com a recomendada aplicada: modelo, cores, fontes e formato das seções. Toque em outra para trocar tudo de uma vez; textos, fotos e logo ficam.",
+  },
+  {
+    target: "modelos",
+    title: "Ou escolha só o modelo",
+    body: "Prefere decidir você? Escolha um dos 5 modelos e ele entra com as cores e fontes originais. Depois ajuste o que quiser logo abaixo.",
+  },
+  {
+    target: "estilos",
+    title: "Estilos rápidos",
+    body: "Atalhos que mudam cor, fontes, formato e fundo juntos, dentro do modelo atual. Bom para experimentar sem mexer item por item.",
+  },
+  {
+    target: "logo",
+    title: "Seu logo",
+    body: "Opcional. Se tiver, envie de preferência em PNG com fundo transparente. Sem logo, o topo do site mostra o seu nome.",
+  },
+  {
+    target: "fotos",
+    title: "Suas fotos",
+    body: "Uma foto para a abertura e outra para a seção Sobre. Fotos grandes são reduzidas sozinhas, e você marca o rosto para os recortes ficarem certos.",
+  },
+  {
+    target: "cor",
+    title: "Cor da marca",
+    body: "Aparece nos botões, links e detalhes do site. Logo abaixo ficam as fontes e o formato dos cantos e do fundo.",
+  },
+  {
+    target: "previa",
+    title: "Prévia ao vivo",
+    body: "Mostra cada mudança na hora, no computador ou no celular. Use Tela cheia para ver o site inteiro numa aba própria.",
+  },
+  {
+    target: "salvar",
+    title: "Salvamento automático",
+    body: "Suas mudanças são salvas sozinhas em instantes, no rascunho. Nada vai ao ar antes do envio para a equipe MindCare.",
+  },
+  {
+    target: "continuar",
+    title: "Seguir para os textos",
+    body: "Quando o visual estiver do seu jeito, continue. Dá para voltar aqui e trocar até a primeira publicação.",
+  },
+];
 
 const TEMPLATE_DESCRIPTIONS: Record<(typeof templateKeys)[number], string> = {
   acolhedor: "Tons quentes, tipografia editorial e leitura tranquila.",
@@ -87,6 +142,10 @@ export default async function OnboardingVisualPage() {
           Seu site já começa com uma combinação pensada para você. Troque por outra direção, se
           quiser, e ajuste cores, fontes e fotos logo abaixo.
         </p>
+        <div className="mc-onboarding-hero-tour">
+          <PageTour slug="onboarding-visual" title="Visual" steps={TOUR_STEPS} />
+          <OnboardingSkipLink action={continueAction} nextLabel="Seus textos" />
+        </div>
       </header>
       {directions.length > 0 ? (
         <DirectionStrip
@@ -121,13 +180,11 @@ export default async function OnboardingVisualPage() {
           }}
         />
       </div>
-      <div className="mc-onboarding-actions">
-        <form action={continueAction}>
-          <button type="submit" className="portal-btn portal-btn-primary">
-            Continuar
-          </button>
-        </form>
-      </div>
+      <OnboardingNextStep
+        action={continueAction}
+        nextLabel="Seus textos"
+        hint="Dá para voltar e trocar o visual até a primeira publicação."
+      />
     </>
   );
 }
