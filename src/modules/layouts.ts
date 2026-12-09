@@ -21,7 +21,13 @@ export type ItemsLayout = (typeof ITEMS_LAYOUTS)[number];
 export type StepsLayout = (typeof STEPS_LAYOUTS)[number];
 export type FaqLayout = (typeof FAQ_LAYOUTS)[number];
 
-export type LayoutOption = { value: string; label: string; hint: string };
+export type LayoutOption = {
+  value: string;
+  label: string;
+  hint: string;
+  /** Formato que esconde a foto da seção: o seletor avisa. */
+  noPhoto?: boolean;
+};
 
 const ITEM_OPTIONS: LayoutOption[] = [
   { value: "cartoes", label: "Cartões", hint: "Cada item num cartão" },
@@ -35,13 +41,13 @@ export const SECTION_LAYOUT_OPTIONS: Partial<Record<ModuleKey, LayoutOption[]>> 
     { value: "lado", label: "Foto ao lado", hint: "Texto e foto lado a lado" },
     { value: "fundo", label: "Foto de fundo", hint: "A foto ocupa a abertura inteira" },
     { value: "circulo", label: "Foto em círculo", hint: "Foto redonda acima do texto, centralizada" },
-    { value: "centro", label: "Centralizada", hint: "Só o texto, no centro" },
+    { value: "centro", label: "Centralizada", hint: "Só o texto, no centro, sem foto", noPhoto: true },
   ],
   about: [
     { value: "foto-esquerda", label: "Foto à esquerda", hint: "Foto antes do texto" },
     { value: "foto-direita", label: "Foto à direita", hint: "Texto antes da foto" },
     { value: "foto-larga", label: "Foto larga", hint: "Uma faixa de foto acima do texto" },
-    { value: "texto", label: "Só texto", hint: "Sem foto, texto em destaque" },
+    { value: "texto", label: "Só texto", hint: "Sem foto, texto em destaque", noPhoto: true },
   ],
   services: ITEM_OPTIONS,
   recognition: ITEM_OPTIONS,

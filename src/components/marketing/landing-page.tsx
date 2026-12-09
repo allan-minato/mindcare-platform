@@ -37,7 +37,7 @@ const TEMPLATES: Array<{ key: TemplateStyle; name: string; text: string }> = [
 ];
 
 const STEPS = [
-  { title: "Envie seus materiais", text: "Os PDFs da mentoria: Dossiê de Marca, Mapa de Identidade e Paciente Ideal." },
+  { title: "Envie seus materiais", text: "Os documentos da mentoria (PDF ou Word): Dossiê de Marca, Mapa de Identidade e Paciente Ideal." },
   { title: "Receba o rascunho", text: "A IA organiza tudo em seções do site. Nada vai ao ar sem você ver." },
   { title: "Ajuste com prévia", text: "Textos, modelo, cores e fotos, vendo o site no computador e no celular." },
   { title: "A equipe publica", text: "Você envia para publicação e o site entra no ar em até 2 dias úteis." },

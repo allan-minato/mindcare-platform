@@ -9,11 +9,8 @@ import {
 } from "@/app/(admin)/admin/media/actions";
 import { AvatarImage } from "@/components/portal/avatar-image";
 import { IconImage, IconTrash, IconUpload } from "@/components/portal/icons";
-import {
-  ALLOWED_IMAGE_TYPES,
-  isAllowedImageType,
-  MAX_IMAGE_BYTES,
-} from "@/lib/media/constants";
+import { ALLOWED_IMAGE_TYPES } from "@/lib/media/constants";
+import { prepareImageForUpload } from "@/lib/media/prepare-image";
 
 type ImageUploadFieldProps = {
   label: string;
@@ -33,6 +30,7 @@ export function ImageUploadField({
   target,
 }: ImageUploadFieldProps) {
   const [error, setError] = useState<string | null>(null);
+  const [note, setNote] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
   function handleFileChange(fileList: FileList | null) {
@@ -41,21 +39,17 @@ export function ImageUploadField({
       return;
     }
 
-    if (file.size > MAX_IMAGE_BYTES) {
-      setError("A imagem deve ter no máximo 5 MB.");
-      return;
-    }
-
-    if (!isAllowedImageType(file.type)) {
-      setError("Use JPEG, PNG ou WebP.");
-      return;
-    }
-
     setError(null);
-    const formData = new FormData();
-    formData.set("file", file);
-
+    setNote(null);
     startTransition(async () => {
+      // Fotos grandes são reduzidas aqui mesmo, antes de enviar.
+      const prepared = await prepareImageForUpload(file);
+      if (!prepared.ok) {
+        setError(prepared.error);
+        return;
+      }
+      const formData = new FormData();
+      formData.set("file", prepared.file);
       const initial: MediaUploadState = {};
       const result =
         target.kind === "site"
@@ -73,6 +67,11 @@ export function ImageUploadField({
 
       if (result.url) {
         onChange(result.url);
+        if (prepared.reduced) {
+          setNote(
+            `Foto ajustada para a web: ${(file.size / 1024 / 1024).toFixed(1)} MB → ${(prepared.file.size / 1024 / 1024).toFixed(1)} MB.`,
+          );
+        }
       }
     });
   }
@@ -95,14 +94,14 @@ export function ImageUploadField({
                 <IconUpload size={14} />
                 <span>
                   {pending
-                    ? "Enviando…"
+                    ? "Preparando e enviando…"
                     : value
                       ? "Trocar imagem"
                       : "Enviar imagem"}
                 </span>
                 <input
                   type="file"
-                  accept={ALLOWED_IMAGE_TYPES.join(",")}
+                  accept={[...ALLOWED_IMAGE_TYPES, "image/heic", "image/heif"].join(",")}
                   className="sr-only"
                   disabled={disabled || pending}
                   onChange={(event) => {
@@ -127,7 +126,9 @@ export function ImageUploadField({
                 </button>
               ) : null}
             </div>
-            <p className="portal-hint">JPEG, PNG ou WebP · até 5 MB</p>
+            <p className="portal-hint">
+              JPEG, PNG ou WebP · fotos grandes são reduzidas sozinhas
+            </p>
           </div>
         </div>
 
@@ -139,6 +140,8 @@ export function ImageUploadField({
             aria-label="URL da imagem"
           />
         ) : null}
+
+        {note && !error ? <p className="portal-hint">{note}</p> : null}
 
         {error ? (
           <p role="alert" className="portal-error">

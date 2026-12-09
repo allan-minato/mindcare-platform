@@ -207,7 +207,7 @@ export default async function AdminPage() {
 
       <PortalSection
         title="Acompanhamento dos sites"
-        description="Em que etapa está cada profissional, do envio dos PDFs até o site no ar. Clique para ir direto ao próximo passo."
+        description="Em que etapa está cada profissional, do envio dos documentos até o site no ar. Clique para ir direto ao próximo passo."
       >
         <SitePipelineBoard sites={pipeline} />
       </PortalSection>

@@ -32,7 +32,7 @@ const DOCUMENTS = [
 ];
 
 const JOURNEY = [
-  { icon: IconFileText, title: "Enviar os PDFs", time: "2 min" },
+  { icon: IconFileText, title: "Enviar os documentos", time: "2 min" },
   { icon: IconSparkles, title: "A IA escreve", time: "1 a 2 min" },
   { icon: IconLayout, title: "Modelo e cores", time: "3 min" },
   { icon: IconCheckCircle, title: "Revisar", time: "no seu ritmo" },
@@ -68,21 +68,21 @@ export function SiteStartShowcase({
             Seus documentos da mentoria viram um site com a sua cara.
           </h2>
           <p className="site-start-lead">
-            Você envia os 3 PDFs, a IA escreve a primeira versão de todas as
+            Você envia os 3 documentos (PDF ou Word), a IA escreve a primeira versão de todas as
             seções no seu tom e você revisa antes de aplicar. Nada vai ao ar sem
             o seu ok.
           </p>
           <StartSiteButton />
           {manualAction ? (
             <form action={manualAction} className="site-start-manual">
-              <span>Ainda não tem os PDFs?</span>
+              <span>Ainda não tem os documentos?</span>
               <button type="submit" className="site-start-manual-btn">
                 Vou escrever eu mesmo(a)
               </button>
             </form>
           ) : (
             <p className="portal-hint">
-              Sem os PDFs agora? Comece assim mesmo e envie quando puder.
+              Sem os documentos agora? Comece assim mesmo e envie quando puder.
             </p>
           )}
         </div>

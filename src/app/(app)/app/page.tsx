@@ -767,7 +767,7 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
           <p className="bento-tile-lead">
             {openRequest
               ? "Pausado enquanto a equipe finaliza o seu site. Volta depois da publicação."
-              : "Sugestões de texto a partir dos seus 3 PDFs. Você revisa antes de aplicar."}
+              : "Sugestões de texto a partir dos seus 3 documentos. Você revisa antes de aplicar."}
           </p>
         </Link>
 

@@ -45,7 +45,7 @@ export const SITE_AREA_META: Record<
   },
   ai: {
     label: "IA e documentos",
-    hint: "PDFs e propostas de conteúdo",
+    hint: "Documentos e propostas de conteúdo",
     icon: IconSparkles,
   },
   seo: { label: "Aparecer no Google", hint: "Busca, região e link no WhatsApp", icon: IconSearch },

@@ -218,7 +218,12 @@ function siteText(document: SiteDocument): string {
 
 export function buildPublishChecklist(
   document: SiteDocument,
-  options: { siteId: string; overlapSections: number },
+  options: {
+    siteId: string;
+    overlapSections: number;
+    /** Seção com trecho parecido com outro site, para abrir direto nela. */
+    overlapKey?: string;
+  },
 ): PublishChecklist {
   const base = `/app/sites/${options.siteId}`;
   const professional = document.professional;
@@ -293,7 +298,7 @@ export function buildPublishChecklist(
       label: "Foto na abertura",
       ok: Boolean(heroImage),
       hint: "Uma foto sua na abertura gera mais confiança logo de cara.",
-      href: `${base}/visual`,
+      href: `${base}/visual#fotos`,
       teamCanDo: false,
     },
     {
@@ -329,7 +334,7 @@ export function buildPublishChecklist(
       label: "Textos com as suas palavras",
       ok: options.overlapSections === 0,
       hint: "Há trechos parecidos com os de outro site da plataforma.",
-      href: `${base}?vista=conteudo`,
+      href: editorAt(options.overlapKey),
       teamCanDo: true,
     },
     {
@@ -338,7 +343,7 @@ export function buildPublishChecklist(
       label: "Logo",
       ok: Boolean(str(theme.logo_url)),
       hint: "Sem logo, o topo do site mostra o seu nome.",
-      href: `${base}/visual`,
+      href: `${base}/visual#logo`,
       teamCanDo: false,
     },
     {
@@ -347,7 +352,7 @@ export function buildPublishChecklist(
       label: "Segunda foto, no Sobre",
       ok: Boolean(aboutImage),
       hint: "Uma foto diferente da abertura deixa o Sobre mais pessoal.",
-      href: `${base}/visual`,
+      href: `${base}/visual#fotos`,
       teamCanDo: false,
     },
     {
@@ -356,7 +361,7 @@ export function buildPublishChecklist(
       label: "Um artigo no blog",
       ok: document.blog.posts.length > 0,
       hint: "Artigos ajudam a ser encontrado no Google com o tempo.",
-      href: `${base}/blog`,
+      href: `${base}/blog/new`,
       teamCanDo: false,
     },
   ];

@@ -30,7 +30,7 @@ export default async function OnboardingIaPage() {
       />
       <form action={startWithoutDocuments} className="mc-onboarding-skip">
         <p>
-          <strong>Ainda não tem os PDFs, ou prefere escrever com as suas palavras?</strong>{" "}
+          <strong>Ainda não tem os documentos, ou prefere escrever com as suas palavras?</strong>{" "}
           Siga sem a IA: você escreve cada seção no passo Seus textos e pode enviar os documentos depois.
         </p>
         <button type="submit" className="portal-btn portal-btn-ghost">

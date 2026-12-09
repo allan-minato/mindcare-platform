@@ -13,7 +13,7 @@ const NEXT_STEPS = [
   "Chega um e-mail com o link \"Ativar minha conta\".",
   "No link, a pessoa cria a senha.",
   "Completa o cadastro: nome, registro, especialidade e atendimento.",
-  "No Início, envia os 3 PDFs e a IA monta a primeira versão do site.",
+  "No Início, envia os 3 documentos (PDF ou Word) e a IA monta a primeira versão do site.",
 ];
 
 export function ReleaseAccessForm() {

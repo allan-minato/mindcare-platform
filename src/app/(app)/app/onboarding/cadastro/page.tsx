@@ -13,18 +13,18 @@ export const metadata: Metadata = {
 };
 
 type PageProps = {
-  searchParams: Promise<{ inicio?: string }>;
+  searchParams: Promise<{ inicio?: string; campo?: string }>;
 };
 
 export default async function OnboardingCadastroPage({ searchParams }: PageProps) {
-  const { inicio } = await searchParams;
+  const { inicio, campo } = await searchParams;
   const { professional } = await loadOnboardingStep("cadastro");
   // Primeiro acesso (nada preenchido ainda): antes do formulário, o caminho e o que separar.
   const untouched =
     !professional.professional_name?.trim() &&
     !professional.registration_number?.trim() &&
     !professional.whatsapp?.trim();
-  if (untouched && inicio !== "1") {
+  if (untouched && inicio !== "1" && !campo) {
     const name = professional.full_name.includes("@") ? "" : professional.full_name;
     return <OnboardingWelcome firstName={name.split(/\s+/)[0] ?? ""} />;
   }
@@ -50,6 +50,7 @@ export default async function OnboardingCadastroPage({ searchParams }: PageProps
         action={completeMyProfile}
         address={{ before: addressBefore, after: addressAfter }}
         photoUrl={professional.photo_url}
+        initialField={typeof campo === "string" ? campo : undefined}
         initial={{
           fullName: professional.full_name.includes("@")
             ? ""

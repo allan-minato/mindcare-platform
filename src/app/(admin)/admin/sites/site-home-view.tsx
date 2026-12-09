@@ -116,8 +116,8 @@ export function HomeAiView({
       {setupPending ? (
         <p className="home-setup-note">
           {portal === "admin"
-            ? "O site começa pelos 3 documentos da mentoria do profissional: envie os PDFs, gere a proposta e aplique. O profissional pode revisar e ajustar depois no portal dele."
-            : "O site começa pelos 3 documentos da sua mentoria: a IA usa os PDFs para escrever a primeira versão, e você revisa tudo antes de aplicar. Se preferir, a equipe MindCare pode enviar os documentos e gerar o site para você."}{" "}
+            ? "O site começa pelos 3 documentos da mentoria do profissional: envie os documentos, gere a proposta e aplique. O profissional pode revisar e ajustar depois no portal dele."
+            : "O site começa pelos 3 documentos da sua mentoria: a IA usa os documentos para escrever a primeira versão, e você revisa tudo antes de aplicar. Se preferir, a equipe MindCare pode enviar os documentos e gerar o site para você."}{" "}
           {portal === "onboarding" ? null : (
             <Link href={homeViewHref(base, "conteudo")}>Prefiro escrever sem os documentos</Link>
           )}

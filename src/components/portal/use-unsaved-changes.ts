@@ -1,6 +1,16 @@
 "use client";
 
-import { useEffect, useSyncExternalStore, type RefObject } from "react";
+import { useEffect, useRef, useSyncExternalStore, type RefObject } from "react";
+
+/** Espera após a última mudança antes de salvar sozinho. */
+const AUTOSAVE_DELAY_MS = 2500;
+
+export type AutosaveOptions = {
+  /** Muda a cada edição (ex.: o retrato serializado do formulário). */
+  changeKey: string;
+  /** Falso quando o formulário não pode ser enviado agora (ex.: cor inválida). */
+  enabled?: boolean;
+};
 
 const LEAVE_MESSAGE =
   "Há alterações não salvas no rascunho. Sair desta página e descartar?";
@@ -14,7 +24,30 @@ export function useUnsavedChanges(
   isDirty: boolean,
   pending: boolean,
   formRef: RefObject<HTMLFormElement | null>,
+  autosave?: AutosaveOptions,
 ) {
+  // O último envio foi automático? (a tela não mostra aviso de "salvo" a cada pausa)
+  const autoSubmitted = useRef(false);
+  // Retrato já tentado: se o envio falhar, não fica tentando de novo sem mudança nova.
+  const attemptedKey = useRef<string | null>(null);
+  const changeKey = autosave?.changeKey;
+  const autosaveOn = Boolean(autosave) && autosave?.enabled !== false;
+
+  useEffect(() => {
+    if (!autosaveOn || !isDirty || pending || changeKey === undefined) {
+      return;
+    }
+    if (attemptedKey.current === changeKey) {
+      return;
+    }
+    const timer = window.setTimeout(() => {
+      attemptedKey.current = changeKey;
+      autoSubmitted.current = true;
+      formRef.current?.requestSubmit();
+    }, AUTOSAVE_DELAY_MS);
+    return () => window.clearTimeout(timer);
+  }, [autosaveOn, isDirty, pending, changeKey, formRef]);
+
   const isMac = useSyncExternalStore(
     () => () => {},
     () => /Mac|iPhone|iPad/.test(navigator.platform),
@@ -74,6 +107,7 @@ export function useUnsavedChanges(
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "s") {
         event.preventDefault();
         if (isDirty && !pending) {
+          autoSubmitted.current = false;
           formRef.current?.requestSubmit();
         }
       }
@@ -85,5 +119,11 @@ export function useUnsavedChanges(
   return {
     shortcutLabel: isMac ? "⌘S" : "Ctrl S",
     shortcutTitle: `${isMac ? "⌘" : "Ctrl"}+S`,
+    /** Verdadeiro quando o último envio foi o salvamento automático. */
+    autoSubmitted,
+    /** Chamar no clique do botão de salvar (envio feito pela pessoa). */
+    markManualSave: () => {
+      autoSubmitted.current = false;
+    },
   };
 }

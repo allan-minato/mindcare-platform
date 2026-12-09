@@ -28,6 +28,8 @@ type Props = {
   /** Endereço provisório, só para a prévia: texto antes e depois do slug. */
   address: { before: string; after: string };
   photoUrl?: string | null;
+  /** Veio de "Resolver": abre no passo deste campo e põe o foco nele. */
+  initialField?: string;
 };
 
 const STEPS = [
@@ -127,10 +129,23 @@ function formatWhatsapp(value: string) {
   return value;
 }
 
-export function ProfileSetupWizard({ action, initial, address, photoUrl = null }: Props) {
+/** Passo do assistente que tem o campo (ou 0). */
+function stepOfField(field: string | undefined) {
+  if (!field) return 0;
+  const index = STEPS.findIndex((s) => (s.fields as readonly string[]).includes(field));
+  return index >= 0 ? index : 0;
+}
+
+export function ProfileSetupWizard({
+  action,
+  initial,
+  address,
+  photoUrl = null,
+  initialField,
+}: Props) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const [values, setValues] = useState<SetupValues>(initial);
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(() => stepOfField(initialField));
   const [localErrors, setLocalErrors] = useState<Record<string, string>>({});
   const panelRef = useRef<HTMLDivElement>(null);
   const mounted = useRef(false);
@@ -146,6 +161,22 @@ export function ProfileSetupWizard({ action, initial, address, photoUrl = null }
       return () => window.clearTimeout(timer);
     }
   }, [state.fieldErrors]);
+
+  // "Resolver" do checklist: leva o foco e um destaque até o campo pedido.
+  useEffect(() => {
+    if (!initialField || !/^[a-z_]+$/.test(initialField)) return;
+    const timer = window.setTimeout(() => {
+      const field = panelRef.current?.querySelector<HTMLElement>(
+        `fieldset:not([hidden]) [name="${initialField}"]:not([type=hidden])`,
+      );
+      if (!field) return;
+      field.scrollIntoView({ behavior: "smooth", block: "center" });
+      field.focus({ preventScroll: true });
+      field.classList.add("mc-field-attention");
+      window.setTimeout(() => field.classList.remove("mc-field-attention"), 4500);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [initialField]);
 
   useEffect(() => {
     // Não rouba o foco na primeira pintura da página.

@@ -33,7 +33,7 @@ export function SitePipelineBoard({
             {liveCount} de {total} {total === 1 ? "site" : "sites"} no ar
           </strong>
           <span>
-            Cada site avança por PDFs, geração com IA, revisão e publicação.
+            Cada site avança por documentos, geração com IA, revisão e publicação.
           </span>
         </div>
         <div className="pipeline-summary-bar" aria-hidden="true">

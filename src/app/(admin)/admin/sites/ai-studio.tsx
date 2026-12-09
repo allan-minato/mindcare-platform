@@ -69,7 +69,7 @@ function runSummary(run: ContentGenerationRun): string | null {
   return [
     `${sectionCount} ${sectionCount === 1 ? "seção" : "seções"}`,
     warnings > 0 ? `${warnings} ${warnings === 1 ? "aviso" : "avisos"} para revisar` : "sem avisos",
-    missing > 0 ? `${missing} ${missing === 1 ? "informação" : "informações"} fora dos PDFs` : null,
+    missing > 0 ? `${missing} ${missing === 1 ? "informação" : "informações"} fora dos documentos` : null,
   ]
     .filter(Boolean)
     .join(" · ");
@@ -230,7 +230,7 @@ function BrandUnderstanding({
         ) : null}
       </div>
       <p className="ai-brand-foot">
-        Algo não bate com a sua marca? O ajuste é nos PDFs: corrija e gere de
+        Algo não bate com a sua marca? O ajuste é nos documentos: corrija e gere de
         novo. <Link href={reviewHref}>Ver a proposta desta leitura</Link>
       </p>
     </div>
@@ -478,7 +478,7 @@ export async function AiStudio({
       <p className="ai-privacy">
         <IconLock size={13} />
         <span>
-          Seus PDFs ficam em armazenamento privado e são usados só para gerar o
+          Seus documentos ficam em armazenamento privado e são usados só para gerar o
           conteúdo deste site, processados pela IA da OpenAI. Registro
           profissional, telefone e endereço vêm do seu perfil e nunca são
           inventados.

@@ -225,7 +225,7 @@ export function AiDocumentsPanel({
           <p className="portal-hint">
             {readyToGenerate
               ? "A IA propõe títulos, textos, perguntas frequentes e como o site aparece no Google. Leva cerca de 1 minuto."
-              : `Envie os três PDFs para liberar a geração. Ainda faltam: ${missingLabels.join(", ") || "PDFs válidos"}.`}
+              : `Envie os três documentos para liberar a geração. Ainda faltam: ${missingLabels.join(", ") || "documentos válidos"}.`}
           </p>
         </div>
         <form action={generateFormAction} className="ai-generate-action">

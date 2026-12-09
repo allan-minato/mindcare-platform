@@ -221,11 +221,16 @@ export async function updateSiteSections(
     }
   }
 
-  redirect(
-    access.kind === "owner"
-      ? `/app/sites/${siteId}`
-      : `/admin/sites/${siteId}`,
-  );
+  // Sem redirect: o editor salva sozinho a cada pausa, e navegar recriaria a
+  // tela, descartando o que a pessoa digitou enquanto o rascunho era salvo.
+  if (access.kind === "owner") {
+    revalidatePath(`/app/sites/${siteId}`);
+    revalidatePath("/app/onboarding/textos");
+  } else {
+    revalidatePath(`/admin/sites/${siteId}`);
+  }
+  revalidatePath(`/preview/${siteId}`);
+  return {};
 }
 
 export type PublishActionState = {

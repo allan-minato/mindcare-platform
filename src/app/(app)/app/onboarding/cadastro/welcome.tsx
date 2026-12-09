@@ -31,7 +31,7 @@ const BRING = [
   {
     icon: IconImage,
     title: "Uma foto profissional",
-    text: "Se não tiver agora, dá para enviar depois.",
+    text: "Você envia no passo Visual. Se não tiver agora, dá para enviar depois.",
   },
 ];
 
@@ -95,7 +95,7 @@ export function OnboardingWelcome({ firstName }: { firstName: string }) {
           })}
         </ul>
         <p className="mc-welcome-note">
-          Sem os PDFs agora? Tudo bem: dá para começar assim mesmo e enviar
+          Sem os documentos agora? Tudo bem: dá para começar assim mesmo e enviar
           quando puder.
         </p>
       </div>

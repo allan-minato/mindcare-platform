@@ -1,6 +1,7 @@
 import "server-only";
 
 import { createClient } from "@/lib/supabase/server";
+import { layoutForNewPhoto } from "@/lib/sites/photo-layout";
 
 /**
  * Fotos do site que a Identidade visual cuida: a da abertura e a do Sobre,
@@ -72,10 +73,19 @@ export async function saveSitePhotos(siteId: string, photos: SitePhotosInput): P
   for (const section of sections ?? []) {
     const photo = photos[section.module_key as "hero" | "about"];
     if (!photo) continue;
+    const previous = (section.content as Record<string, unknown> | null)?.image_url;
     const content = { ...((section.content as Record<string, unknown>) ?? {}), image_url: photo.imageUrl };
     const settings = { ...((section.settings as Record<string, unknown>) ?? {}) };
     if (photo.focus) settings.focus = photo.focus;
     else delete settings.focus;
+    // Foto nova numa seção que esconde foto: passa para um formato com foto.
+    const layout = layoutForNewPhoto(
+      section.module_key as "hero" | "about",
+      settings.layout,
+      typeof previous === "string" ? previous : "",
+      photo.imageUrl,
+    );
+    if (layout) settings.layout = layout;
     const { error: updateError } = await supabase
       .from("site_sections")
       .update({ content, settings })

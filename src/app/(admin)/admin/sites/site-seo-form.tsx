@@ -512,7 +512,7 @@ export function SiteSeoForm({
             ]}
           />
 
-          <div className="mc-editor-savebar theme-savebar">
+          <div className="mc-editor-savebar theme-savebar" data-dirty={isDirty && !pending ? "true" : undefined}>
             <div className="mc-editor-savebar-status">
               <span
                 className={`mc-editor-savebar-dot${isDirty ? " mc-editor-savebar-dot-dirty" : ""}`}

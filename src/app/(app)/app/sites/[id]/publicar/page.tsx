@@ -62,6 +62,7 @@ export default async function PublishRequestPage({ params }: PageProps) {
   const checklist = buildPublishChecklist(document, {
     siteId: id,
     overlapSections: Object.keys(overlap).length,
+      overlapKey: Object.keys(overlap)[0],
   });
   const isLive = Boolean(site.live_publication_id);
   const nothingNew = isLive && !site.has_pending_changes && !open;

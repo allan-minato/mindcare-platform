@@ -357,7 +357,7 @@ function ReviewSummary({
             ))}
           </ul>
           <span className="ai-checks-hint">
-            Se os PDFs forem de outra pessoa, não aplique: volte e troque os documentos.
+            Se os documentos forem de outra pessoa, não aplique: volte e troque os documentos.
           </span>
         </section>
       ) : null}
@@ -400,8 +400,8 @@ function ReviewSummary({
             <span>
               <strong>{missing.length}</strong>{" "}
               {missing.length === 1
-                ? "informação não estava nos PDFs"
-                : "informações não estavam nos PDFs"}
+                ? "informação não estava nos documentos"
+                : "informações não estavam nos documentos"}
               . A IA não inventou nada.
             </span>
             <IconChevronDown size={15} className="ai-checks-chevron" />
@@ -540,7 +540,7 @@ export function AiReviewPanel({
           <span className="text-sm text-[var(--portal-muted)]">
             {hasCurrentText
               ? "Cada parte marcada troca o texto de hoje pela sugestão."
-              : `As ${siteParts} partes vêm marcadas. Desmarque o que não quiser usar.`}
+              : `As ${siteParts} partes vêm marcadas. Desmarque o que não quiser usar — ajustar as palavras vem depois, com o site ao lado.`}
           </span>
         </div>
 

@@ -64,7 +64,7 @@ export function PublishChecklistView({ checklist }: { checklist: PublishChecklis
                       <span className="publish-item-team">A equipe pode cuidar disso</span>
                     ) : null}
                   </span>
-                  {item.ok ? null : (
+                  {item.ok || !item.href ? null : (
                     <Link href={item.href} className="publish-item-link">
                       Resolver
                     </Link>

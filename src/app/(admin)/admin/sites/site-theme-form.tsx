@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import {
+  startTransition as startActionTransition,
   useActionState,
   useEffect,
   useMemo,
@@ -48,6 +49,7 @@ import type { TemplateKey } from "@/lib/templates/registry";
 import { FONT_PAIR_FAMILIES } from "@/templates/fonts";
 import { useActionToast } from "@/components/portal/toast";
 import { useUnsavedChanges } from "@/components/portal/use-unsaved-changes";
+import { layoutForNewPhoto, type PhotoModule } from "@/lib/sites/photo-layout";
 
 type SiteThemeFormProps = {
   action: (
@@ -111,7 +113,6 @@ export function SiteThemeForm({
   photos,
 }: SiteThemeFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
-  useActionToast(pending, state, "Identidade visual salva no rascunho");
   const palettes = THEME_PALETTES[templateKey];
   const tones = BACKGROUND_TONES[templateKey];
   const initialResolved = resolveSiteTheme(templateKey, initial);
@@ -198,10 +199,26 @@ export function SiteThemeForm({
   }
 
   const formRef = useRef<HTMLFormElement>(null);
-  const { shortcutLabel, shortcutTitle } = useUnsavedChanges(
+  // Salva sozinho poucos segundos depois de cada escolha (cor inválida espera).
+  const changeKey = JSON.stringify([
+    palette,
+    customAccent,
+    fontPair,
+    logoUrl,
+    logoDisplay,
+    shape,
+    background,
+    heroPhoto,
+    aboutPhoto,
+  ]);
+  const { shortcutLabel, shortcutTitle, autoSubmitted, markManualSave } = useUnsavedChanges(
     isDirty,
     pending,
     formRef,
+    { changeKey, enabled: !(palette === CUSTOM_PALETTE && !HEX_COLOR.test(customAccent)) },
+  );
+  useActionToast(pending, state, () =>
+    autoSubmitted.current ? null : "Identidade visual salva no rascunho",
   );
 
   // Cores sugeridas a partir do logo (lidas no navegador).
@@ -210,6 +227,30 @@ export function SiteThemeForm({
     colors: [],
   });
   const trimmedLogo = logoUrl.trim();
+  // Veio de "Resolver" (#fotos ou #logo): desce até o bloco e o destaca.
+  // Também reage a uma troca de âncora sem sair da página.
+  useEffect(() => {
+    let timer: number | undefined;
+    const highlight = () => {
+      const id = window.location.hash.slice(1);
+      if (id !== "fotos" && id !== "logo") return;
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        const target = document.getElementById(id);
+        if (!target) return;
+        target.scrollIntoView({ behavior: "smooth", block: "start" });
+        target.classList.add("mc-section-attention");
+        window.setTimeout(() => target.classList.remove("mc-section-attention"), 4500);
+      }, 350);
+    };
+    highlight();
+    window.addEventListener("hashchange", highlight);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", highlight);
+    };
+  }, []);
+
   useEffect(() => {
     if (!trimmedLogo) {
       return;
@@ -288,6 +329,38 @@ export function SiteThemeForm({
   );
   const resolved = resolveSiteTheme(templateKey, draftTheme);
 
+  // A prévia acompanha o bloco em edição: logo e foto da abertura mostram a
+  // abertura; a foto do Sobre mostra o Sobre. Cores, fontes e fundo valem
+  // para o site todo, então a prévia fica onde a pessoa deixou.
+  const [previewFocus, setPreviewFocus] = useState<string | null>(null);
+  function followInPreview(target: EventTarget | null) {
+    const holder = (target as HTMLElement | null)?.closest?.("[data-preview-module]");
+    const moduleKey = holder?.getAttribute("data-preview-module");
+    if (!moduleKey) return;
+    const section = baseDocument.pages
+      .flatMap((page) => page.sections)
+      .find((item) => item.module === moduleKey);
+    if (section && section.key !== previewFocus) setPreviewFocus(section.key);
+  }
+
+  // A seção vai mudar de formato por causa da foto nova? (para avisar abaixo do envio)
+  function photoLayoutSwitched(module: PhotoModule, photo: PhotoState | null) {
+    if (!photo) return false;
+    const section = baseDocument.pages
+      .flatMap((page) => page.sections)
+      .find((item) => item.module === module);
+    if (!section) return false;
+    const previous = section.content.image_url;
+    return (
+      layoutForNewPhoto(
+        module,
+        section.settings?.layout,
+        typeof previous === "string" ? previous : "",
+        photo.imageUrl,
+      ) !== null
+    );
+  }
+
   const previewDocument: SiteDocument = useMemo(() => {
     const withPhotos: SiteDocument = photos
       ? {
@@ -300,6 +373,14 @@ export function SiteThemeForm({
               const settings = { ...(section.settings ?? {}) };
               if (photo.focus) settings.focus = photo.focus;
               else delete settings.focus;
+              // Mesma regra do salvamento: foto nova tira a seção do formato sem foto.
+              const layout = layoutForNewPhoto(
+                section.module as PhotoModule,
+                settings.layout,
+                typeof section.content.image_url === "string" ? section.content.image_url : "",
+                photo.imageUrl,
+              );
+              if (layout) settings.layout = layout;
               return { ...section, content: { ...section.content, image_url: photo.imageUrl.trim() }, settings };
             }),
           })),
@@ -404,12 +485,20 @@ export function SiteThemeForm({
 
       <form
         ref={formRef}
-        action={formAction}
+        onSubmit={(event) => {
+          // Envia sem o reset automático do <form action>: ele descartaria o
+          // que a pessoa digitar enquanto o rascunho está sendo salvo.
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          startActionTransition(() => formAction(data));
+        }}
         className="theme-form-fields"
         onClickCapture={() => {
           // Mexeu no formulário: volta a mostrar o próprio visual na prévia.
           if (previewDirection) setPreviewDirection(null);
         }}
+        onFocusCapture={(event) => followInPreview(event.target)}
+        onPointerDownCapture={(event) => followInPreview(event.target)}
       >
         {state.error ? (
           <p role="alert" className="portal-error">
@@ -453,7 +542,7 @@ export function SiteThemeForm({
           aiHref={aiHref}
         />
 
-        <fieldset className="seo-fieldset">
+        <fieldset id="logo" className="seo-fieldset theme-anchor" data-preview-module="hero">
           <legend className="seo-legend">
             <span className="seo-legend-step">{steps.logo}</span>
             Logo
@@ -518,7 +607,7 @@ export function SiteThemeForm({
         </fieldset>
 
         {photos ? (
-          <fieldset className="seo-fieldset">
+          <fieldset id="fotos" className="seo-fieldset theme-anchor">
             <legend className="seo-legend">
               <span className="seo-legend-step">{steps.photos}</span>
               Suas fotos
@@ -529,13 +618,19 @@ export function SiteThemeForm({
             </p>
             <div className="theme-photos">
               {heroPhoto ? (
-                <div className="theme-photo">
+                <div className="theme-photo" data-preview-module="hero">
                   <ImageUploadField
                     label="Foto da abertura"
                     value={heroPhoto.imageUrl}
                     target={{ kind: "site", siteId }}
                     onChange={(imageUrl) => setHeroPhoto({ ...heroPhoto, imageUrl })}
                   />
+                  {photoLayoutSwitched("hero", heroPhoto) ? (
+                    <p className="portal-hint">
+                      A abertura estava no formato só com texto; passou para “Foto ao lado” para a
+                      foto aparecer. Dá para trocar o formato em Seus textos.
+                    </p>
+                  ) : null}
                   {!heroPhoto.imageUrl.trim() ? (
                     <p className="portal-hint">
                       Sem foto própria, a abertura usa a foto do seu perfil.{" "}
@@ -557,13 +652,19 @@ export function SiteThemeForm({
                 </div>
               ) : null}
               {aboutPhoto ? (
-                <div className="theme-photo">
+                <div className="theme-photo" data-preview-module="about">
                   <ImageUploadField
                     label="Foto da seção Sobre"
                     value={aboutPhoto.imageUrl}
                     target={{ kind: "site", siteId }}
                     onChange={(imageUrl) => setAboutPhoto({ ...aboutPhoto, imageUrl })}
                   />
+                  {photoLayoutSwitched("about", aboutPhoto) ? (
+                    <p className="portal-hint">
+                      O Sobre estava no formato só com texto; passou para “Foto à esquerda” para a
+                      foto aparecer. Dá para trocar o formato em Seus textos.
+                    </p>
+                  ) : null}
                   {aboutPhoto.imageUrl.trim() ? (
                     <PhotoFocusField
                       imageUrl={aboutPhoto.imageUrl.trim()}
@@ -867,7 +968,7 @@ export function SiteThemeForm({
           </div>
         </fieldset>
 
-        <div className="mc-editor-savebar theme-savebar">
+        <div className="mc-editor-savebar theme-savebar" data-dirty={isDirty && !pending ? "true" : undefined}>
           <div className="mc-editor-savebar-status">
             <span
               className={`mc-editor-savebar-dot${
@@ -879,8 +980,10 @@ export function SiteThemeForm({
               {pending
                 ? "Salvando no rascunho…"
                 : isDirty
-                  ? "Alterações não salvas"
-                  : "Rascunho sincronizado"}
+                  ? palette === CUSTOM_PALETTE && !customValid
+                    ? "Cor inválida · corrija para salvar"
+                    : "Alterações feitas · salvando em instantes"
+                  : "Tudo salvo no rascunho"}
             </span>
           </div>
           <div className="theme-savebar-actions">
@@ -903,8 +1006,9 @@ export function SiteThemeForm({
                 !isDirty ||
                 (palette === CUSTOM_PALETTE && !customValid)
               }
+              onClick={markManualSave}
               className="portal-btn portal-btn-primary portal-btn-sm"
-              title={`Salvar identidade visual (${shortcutTitle})`}
+              title={`Salvar identidade visual agora (${shortcutTitle})`}
             >
               {pending ? "Salvando…" : "Salvar"}
               {pending ? null : (
@@ -920,6 +1024,7 @@ export function SiteThemeForm({
         <LiveSitePreview
           document={previewDocument}
           fullPreviewHref={previewHref}
+          focusSectionKey={previewFocus}
           badge={previewDirection ? `Prévia · ${previewDirection.title}` : undefined}
         />
       </div>

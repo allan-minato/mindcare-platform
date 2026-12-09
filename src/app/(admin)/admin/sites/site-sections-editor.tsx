@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  startTransition as startActionTransition,
   useActionState,
   useEffect,
   useMemo,
@@ -152,7 +153,6 @@ export function SiteSectionsEditor({
 }: SiteSectionsEditorProps) {
   const action = updateSiteSections.bind(null, siteId);
   const [state, formAction, pending] = useActionState(action, initialState);
-  useActionToast(pending, state, "Rascunho salvo");
 
   const mappedInitial = useMemo<LiveEditorSection[]>(
     () =>
@@ -257,11 +257,15 @@ export function SiteSectionsEditor({
   const visibleCount = sections.filter((s) => s.is_visible).length;
   const formRef = useRef<HTMLFormElement>(null);
   // Avisa antes de perder alterações; Ctrl/⌘+S salva o rascunho.
-  const { shortcutLabel, shortcutTitle } = useUnsavedChanges(
+  // Salva o rascunho sozinho poucos segundos depois de cada mudança.
+  const { shortcutLabel, shortcutTitle, autoSubmitted, markManualSave } = useUnsavedChanges(
     isDirty,
     pending,
     formRef,
+    { changeKey: currentSnapshot, enabled: sections.length > 0 },
   );
+  // Só avisa com "salvo" quando a pessoa clicou para salvar.
+  useActionToast(pending, state, () => (autoSubmitted.current ? null : "Rascunho salvo"));
 
   function moveSection(index: number, direction: -1 | 1) {
     const target = index + direction;
@@ -315,7 +319,17 @@ export function SiteSectionsEditor({
       header={header}
       aside={aside}
     >
-      <form ref={formRef} action={formAction} className="grid gap-5">
+      <form
+        ref={formRef}
+        onSubmit={(event) => {
+          // Envia sem o reset automático do <form action>: ele descartaria o
+          // que a pessoa digitar enquanto o rascunho está sendo salvo.
+          event.preventDefault();
+          const data = new FormData(event.currentTarget);
+          startActionTransition(() => formAction(data));
+        }}
+        className="grid gap-5"
+      >
         <input type="hidden" name="sections" value={currentSnapshot} />
 
         {state.error ? (
@@ -599,7 +613,7 @@ export function SiteSectionsEditor({
         </div>
 
         {/* Floating Sticky Save Bar */}
-        <div className="mc-editor-savebar">
+        <div className="mc-editor-savebar" data-dirty={isDirty && !pending ? "true" : undefined}>
           <div className="mc-editor-savebar-status">
             <span
               className={`mc-editor-savebar-dot${
@@ -609,17 +623,18 @@ export function SiteSectionsEditor({
             />
             <span>
               {pending
-                ? "Salvando alterações no rascunho…"
+                ? "Salvando no rascunho…"
                 : isDirty
-                  ? "Há alterações não salvas no rascunho"
-                  : "Rascunho sincronizado"}
+                  ? "Alterações feitas · salvando em instantes"
+                  : "Tudo salvo no rascunho"}
             </span>
           </div>
           <button
             type="submit"
             disabled={pending || sections.length === 0}
+            onClick={markManualSave}
             className="portal-btn portal-btn-primary portal-btn-sm"
-            title={`Salvar rascunho (${shortcutTitle})`}
+            title={`Salvar rascunho agora (${shortcutTitle})`}
           >
             {pending ? "Salvando…" : "Salvar rascunho"}
             {pending ? null : (

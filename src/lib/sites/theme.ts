@@ -174,13 +174,13 @@ export type BackgroundTone = {
 export const BACKGROUND_TONES: Record<TemplateKey, readonly BackgroundTone[]> = {
   acolhedor: [
     { key: "claro", label: "Claro", surface: "#fafafa", surfaceAlt: "#f3efe7" },
-    { key: "creme", label: "Creme", surface: "#f8f4ec", surfaceAlt: "#efe7d9" },
-    { key: "areia", label: "Areia", surface: "#f2ebe0", surfaceAlt: "#e7dccb" },
+    { key: "creme", label: "Creme", surface: "#f6eee0", surfaceAlt: "#ebdfca" },
+    { key: "areia", label: "Areia", surface: "#ebdfcc", surfaceAlt: "#dccbb0" },
   ],
   minimalista: [
     { key: "claro", label: "Claro", surface: "#fafafa", surfaceAlt: "#ffffff" },
     { key: "branco", label: "Branco", surface: "#ffffff", surfaceAlt: "#ffffff" },
-    { key: "creme", label: "Creme", surface: "#f7f4ee", surfaceAlt: "#fbf9f5" },
+    { key: "creme", label: "Creme", surface: "#f5efe3", surfaceAlt: "#faf6ee" },
   ],
   premium: [
     { key: "preto", label: "Preto", surface: "#0a0a0a", surfaceAlt: "#121212" },
@@ -190,7 +190,7 @@ export const BACKGROUND_TONES: Record<TemplateKey, readonly BackgroundTone[]> = 
   assinatura: [
     { key: "claro", label: "Claro", surface: "#fbfaf8", surfaceAlt: "#f2efe9" },
     { key: "branco", label: "Branco", surface: "#ffffff", surfaceAlt: "#f5f5f4" },
-    { key: "nevoa", label: "Névoa", surface: "#f5f7f6", surfaceAlt: "#e9eeec" },
+    { key: "nevoa", label: "Névoa", surface: "#eef2f0", surfaceAlt: "#e1e8e4" },
   ],
   revista: [
     { key: "papel", label: "Papel", surface: "#f4f3ef", surfaceAlt: "#e9e7e1" },

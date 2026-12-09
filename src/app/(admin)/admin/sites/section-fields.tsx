@@ -31,6 +31,7 @@ export function SectionFields(props: SectionFieldsProps) {
         moduleKey={props.moduleKey}
         options={options}
         value={current}
+        hasPhoto={typeof props.content.image_url === "string" && props.content.image_url.trim() !== ""}
         onChange={(layout) => props.onSettingsChange({ ...props.settings, layout })}
       />
       <ModuleFields {...props} />
@@ -43,11 +44,13 @@ function LayoutPicker({
   moduleKey,
   options,
   value,
+  hasPhoto,
   onChange,
 }: {
   moduleKey: string;
   options: LayoutOption[];
   value: string;
+  hasPhoto: boolean;
   onChange: (value: string) => void;
 }) {
   return (
@@ -70,9 +73,16 @@ function LayoutPicker({
           >
             <LayoutSketch moduleKey={moduleKey} layout={option.value} />
             <span>{option.label}</span>
+            {option.noPhoto ? <small className="layout-option-note">sem foto</small> : null}
           </button>
         ))}
       </div>
+      {hasPhoto && options.find((option) => option.value === value)?.noPhoto ? (
+        <p className="portal-hint layout-picker-warning">
+          Este formato não mostra a foto da seção. Para ela aparecer no site, escolha um
+          formato com foto.
+        </p>
+      ) : null}
     </div>
   );
 }

@@ -74,8 +74,9 @@ export default async function OnboardingRevisarPage({ params }: PageProps) {
             : "Revisar a nova proposta"}
         </h1>
         <p>
-          Leia cada parte, desmarque o que não quiser e aplique. Depois seguimos
-          para o modelo visual.
+          Leia cada parte, desmarque o que não quiser e aplique. Aqui você só
+          escolhe o que usar: cada texto pode ser reescrito no passo{" "}
+          <strong>Seus textos</strong>, com a prévia do site ao lado.
         </p>
       </header>
       <AiReviewPanel

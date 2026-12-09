@@ -2154,6 +2154,7 @@ a.portal-btn-danger:hover {
   box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.25);
 }
 
+
 /* ==========================================================================
    AI Studio (3-Document Pipeline, Progress, Improve & Review)
    ========================================================================== */
@@ -8899,6 +8900,15 @@ a.bento-check-row:hover {
 .ai-review-text {
   white-space: pre-wrap;
 }
+/* Sugestão sem comparação: texto para ler, não caixa com cara de campo. */
+.ai-review-cell-solo {
+  background: transparent;
+  border: 0;
+  border-left: 3px solid color-mix(in srgb, var(--portal-sage) 55%, transparent);
+  border-radius: 0;
+  padding: 0.15rem 0 0.15rem 0.8rem;
+  cursor: default;
+}
 .ai-review-list {
   margin: 0;
   padding-left: 1.1rem;
@@ -13418,6 +13428,18 @@ a.mc-segmented-item {
   transition: border-color 0.2s var(--portal-ease), background 0.2s var(--portal-ease);
 }
 .layout-option:hover { border-color: var(--portal-line-strong); }
+.layout-option-note {
+  margin-top: -0.15rem;
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--portal-muted);
+}
+.layout-picker-warning {
+  margin-top: 0.5rem;
+  color: var(--portal-warning, #9a6b12);
+}
 .layout-option[data-selected="true"] {
   border-color: var(--portal-sage);
   background: var(--portal-sage-soft);
@@ -16908,5 +16930,154 @@ li[data-when="amanha"] .beta-vision-when {
   .beta-interest-actions .portal-btn {
     flex: 1 1 auto;
     justify-content: center;
+  }
+}
+
+/* "Resolver" levando a um bloco inteiro (fotos, logo) */
+.theme-anchor { scroll-margin-top: 5.5rem; }
+.mc-section-attention {
+  border-radius: 18px;
+  box-shadow: 0 0 0 3px rgba(199, 154, 75, 0.45), 0 0 0 9px rgba(199, 154, 75, 0.12);
+  animation: mc-field-attention 1.1s ease-in-out 3;
+  transition: box-shadow 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) { .mc-section-attention { animation: none; } }
+
+/* ==========================================================================
+   Barra de salvar em verde-sálvia (Seus textos, Identidade visual, blog, SEO).
+   Preta apagava o botão; clara se perdia entre os cartões brancos. Verde da
+   marca destaca da página, e o botão creme é o ponto mais claro da barra.
+   Com alterações pendentes, contorno âmbar e o botão pulsa.
+   ========================================================================== */
+.mc-editor-savebar {
+  background: #1f5742;
+  color: #fffdf9;
+  border: 1px solid rgba(255, 253, 249, 0.12);
+  box-shadow: 0 18px 38px -14px rgba(18, 52, 40, 0.6);
+  transition: box-shadow 0.2s ease, border-color 0.2s ease;
+}
+.mc-editor-savebar-status {
+  color: rgba(255, 253, 249, 0.82);
+}
+/* Status e botão sempre na mesma linha: o texto encolhe, o botão não. */
+.mc-editor-savebar {
+  flex-wrap: nowrap;
+}
+.mc-editor-savebar .mc-editor-savebar-status {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.mc-editor-savebar .mc-editor-savebar-status > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mc-editor-savebar .mc-editor-savebar-dot {
+  flex-shrink: 0;
+}
+.mc-editor-savebar > :last-child {
+  flex-shrink: 0;
+}
+.mc-editor-savebar .portal-btn {
+  white-space: nowrap;
+}
+.mc-editor-savebar-dot {
+  background: #86efac;
+}
+.mc-editor-savebar-dot-dirty {
+  background: #fbbf24;
+  box-shadow: 0 0 0 3px rgba(251, 191, 36, 0.3);
+}
+.mc-editor-savebar .portal-btn-primary {
+  background: #fffdf9;
+  color: #163f30;
+  font-weight: 700;
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.45);
+}
+.mc-editor-savebar .portal-btn-primary:hover:not(:disabled) {
+  background: #ffffff;
+  color: #163f30;
+}
+.mc-editor-savebar .portal-btn-primary:disabled {
+  background: rgba(255, 253, 249, 0.16);
+  color: rgba(255, 253, 249, 0.75);
+  box-shadow: none;
+  opacity: 1;
+}
+.mc-editor-savebar .mc-savebar-kbd {
+  background: rgba(31, 87, 66, 0.12);
+  color: rgba(22, 63, 48, 0.75);
+}
+.mc-editor-savebar .portal-btn-primary:disabled .mc-savebar-kbd {
+  background: rgba(255, 253, 249, 0.14);
+  color: rgba(255, 253, 249, 0.7);
+}
+.mc-editor-savebar .theme-savebar-discard {
+  color: rgba(255, 253, 249, 0.8);
+}
+.mc-editor-savebar .theme-savebar-discard:hover {
+  color: #fffdf9;
+  background: rgba(255, 253, 249, 0.12);
+}
+.mc-editor-savebar .theme-savebar-preview {
+  color: #fffdf9;
+  background: rgba(255, 253, 249, 0.14);
+}
+.mc-editor-savebar .theme-savebar-preview:hover {
+  background: rgba(255, 253, 249, 0.22);
+}
+
+.mc-editor-savebar[data-dirty="true"] {
+  border-color: #fbbf24;
+  animation: mc-savebar-glow 2.2s ease-in-out infinite;
+}
+/* Luz âmbar que acende e apaga em volta da barra enquanto há o que salvar. */
+@keyframes mc-savebar-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px #fbbf24,
+      0 0 10px 1px rgba(251, 191, 36, 0.35),
+      0 18px 38px -14px rgba(18, 52, 40, 0.6);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1.5px #fcd34d,
+      0 0 26px 6px rgba(251, 191, 36, 0.6),
+      0 18px 38px -14px rgba(18, 52, 40, 0.6);
+  }
+}
+.mc-editor-savebar[data-dirty="true"] .mc-editor-savebar-status {
+  color: #fffdf9;
+  font-weight: 600;
+}
+.mc-editor-savebar[data-dirty="true"] .portal-btn-primary:not(:disabled) {
+  background: #fbbf24;
+  color: #1c1917;
+  animation: mc-savebar-call 1.8s ease-in-out infinite;
+}
+.mc-editor-savebar[data-dirty="true"] .portal-btn-primary:not(:disabled) .mc-savebar-kbd {
+  background: rgba(28, 25, 23, 0.12);
+  color: rgba(28, 25, 23, 0.75);
+}
+.mc-editor-savebar[data-dirty="true"] .portal-btn-primary:hover:not(:disabled) {
+  background: #fcd34d;
+}
+@keyframes mc-savebar-call {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251, 191, 36, 0.55); }
+  50% { box-shadow: 0 0 0 7px rgba(251, 191, 36, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mc-editor-savebar,
+  .mc-editor-savebar[data-dirty="true"],
+  .mc-editor-savebar[data-dirty="true"] .portal-btn-primary:not(:disabled) {
+    animation: none;
+    transition: none;
+  }
+  /* Sem movimento: a luz fica acesa, parada. */
+  .mc-editor-savebar[data-dirty="true"] {
+    box-shadow:
+      0 0 0 1.5px #fbbf24,
+      0 0 18px 3px rgba(251, 191, 36, 0.5),
+      0 18px 38px -14px rgba(18, 52, 40, 0.6);
   }
 }

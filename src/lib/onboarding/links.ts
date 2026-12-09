@@ -9,12 +9,15 @@ export function onboardingHref(href: string): string {
   const url = new URL(href, "http://x");
   const path = url.pathname;
   if (path.startsWith("/app/profile")) {
-    return "/app/onboarding/cadastro";
+    const campo = url.searchParams.get("campo");
+    return `/app/onboarding/cadastro${campo ? `?campo=${encodeURIComponent(campo)}` : ""}`;
   }
   const site = path.match(/^\/app\/sites\/[^/]+(\/[^/]+)?/);
   if (site) {
     const area = site[1] ?? "";
-    if (area === "/visual" || area === "/modelo") return "/app/onboarding/visual";
+    if (area === "/visual" || area === "/modelo") return `/app/onboarding/visual${url.hash}`;
+    // Blog só existe no portal: no onboarding o item fica sem link.
+    if (area === "/blog") return "";
     if (area === "/seo") return "/app/onboarding/seo";
     const query = new URLSearchParams();
     const abrir = url.searchParams.get("abrir");
@@ -30,6 +33,11 @@ export function onboardingHref(href: string): string {
 export function withOnboardingLinks(checklist: PublishChecklist): PublishChecklist {
   return {
     ...checklist,
-    items: checklist.items.map((item) => ({ ...item, href: onboardingHref(item.href) })),
+    items: checklist.items.map((item) => {
+      const href = onboardingHref(item.href);
+      return href
+        ? { ...item, href }
+        : { ...item, href, hint: `${item.hint} Dá para escrever depois, no portal.` };
+    }),
   };
 }

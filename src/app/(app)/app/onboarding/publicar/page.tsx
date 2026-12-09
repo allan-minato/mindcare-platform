@@ -40,6 +40,7 @@ export default async function OnboardingPublicarPage() {
     buildPublishChecklist(document, {
       siteId: site.id,
       overlapSections: Object.keys(overlap).length,
+      overlapKey: Object.keys(overlap)[0],
     }),
   );
 
