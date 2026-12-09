@@ -123,14 +123,16 @@ export function VisionIntro() {
           })}
         </ul>
 
-        <p className="mc-vision-diff">
-          Outros sistemas começam pela agenda. <strong>O MindCare começa trazendo o paciente até você.</strong>
-        </p>
+        <div className="mc-vision-close">
+          <p className="mc-vision-diff">
+            Outros sistemas começam pela agenda. <strong>O MindCare começa trazendo o paciente até você.</strong>
+          </p>
 
-        <Link href="/app/onboarding/cadastro?inicio=passos" className="mc-vision-cta">
-          Vamos começar
-          <IconArrowRight size={18} />
-        </Link>
+          <Link href="/app/onboarding/cadastro?inicio=passos" className="mc-vision-cta">
+            Vamos começar
+            <IconArrowRight size={18} />
+          </Link>
+        </div>
       </div>
     </section>
   );

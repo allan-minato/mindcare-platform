@@ -18210,7 +18210,7 @@ a.blog-new-btn:focus-visible { outline: 3px solid var(--portal-sage-soft); outli
   margin: 0 auto;
   display: grid;
   align-items: center;
-  padding: clamp(1.4rem, 3.4vh, 3.4rem) clamp(1.5rem, 6vw, 5rem);
+  padding: clamp(1.4rem, 3vh, 3.2rem) clamp(1.5rem, 6vw, 5rem);
   border-radius: 36px;
 }
 .mc-onboarding-main > .mc-vision .mc-vision-glow-a { width: 720px; height: 720px; top: -320px; left: -200px; }
@@ -18255,7 +18255,7 @@ a.blog-new-btn:focus-visible { outline: 3px solid var(--portal-sage-soft); outli
 .mc-onboarding-main > .mc-vision .mc-vision-phase li { gap: clamp(0.4rem, 1vh, 0.65rem); }
 .mc-onboarding-main > .mc-vision .mc-vision-pillars {
   gap: 1rem;
-  margin-bottom: clamp(1rem, 3vh, 2.8rem);
+  margin-bottom: clamp(1rem, 2.5vh, 2.6rem);
 }
 .mc-onboarding-main > .mc-vision .mc-vision-pillars li {
   gap: clamp(0.25rem, 0.7vh, 0.45rem);
@@ -18300,12 +18300,7 @@ a.blog-new-btn:focus-visible { outline: 3px solid var(--portal-sage-soft); outli
   }
   .mc-onboarding-main > .mc-vision .mc-vision-pillars svg { margin: 0; }
   .mc-onboarding-main > .mc-vision .mc-vision-pillars span { grid-column: 1 / -1; }
-  .mc-onboarding-main > .mc-vision .mc-vision-diff {
-    display: inline-block;
-    margin: 0 1.6rem 0 0;
-    vertical-align: middle;
-  }
-  .mc-onboarding-main > .mc-vision .mc-vision-cta { vertical-align: middle; }
+  .mc-onboarding-main > .mc-vision .mc-vision-diff { margin: 0; }
 }
 @media (max-width: 760px) {
   .mc-onboarding-main:has(> .mc-vision) { padding-left: 0.75rem; padding-right: 0.75rem; }
@@ -18315,3 +18310,13 @@ a.blog-new-btn:focus-visible { outline: 3px solid var(--portal-sage-soft); outli
   .mc-onboarding-main > .mc-vision .mc-vision-step { font-size: 0.92rem; }
   .mc-onboarding-main > .mc-vision .mc-vision-pillars li { padding: 1.2rem 1.25rem 1.3rem; }
 }
+
+/* Fecho + botão: lado a lado quando cabe; se quebrar, com respiro entre eles. */
+.mc-vision-close {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(0.9rem, 2vh, 1.4rem) 1.6rem;
+}
+.mc-vision-close .mc-vision-diff { margin: 0; }

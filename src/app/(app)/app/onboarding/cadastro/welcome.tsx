@@ -100,9 +100,18 @@ export function OnboardingWelcome({ firstName }: { firstName: string }) {
         </p>
       </div>
 
-      <div className="mc-welcome-actions">
-        <Link href="/app/onboarding/cadastro?inicio=1" className="portal-btn portal-btn-primary">
-          Começar pelo cadastro <IconArrowRight size={16} />
+      {/* Mesma barra "Pronto por aqui?" do fim de cada passo do onboarding. */}
+      <div className="mc-next-step">
+        <div className="mc-next-step-text">
+          <span className="mc-next-step-eyebrow">Tudo pronto para começar?</span>
+          <strong>
+            O primeiro passo é <em>Seus dados</em>
+          </strong>
+          <span className="mc-next-step-hint">Leva cerca de 2 minutos.</span>
+        </div>
+        <Link href="/app/onboarding/cadastro?inicio=1" className="mc-next-step-btn">
+          <span>Começar pelo cadastro</span>
+          <IconArrowRight size={18} />
         </Link>
       </div>
     </section>
