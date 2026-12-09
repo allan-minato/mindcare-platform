@@ -52,6 +52,7 @@ import {
   siteWorkspaceItems,
 } from "@/components/portal/site-workspace-nav";
 import { Toaster } from "@/components/portal/toast";
+import { initialsFor } from "@/lib/sites/theme";
 import {
   BETA_MODULES,
   getBetaStatusLabel,
@@ -693,11 +694,39 @@ function SiteSidebarNav({
         <span>{site.backLabel}</span>
       </Link>
 
-      <div className="mc-site-card">
-        <span className="mc-site-card-name" title={site.name}>
-          {site.name}
+      <div
+        className="mc-site-card"
+        style={site.accent ? ({ "--site-accent": site.accent } as CSSProperties) : undefined}
+      >
+        <span className="mc-site-card-avatar" aria-hidden="true">
+          {site.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={site.imageUrl} alt="" />
+          ) : (
+            initialsFor(site.name)
+          )}
         </span>
-        <span className="mc-site-card-status" data-live={site.isLive ? "true" : "false"}>
+        <span className="mc-site-card-text">
+          <span className="mc-site-card-name" title={site.name}>
+            {site.name}
+          </span>
+          {site.address ? (
+            <span className="mc-site-card-address" title={site.address}>
+              {site.address}
+            </span>
+          ) : null}
+        </span>
+        <span
+          className="mc-site-card-status"
+          data-live={site.isLive ? "true" : "false"}
+          data-state={
+            site.isLive
+              ? "live"
+              : site.publish && site.publish.state !== "draft" && site.publish.state !== "live"
+                ? "team"
+                : "draft"
+          }
+        >
           <span className={site.isLive ? "mc-site-card-dot mc-live-dot" : "mc-site-card-dot"} aria-hidden="true" />
           {site.isLive
             ? "No ar"
@@ -960,7 +989,7 @@ export function buildAdminQuickCommands(
   ];
 }
 
-export function buildAppNavGroups(): ShellNavGroup[] {
+export function buildAppNavGroups(blogHref?: string | null): ShellNavGroup[] {
   return [
     {
       label: "Meu espaço",
@@ -972,6 +1001,19 @@ export function buildAppNavGroups(): ShellNavGroup[] {
           match: (p) =>
             p === "/app" || p === "/app/" || p.startsWith("/app/sites"),
         },
+        // Blog em destaque: o atalho para o que mais traz gente nova ao site.
+        ...(blogHref
+          ? [
+              {
+                href: blogHref,
+                label: "Blog",
+                hint: "Atrai novos pacientes",
+                icon: IconBookOpen,
+                featured: true,
+                match: (p: string) => p.startsWith(blogHref),
+              },
+            ]
+          : []),
         {
           href: "/app/profile",
           label: "Meu perfil",

@@ -5,8 +5,9 @@ import { signOut } from "@/app/login/actions";
 import { PortalPageSkeleton, ProfessionalShell } from "@/components/portal";
 import "@/components/portal/portal.css";
 import { requireProfessional } from "@/lib/auth/professional";
-import { resolveOnboardingState } from "@/lib/onboarding/state";
+import { pickPrimarySite, resolveOnboardingState } from "@/lib/onboarding/state";
 import { getMyProfessional } from "@/lib/professionals/queries";
+import { listMySites } from "@/lib/sites/queries";
 
 export const instant = false;
 
@@ -63,9 +64,15 @@ async function AppGate({ children }: { children: ReactNode }) {
     );
   }
 
+  // Atalho do Blog no menu: aponta para o site principal.
+  const primary = professional ? pickPrimarySite(await listMySites(professional.id)) : null;
+  const blogHref = primary ? `/app/sites/${primary.id}/blog` : null;
+
   return (
     <div className={`${display.variable} ${sans.variable} portal-root`}>
-      <ProfessionalShell profile={access.profile}>{children}</ProfessionalShell>
+      <ProfessionalShell profile={access.profile} blogHref={blogHref}>
+        {children}
+      </ProfessionalShell>
     </div>
   );
 }

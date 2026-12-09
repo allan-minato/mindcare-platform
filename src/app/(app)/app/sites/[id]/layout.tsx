@@ -10,7 +10,9 @@ import {
   buildPublishSummary,
   getLatestPublicationRequest,
 } from "@/lib/sites/publication-request";
+import { publicSiteUrl } from "@/lib/sites/host";
 import { getSite, getSiteSummary } from "@/lib/sites/queries";
+import { parseSiteTheme, resolveSiteTheme } from "@/lib/sites/theme";
 
 type LayoutProps = {
   children: ReactNode;
@@ -45,6 +47,18 @@ export default async function AppSiteWorkspaceLayout({
         })
       : undefined;
 
+  // Cartão do site no menu: cor da marca, logo ou foto e endereço.
+  const resolvedTheme = detail
+    ? resolveSiteTheme(detail.template_key, parseSiteTheme(detail.theme))
+    : null;
+  const primaryDomain = detail?.domains.find(
+    (domain) => domain.is_primary && domain.verification_status === "verified",
+  );
+  const address = site
+    ? (primaryDomain?.domain ??
+      publicSiteUrl(site.slug).replace(/^https?:\/\//, "").replace(/\/$/, ""))
+    : undefined;
+
   return (
     <div className="portal-site-workspace">
       {site ? (
@@ -59,6 +73,9 @@ export default async function AppSiteWorkspaceLayout({
             showDomains: true,
             showPreview,
             publish,
+            accent: resolvedTheme?.accent,
+            imageUrl: resolvedTheme?.logoUrl ?? document?.professional.photo_url ?? null,
+            address,
           }}
         />
       ) : null}

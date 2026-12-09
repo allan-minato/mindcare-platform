@@ -10,12 +10,15 @@ import type { ProfessionalAccessProfile } from "@/lib/auth/professional";
 
 export function ProfessionalShell({
   profile,
+  blogHref,
   children,
 }: {
   profile: ProfessionalAccessProfile;
+  /** Blog do site principal (atalho em destaque no menu). */
+  blogHref?: string | null;
   children: ReactNode;
 }) {
-  const navGroups = buildAppNavGroups();
+  const navGroups = buildAppNavGroups(blogHref);
 
   return (
     <PortalShell

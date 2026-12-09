@@ -24,6 +24,10 @@ export type SiteNavSummary = {
   showPreview?: boolean;
   /** Card "Enviar para publicação" no menu (só no portal do profissional). */
   publish?: SitePublishSummary;
+  /** Cartão do site no menu: cor da marca, foto/logo e endereço. */
+  accent?: string;
+  imageUrl?: string | null;
+  address?: string;
 };
 
 /** Em que pé está a publicação do site, já pronto para desenhar. */
@@ -64,15 +68,23 @@ export function RegisterSiteNav({ site }: { site: SiteNavSummary }) {
   const showPreview = site.showPreview ?? true;
   // Objeto novo a cada render: compara pelo conteúdo.
   const publishKey = site.publish ? JSON.stringify(site.publish) : "";
+  const { accent, address } = site;
+  const imageUrl = site.imageUrl ?? null;
 
   useEffect(() => {
     if (!setSite) {
       return;
     }
     const publish = publishKey ? (JSON.parse(publishKey) as SitePublishSummary) : undefined;
-    setSite({ id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview, publish });
+    setSite({
+      id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview, publish,
+      accent, imageUrl, address,
+    });
     return () => setSite(null);
-  }, [setSite, id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview, publishKey]);
+  }, [
+    setSite, id, name, isLive, basePath, backHref, backLabel, showDomains, showPreview,
+    publishKey, accent, imageUrl, address,
+  ]);
 
   return null;
 }

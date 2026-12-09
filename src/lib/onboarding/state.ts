@@ -125,7 +125,8 @@ export async function resolveOnboardingState(
   return activeStep("publicar", siteId, progress);
 }
 
-function pickPrimarySite(sites: SiteListItem[]) {
+/** O site do profissional no portal: o que está no ar primeiro. */
+export function pickPrimarySite(sites: SiteListItem[]) {
   return (
     [...sites].sort(
       (a, b) =>
