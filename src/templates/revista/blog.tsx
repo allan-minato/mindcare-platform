@@ -1,12 +1,12 @@
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/lib/markdown";
+import { BlogIndex, blogIndexCss } from "@/templates/blog/index-page";
 import { BlogRelated, BlogUpdatedNote, blogExtrasCss } from "@/templates/blog/extras";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { revistaPostDate, revistaReadingTime, revistaReadingCss } from "@/templates/revista/reading";
 import { revistaSectionsCss } from "@/templates/revista/sections";
 import { RevistaShell } from "@/templates/revista/shell";
-import { ScrollReveal } from "@/templates/scroll-reveal";
 import { formatCouncil, professionalDisplayName, siteHref, whatsappHref } from "@/templates/shared";
 
 type BlogProps = {
@@ -21,78 +21,12 @@ type BlogPostProps = BlogProps & {
 
 /** Lista de artigos: capa da edição com o destaque e o arquivo em grade. */
 export function RevistaBlogList({ document, banner, basePath = "" }: BlogProps) {
-  const blog = document.blog;
-  const [featured, ...others] = blog.posts;
-  const name = professionalDisplayName(document.professional);
 
   return (
     <RevistaShell document={document} banner={banner} basePath={basePath}>
       <style>{`${revistaSectionsCss}${revistaReadingCss}${css}`}</style>
-      <section className="rv-section rv-blog-hero">
-        <div className="rv-wrap">
-          <p className="rv-kicker">
-            <span className="rv-kicker-bar" aria-hidden="true" />
-            Leituras · {name}
-          </p>
-          <h1 className="rv-blog-title">{blog.title}</h1>
-          {blog.intro ? <p className="rv-lede rv-blog-intro">{blog.intro}</p> : null}
-        </div>
-      </section>
-
-      {featured ? (
-        <section className="rv-blog-featured">
-          <div className="rv-wrap">
-            <a href={siteHref(`/blog/${featured.slug}`, basePath)} className="rv-story-link rv-blog-feature" data-has-cover={featured.cover_image_url ? "true" : undefined}>
-              {featured.cover_image_url ? (
-                <div className="rv-story-cover">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={featured.cover_image_url} alt="" decoding="async" />
-                </div>
-              ) : null}
-              <div className="rv-blog-feature-text">
-                <p className="rv-story-meta">
-                  <span>Mais recente</span>
-                  {revistaPostDate(featured) ? <span>{revistaPostDate(featured)}</span> : null}
-                  {revistaReadingTime(featured) ? <span>{revistaReadingTime(featured)}</span> : null}
-                </p>
-                <h2 className="rv-story-title">{featured.title}</h2>
-                {featured.excerpt ? <p className="rv-story-excerpt">{featured.excerpt}</p> : null}
-                <span className="rv-story-more">
-                  Ler artigo <span aria-hidden="true">→</span>
-                </span>
-              </div>
-            </a>
-          </div>
-        </section>
-      ) : null}
-
-      {others.length > 0 ? (
-        <section className="rv-section rv-blog-archive">
-          <div className="rv-wrap">
-            <p className="rv-kicker">
-              <span className="rv-kicker-bar" aria-hidden="true" />
-              Arquivo
-            </p>
-            <div className="rv-blog-grid">
-              {others.map((post, index) => (
-                <ScrollReveal key={post.slug} delayMs={Math.min(index * 40, 160)}>
-                  <a href={siteHref(`/blog/${post.slug}`, basePath)} className="rv-story-link rv-blog-card">
-                    {post.cover_image_url ? (
-                      <div className="rv-story-cover">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img src={post.cover_image_url} alt="" loading="lazy" decoding="async" />
-                      </div>
-                    ) : null}
-                    {revistaPostDate(post) ? <p className="rv-story-meta">{revistaPostDate(post)}</p> : null}
-                    <h2 className="rv-story-title rv-story-title-sm">{post.title}</h2>
-                    {post.excerpt ? <p className="rv-story-excerpt">{post.excerpt}</p> : null}
-                  </a>
-                </ScrollReveal>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
+      <style>{blogIndexCss}</style>
+      <BlogIndex document={document} basePath={basePath} />
     </RevistaShell>
   );
 }

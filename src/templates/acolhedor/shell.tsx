@@ -1140,7 +1140,7 @@ const acolhedorCss = `
 }
 
 /* Tokens dos formatos de lista e formatos novos (círculo, foto larga) */
-.acolhedor-root { --lay-accent: var(--ac-gold); --lay-on-accent: var(--ac-on-gold, #121212); --lay-radius: var(--ac-radius-lg, 14px); }
+.acolhedor-root { --lay-display: var(--font-acolhedor-display), Georgia, serif; --lay-accent: var(--ac-gold); --lay-on-accent: var(--ac-on-gold, #121212); --lay-radius: var(--ac-radius-lg, 14px); }
 .acolhedor-hero[data-layout="circulo"] .acolhedor-hero-grid { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; gap: 2rem; }
 .acolhedor-hero[data-layout="circulo"] .acolhedor-media-frame { order: -1; width: 11rem; aspect-ratio: 1; border-radius: 999px; }
 .acolhedor-hero[data-layout="circulo"] .acolhedor-title,

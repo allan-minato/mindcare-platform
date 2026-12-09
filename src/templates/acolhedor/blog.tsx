@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/lib/markdown";
+import { BlogIndex, blogIndexCss } from "@/templates/blog/index-page";
 import { BlogAuthorBox, BlogRelated, blogExtrasCss } from "@/templates/blog/extras";
 import type {
   SiteDocument,
@@ -8,13 +9,10 @@ import type {
 } from "@/lib/sites/document";
 import { AcolhedorShell } from "@/templates/acolhedor/shell";
 import {
-  instagramHref,
-  instagramLabel,
   professionalDisplayName,
   siteHref,
   whatsappHref,
 } from "@/templates/shared";
-import { ScrollReveal } from "@/templates/scroll-reveal";
 
 type BlogProps = {
   document: SiteDocument;
@@ -31,86 +29,15 @@ export function AcolhedorBlogList({
   banner,
   basePath = "",
 }: BlogProps) {
-  const blog = document.blog;
   const whatsapp = whatsappHref(document.professional.whatsapp);
-  const igHref = instagramHref(document.professional.social_links);
-  const igLabel = instagramLabel(document.professional.social_links);
   const name = professionalDisplayName(document.professional);
 
   return (
     <AcolhedorShell document={document} banner={banner} basePath={basePath}>
       <style>{acolhedorBlogCss}</style>
 
-      <section className="acolhedor-blog-hero">
-        <div className="acolhedor-wrap">
-          <nav className="acolhedor-blog-breadcrumb" aria-label="Trilha">
-            <a href={siteHref("/", basePath)}>Início</a>
-            <span>/</span>
-            <span>Blog</span>
-          </nav>
-          <p className="acolhedor-kicker">Blog</p>
-          <h1 className="acolhedor-blog-hero-title">
-            {titleWithEmphasis(blog.title)}
-          </h1>
-          {blog.intro ? (
-            <p className="acolhedor-lead acolhedor-blog-hero-lead">{blog.intro}</p>
-          ) : null}
-        </div>
-      </section>
-
-      <section className="acolhedor-blog-section">
-        <div className="acolhedor-wrap">
-          <div className="acolhedor-blog-grid">
-            {blog.posts.map((post, index) => (
-              <ScrollReveal
-                key={post.slug}
-                className="acolhedor-blog-grid-item"
-                delayMs={Math.min(index * 70, 280)}
-              >
-                <a
-                  href={siteHref(`/blog/${post.slug}`, basePath)}
-                  className="acolhedor-post-card"
-                >
-                  <div className="acolhedor-post-card-media" aria-hidden="true">
-                    {post.cover_image_url ? (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img src={post.cover_image_url} alt={post.title} />
-                    ) : (
-                      <span>{post.title}</span>
-                    )}
-                  </div>
-                  <div className="acolhedor-post-card-body">
-                    <div className="acolhedor-post-card-meta">
-                      <span>{postCategory(post)}</span>
-                      <span>{readingTimeLabel(post.body_markdown)}</span>
-                    </div>
-                    <h3>{post.title}</h3>
-                    {post.excerpt ? <p>{post.excerpt}</p> : null}
-                  </div>
-                </a>
-              </ScrollReveal>
-            ))}
-          </div>
-
-          <p className="acolhedor-blog-footnote">
-            Novos artigos em breve.
-            {igHref && igLabel ? (
-              <>
-                {" "}
-                Acompanhe também no Instagram{" "}
-                <a
-                  className="acolhedor-blog-text-link"
-                  href={igHref}
-                  target="_blank"
-                  rel="noreferrer"
-                >
-                  {igLabel}
-                </a>
-              </>
-            ) : null}
-          </p>
-        </div>
-      </section>
+      <style>{blogIndexCss}</style>
+      <BlogIndex document={document} basePath={basePath} />
 
       <section className="acolhedor-cta">
         <div className="acolhedor-wrap">
@@ -213,20 +140,6 @@ export function AcolhedorBlogPost({
         </div>
       </article>
     </AcolhedorShell>
-  );
-}
-
-function titleWithEmphasis(title: string) {
-  const words = title.trim().split(/\s+/);
-  if (words.length < 3) {
-    return title;
-  }
-  const head = words.slice(0, -2).join(" ");
-  const tail = words.slice(-2).join(" ");
-  return (
-    <>
-      {head} <em>{tail}</em>
-    </>
   );
 }
 

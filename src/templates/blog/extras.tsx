@@ -245,7 +245,7 @@ export const blogExtrasCss = `
   font-size: 1.2rem;
 }
 .blogx-author-text { display: grid; gap: 0.3rem; min-width: 0; }
-.blogx-author-name { font-size: 1.15rem; line-height: 1.25; }
+.blogx-author-name { font-family: var(--lay-display, inherit); font-size: 1.25rem; font-weight: 500; line-height: 1.25; }
 .blogx-author-role { font-size: 0.9rem; opacity: 0.72; }
 .blogx-author-bio { margin: 0.35rem 0 0.25rem; font-size: 0.95rem; line-height: 1.6; opacity: 0.86; }
 @media (max-width: 560px) {
@@ -258,7 +258,7 @@ export const blogExtrasCss = `
 .blogx-cards {
   display: grid;
   gap: 1rem;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
 }
 .blogx-card {
   display: flex;
@@ -267,6 +267,7 @@ export const blogExtrasCss = `
   padding: 1.15rem;
   border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
   border-radius: var(--lay-radius, 14px);
+  background: color-mix(in srgb, currentColor 3%, transparent);
   color: inherit;
   text-decoration: none;
   transition: border-color 0.2s ease, transform 0.2s ease;
@@ -290,7 +291,7 @@ export const blogExtrasCss = `
   color: var(--lay-accent, currentColor);
 }
 .blogx-card-meta:empty { display: none; }
-.blogx-card-title { font-size: 1.08rem; line-height: 1.3; }
+.blogx-card-title { font-family: var(--lay-display, inherit); font-size: 1.2rem; font-weight: 500; line-height: 1.3; }
 .blogx-card-excerpt {
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -303,7 +304,7 @@ export const blogExtrasCss = `
 
 .blogx-latest { padding: clamp(3rem, 7vw, 5.5rem) 0; }
 .blogx-latest-inner {
-  width: min(100% - 2.5rem, 72rem);
+  width: min(100% - 2.5rem, 1200px - 6rem);
   margin-inline: auto;
   display: grid;
   gap: 1.75rem;
@@ -317,6 +318,8 @@ export const blogExtrasCss = `
 }
 .blogx-latest-title {
   margin: 0.4rem 0 0;
+  font-family: var(--lay-display, inherit);
+  font-weight: 500;
   font-size: clamp(1.7rem, 3.4vw, 2.5rem);
   line-height: 1.12;
 }

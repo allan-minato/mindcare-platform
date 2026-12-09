@@ -582,5 +582,5 @@ const assinaturaCss = `
 }
 
 /* Tokens dos formatos de lista */
-.assinatura-root { --lay-accent: var(--as-accent); --lay-on-accent: var(--as-on-accent); --lay-radius: var(--as-radius-card); }
+.assinatura-root { --lay-display: var(--font-assinatura-display), Georgia, serif; --lay-accent: var(--as-accent); --lay-on-accent: var(--as-on-accent); --lay-radius: var(--as-radius-card); }
 `;

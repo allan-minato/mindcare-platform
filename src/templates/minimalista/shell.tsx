@@ -756,7 +756,7 @@ const minimalistaCss = `
 }
 
 /* Tokens dos formatos de lista e formatos novos (círculo, foto larga) */
-.minimalista-root { --lay-accent: var(--mn-accent); --lay-on-accent: var(--mn-on-accent); --lay-radius: var(--mn-radius-card, 0px); }
+.minimalista-root { --lay-display: var(--font-minimalista-display), Georgia, serif; --lay-accent: var(--mn-accent); --lay-on-accent: var(--mn-on-accent); --lay-radius: var(--mn-radius-card, 0px); }
 .mn-hero[data-layout="circulo"] .mn-hero-grid { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; }
 .mn-hero[data-layout="circulo"] .mn-hero-media { order: -1; width: 10rem; }
 .mn-hero[data-layout="circulo"] .mn-hero-media img { aspect-ratio: 1; border-radius: 999px; }

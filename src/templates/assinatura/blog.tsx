@@ -1,11 +1,11 @@
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/lib/markdown";
+import { BlogIndex, blogIndexCss } from "@/templates/blog/index-page";
 import { BlogAuthorBox, BlogRelated, blogExtrasCss } from "@/templates/blog/extras";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { BrandMark } from "@/templates/assinatura/brand";
 import { AssinaturaShell } from "@/templates/assinatura/shell";
-import { ScrollReveal } from "@/templates/scroll-reveal";
 import { professionalDisplayName, siteHref } from "@/templates/shared";
 
 type BlogProps = {
@@ -19,33 +19,11 @@ type BlogPostProps = BlogProps & {
 };
 
 export function AssinaturaBlogList({ document, banner, basePath = "" }: BlogProps) {
-  const blog = document.blog;
   return (
     <AssinaturaShell document={document} banner={banner} basePath={basePath}>
       <style>{css}</style>
-      <section className="as-section as-blog-hero">
-        <div className="as-narrow as-center">
-          <BrandMark document={document} size="md" decorative />
-          <p className="as-kicker" style={{ marginTop: "1.2rem" }}>
-            Blog
-          </p>
-          <h1 className="as-title">{blog.title}</h1>
-          {blog.intro ? <p className="as-lead as-blog-intro">{blog.intro}</p> : null}
-        </div>
-      </section>
-      <section className="as-section as-section-alt">
-        <div className="as-narrow as-blog-list">
-          {blog.posts.map((post, index) => (
-            <ScrollReveal key={post.slug} delayMs={Math.min(index * 40, 160)}>
-              <a href={siteHref(`/blog/${post.slug}`, basePath)} className="as-card as-blog-card">
-                <h2>{post.title}</h2>
-                {post.excerpt ? <p>{post.excerpt}</p> : null}
-                <span className="as-blog-more">Ler artigo →</span>
-              </a>
-            </ScrollReveal>
-          ))}
-        </div>
-      </section>
+      <style>{blogIndexCss}</style>
+      <BlogIndex document={document} basePath={basePath} />
     </AssinaturaShell>
   );
 }

@@ -989,7 +989,7 @@ const premiumCss = `
 }
 
 /* Tokens dos formatos de lista e formatos novos (círculo, foto larga) */
-.premium-root { --lay-accent: var(--pr-accent); --lay-on-accent: var(--pr-on-accent); --lay-radius: var(--pr-radius-card, 0px); }
+.premium-root { --lay-display: var(--font-premium-display), Georgia, serif; --lay-accent: var(--pr-accent); --lay-on-accent: var(--pr-on-accent); --lay-radius: var(--pr-radius-card, 0px); }
 /* Formatos em uma coluna ficam centralizados, como os títulos do modelo. */
 .premium-root .site-lay.site-lay:is([data-lay="lista"], [data-lay="numerada"], [data-lay="linha"]) { max-width: 52rem; margin-inline: auto; }
 .premium-hero[data-layout="circulo"] .premium-hero-grid { grid-template-columns: minmax(0, 1fr) !important; justify-items: center; text-align: center; }

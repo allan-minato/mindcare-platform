@@ -1,13 +1,13 @@
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/lib/markdown";
+import { BlogIndex, blogIndexCss } from "@/templates/blog/index-page";
 import { BlogAuthorBox, BlogRelated, blogExtrasCss } from "@/templates/blog/extras";
 import type {
   SiteDocument,
   SiteDocumentBlogPost,
 } from "@/lib/sites/document";
 import { MinimalistaShell } from "@/templates/minimalista/shell";
-import { ScrollReveal } from "@/templates/scroll-reveal";
 import { siteHref } from "@/templates/shared";
 
 type BlogProps = {
@@ -25,32 +25,11 @@ export function MinimalistaBlogList({
   banner,
   basePath = "",
 }: BlogProps) {
-  const blog = document.blog;
   return (
     <MinimalistaShell document={document} banner={banner} basePath={basePath}>
       <style>{css}</style>
-      <section className="minimalista-section mn-blog-hero">
-        <div className="minimalista-wrap">
-          <p className="minimalista-kicker">Blog</p>
-          <h1 className="minimalista-title">{blog.title}</h1>
-          {blog.intro ? <p className="minimalista-lead">{blog.intro}</p> : null}
-        </div>
-      </section>
-      <section className="minimalista-section">
-        <div className="minimalista-wrap mn-blog-list">
-          {blog.posts.map((post, index) => (
-            <ScrollReveal key={post.slug} delayMs={Math.min(index * 40, 160)}>
-              <a
-                href={siteHref(`/blog/${post.slug}`, basePath)}
-                className="mn-blog-card"
-              >
-                <h2>{post.title}</h2>
-                {post.excerpt ? <p>{post.excerpt}</p> : null}
-              </a>
-            </ScrollReveal>
-          ))}
-        </div>
-      </section>
+      <style>{blogIndexCss}</style>
+      <BlogIndex document={document} basePath={basePath} />
     </MinimalistaShell>
   );
 }

@@ -192,6 +192,7 @@ const revistaCss = `
   --rv-radius-pill: 0;
   --rv-ease: cubic-bezier(0.16, 1, 0.3, 1);
   --rv-gutter: 1.25rem;
+  --lay-display: var(--font-revista-display), Georgia, serif;
   --lay-accent: var(--rv-accent);
   --lay-on-accent: var(--rv-on-accent);
   --lay-radius: var(--rv-radius-card);
