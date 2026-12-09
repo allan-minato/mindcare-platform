@@ -17864,3 +17864,30 @@ a.blog-new-btn:focus-visible { outline: 3px solid var(--portal-sage-soft); outli
   color: var(--portal-muted);
 }
 .mc-site-nav .mc-site-card .mc-site-card-status { grid-column: 1 / -1; margin: 0; }
+
+/* Onboarding: aberto pelo "Resolver" do Enviar */
+.mc-onboarding-fix-note {
+  background: #fbf1dc;
+  border: 1px solid #efd9a8;
+  color: #5c3c0c;
+}
+.mc-onboarding-fix-note strong { color: #3f2a08; }
+.mc-onboarding-back-note a.mc-onboarding-fix-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  background: #1f5742;
+  color: #fffdf9;
+  font-size: 0.84rem;
+  text-decoration: none;
+}
+.mc-onboarding-back-note a.mc-onboarding-fix-back:hover { background: #17463a; }
+.mc-onboarding-topbar .mc-onboarding-fix-note {
+  margin: 0 auto 0.6rem;
+  padding: 0.5rem 0.6rem 0.5rem 1rem;
+}
+@media (max-width: 1000px) {
+  .mc-onboarding-topbar .mc-onboarding-fix-note { margin: 0 1rem 0.6rem; }
+}

@@ -30,13 +30,23 @@ export function onboardingHref(href: string): string {
   return href.startsWith("/app/onboarding") ? href : "/app/onboarding";
 }
 
+/** Volta ao Enviar: o passo aberto pelo "Resolver" mostra o caminho de volta. */
+export const RETURN_TO_SEND = "enviar";
+
+function withReturn(href: string, label: string): string {
+  const url = new URL(href, "http://x");
+  url.searchParams.set("voltar", RETURN_TO_SEND);
+  url.searchParams.set("item", label);
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
 export function withOnboardingLinks(checklist: PublishChecklist): PublishChecklist {
   return {
     ...checklist,
     items: checklist.items.map((item) => {
       const href = onboardingHref(item.href);
       return href
-        ? { ...item, href }
+        ? { ...item, href: withReturn(href, item.label) }
         : { ...item, href, hint: `${item.hint} Dá para escrever depois, no portal.` };
     }),
   };

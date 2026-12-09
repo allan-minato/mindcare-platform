@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, type CSSProperties, type ReactNode } from "react";
 
 import { signOut } from "@/app/login/actions";
-import { IconCheck, IconLogOut } from "@/components/portal/icons";
+import { IconArrowLeft, IconCheck, IconLogOut } from "@/components/portal/icons";
 import {
   ONBOARDING_GROUPS,
   ONBOARDING_STEPS,
@@ -42,6 +42,10 @@ export function OnboardingShell({
   const viewGroup = onboardingGroupIndex(viewStep);
   const total = ONBOARDING_GROUPS.length;
   const lookingBack = viewGroup < reachedGroup;
+  // Aberto pelo "Resolver" do Enviar: a faixa diz o que resolver e como voltar.
+  const params = useSearchParams();
+  const fromSend = params.get("voltar") === "enviar" && viewStep !== "publicar";
+  const fixingItem = params.get("item");
   const viewIndex = Math.max(viewGroup, 0);
   const nextGroup = ONBOARDING_GROUPS[viewIndex + 1];
 
@@ -67,7 +71,7 @@ export function OnboardingShell({
           </Link>
           <div className="mc-onboarding-topbar-meta">
             <span className="mc-onboarding-step-count">
-              Passo {viewIndex + 1} de {total}
+              {fromSend ? "Ajuste antes de enviar" : `Passo ${viewIndex + 1} de ${total}`}
             </span>
             <details className="mc-onboarding-help">
               <summary>
@@ -100,6 +104,26 @@ export function OnboardingShell({
             </form>
           </div>
         </div>
+        {/* Fica na barra fixa: visível em qualquer ponto da página. */}
+        {fromSend ? (
+        <div className="mc-onboarding-back-note mc-onboarding-fix-note" role="status">
+            <span>
+              Você veio do <strong>Enviar</strong> para resolver
+              {fixingItem ? (
+                <>
+                  : <strong>{fixingItem}</strong>
+                </>
+              ) : (
+                " um item do checklist"
+              )}
+              . O resto continua salvo.
+            </span>
+            <Link href="/app/onboarding/publicar" className="mc-onboarding-fix-back">
+              <IconArrowLeft size={14} aria-hidden="true" />
+              Voltar para Enviar
+            </Link>
+          </div>
+        ) : null}
       </header>
 
       <nav className="mc-onboarding-progress" aria-label="Progresso do onboarding">
@@ -169,7 +193,7 @@ export function OnboardingShell({
         </div>
       </nav>
 
-      {lookingBack ? (
+      {lookingBack && !fromSend ? (
         <div className="mc-onboarding-back-note">
           <span>Você voltou a um passo anterior. O que já fez continua salvo.</span>
           <Link href={currentPath}>Voltar para onde parei</Link>
