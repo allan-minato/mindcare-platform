@@ -10,6 +10,7 @@ import {
   IconMessageCircle,
   IconShield,
 } from "@/components/portal/icons";
+import { VisionIntro } from "@/app/(app)/app/onboarding/cadastro/vision-intro";
 import { ONBOARDING_GROUPS } from "@/lib/onboarding/steps";
 
 const BRING = [
@@ -42,8 +43,9 @@ const BRING = [
 export function OnboardingWelcome({ firstName }: { firstName: string }) {
   return (
     <section className="mc-welcome" aria-labelledby="mc-welcome-title">
+      <VisionIntro />
       <div className="mc-welcome-hero">
-        <p className="mc-welcome-eyebrow">Boas-vindas ao MindCare</p>
+        <p className="mc-welcome-eyebrow">Vamos começar</p>
         <h1 id="mc-welcome-title">
           Olá{firstName ? `, ${firstName}` : ""}. Em {ONBOARDING_GROUPS.length} passos o seu site fica pronto.
         </h1>
