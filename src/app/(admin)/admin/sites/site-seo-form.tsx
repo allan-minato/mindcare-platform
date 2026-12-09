@@ -76,8 +76,6 @@ export function SiteSeoForm({
   advanced,
 }: SiteSeoFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
-  useActionToast(pending, state, "Salvo no rascunho");
-
   const saved = {
     title: initial.title ?? "",
     description: initial.description ?? "",
@@ -125,7 +123,25 @@ export function SiteSeoForm({
   }
 
   const formRef = useRef<HTMLFormElement>(null);
-  const { shortcutLabel, shortcutTitle } = useUnsavedChanges(isDirty, pending, formRef);
+  // Salva sozinho poucos segundos depois de cada mudança, como nos outros editores.
+  const { shortcutLabel, shortcutTitle, autoSubmitted, markManualSave } = useUnsavedChanges(
+    isDirty,
+    pending,
+    formRef,
+    {
+      changeKey: JSON.stringify([
+        title,
+        description,
+        effectiveOg,
+        locality,
+        region,
+        serviceScope,
+        gmb,
+        gsc,
+      ]),
+    },
+  );
+  useActionToast(pending, state, () => (autoSubmitted.current ? null : "Salvo no rascunho"));
 
   const previewTitle = title.trim() || fallbackTitle;
   const previewDescription = description.trim() || fallbackDescription;
@@ -523,8 +539,8 @@ export function SiteSeoForm({
                 {pending
                   ? "Salvando no rascunho…"
                   : isDirty
-                    ? "Alterações não salvas"
-                    : "Rascunho sincronizado"}
+                    ? "Alterações feitas · salvando em instantes"
+                    : "Tudo salvo no rascunho"}
               </span>
             </div>
             <div className="theme-savebar-actions">
@@ -536,8 +552,9 @@ export function SiteSeoForm({
               <button
                 type="submit"
                 disabled={pending || !isDirty}
+                onClick={markManualSave}
                 className="portal-btn portal-btn-primary portal-btn-sm"
-                title={`Salvar (${shortcutTitle})`}
+                title={`Salvar agora (${shortcutTitle})`}
               >
                 {pending ? "Salvando…" : "Salvar"}
                 {pending ? null : <kbd className="mc-savebar-kbd">{shortcutLabel}</kbd>}

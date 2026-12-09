@@ -65,7 +65,7 @@ export async function completeMyProfile(
   const supabase = await createClient();
   const { data: current } = await supabase
     .from("professionals")
-    .select("office_address, email")
+    .select("office_address, email, social_links")
     .eq("id", profile.professionalId)
     .maybeSingle();
 
@@ -78,6 +78,14 @@ export async function completeMyProfile(
   else delete office.city;
   if (values.state) office.state = values.state;
   else delete office.state;
+  // Mantém site e outras redes; só Instagram e LinkedIn vêm deste formulário.
+  const social: Record<string, string> = {
+    ...((current?.social_links as Record<string, string> | null) ?? {}),
+  };
+  for (const key of ["instagram", "linkedin"] as const) {
+    if (values[key]) social[key] = values[key];
+    else delete social[key];
+  }
 
   const { error } = await supabase
     .from("professionals")
@@ -92,6 +100,7 @@ export async function completeMyProfile(
       attendance_modes: values.attendance_modes,
       office_address: office,
       whatsapp: values.whatsapp,
+      social_links: social,
       email: current?.email ?? profile.email,
     })
     .eq("id", profile.professionalId);

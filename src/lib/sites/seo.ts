@@ -591,7 +591,7 @@ export function buildSeoChecklist(input: {
           ? undefined
           : "Instagram ou LinkedIn no perfil ajudam o Google a confirmar quem você é.",
       group: "descoberta",
-      resolveHref: paths?.professional || undefined,
+      resolveHref: paths?.professional ? `${paths.professional}?campo=instagram` : undefined,
     },
     {
       id: "gmb",

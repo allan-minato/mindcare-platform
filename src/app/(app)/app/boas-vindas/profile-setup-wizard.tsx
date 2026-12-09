@@ -17,6 +17,8 @@ type SetupValues = {
   city: string;
   state: string;
   whatsapp: string;
+  instagram: string;
+  linkedin: string;
 };
 
 type Props = {
@@ -48,7 +50,7 @@ const STEPS = [
   {
     key: "atendimento",
     title: "Atendimento",
-    fields: ["attendance_modes", "city", "state", "whatsapp"],
+    fields: ["attendance_modes", "city", "state", "whatsapp", "instagram", "linkedin"],
     tip: "Com o WhatsApp, o site ganha um botão de agendamento em cada seção. A cidade ajuda quem procura atendimento perto de casa.",
   },
 ] as const;
@@ -472,6 +474,35 @@ export function ProfileSetupWizard({
                 onBlur={(e) => set("whatsapp", formatWhatsapp(e.target.value))}
               />
             </Field>
+            <div className="setup-row setup-row-even">
+              <Field
+                label="Instagram"
+                name="instagram"
+                hint="Opcional. Ajuda o Google a confirmar quem você é."
+                error={errorFor("instagram")}
+              >
+                <input
+                  id="instagram"
+                  name="instagram"
+                  className="portal-input"
+                  autoComplete="off"
+                  placeholder="@seuperfil"
+                  value={values.instagram}
+                  onChange={(e) => set("instagram", e.target.value)}
+                />
+              </Field>
+              <Field label="LinkedIn" name="linkedin" hint="Opcional." error={errorFor("linkedin")}>
+                <input
+                  id="linkedin"
+                  name="linkedin"
+                  className="portal-input"
+                  autoComplete="off"
+                  placeholder="linkedin.com/in/seuperfil"
+                  value={values.linkedin}
+                  onChange={(e) => set("linkedin", e.target.value)}
+                />
+              </Field>
+            </div>
           </fieldset>
         </div>
 

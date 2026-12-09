@@ -330,6 +330,18 @@ export const profileSetupSchema = z
         message: "Use a sigla do estado, como SP.",
       }),
     whatsapp: optionalDigits,
+    instagram: z
+      .string()
+      .transform(emptyToNull)
+      .refine((value) => value === null || value.length <= 200, {
+        message: "Instagram com no máximo 200 caracteres.",
+      }),
+    linkedin: z
+      .string()
+      .transform(emptyToNull)
+      .refine((value) => value === null || value.length <= 300, {
+        message: "LinkedIn com no máximo 300 caracteres.",
+      }),
   })
   .superRefine((data, ctx) => {
     if (data.attendance_modes.includes("in_person") && !data.city) {
@@ -355,6 +367,8 @@ export function parseProfileSetupForm(formData: FormData) {
     city: String(formData.get("city") ?? ""),
     state: String(formData.get("state") ?? ""),
     whatsapp: String(formData.get("whatsapp") ?? ""),
+    instagram: String(formData.get("instagram") ?? ""),
+    linkedin: String(formData.get("linkedin") ?? ""),
   });
 }
 

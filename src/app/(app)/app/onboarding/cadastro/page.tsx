@@ -37,6 +37,7 @@ export default async function OnboardingCadastroPage({ searchParams }: PageProps
     string,
     string | undefined
   >;
+  const social = (professional.social_links ?? {}) as Record<string, string | undefined>;
   const [addressBefore = "", addressAfter = ""] = publicSiteUrl("__slug__")
     .replace(/^https?:\/\//, "")
     .replace(/\/$/, "")
@@ -69,6 +70,8 @@ export default async function OnboardingCadastroPage({ searchParams }: PageProps
           city: office.city ?? "",
           state: office.state ?? "",
           whatsapp: professional.whatsapp ?? "",
+          instagram: social.instagram ?? "",
+          linkedin: social.linkedin ?? "",
         }}
       />
     </>
