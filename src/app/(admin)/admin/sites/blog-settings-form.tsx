@@ -8,6 +8,13 @@ import { SegmentedControl } from "@/components/portal/segmented-tabs";
 import { useActionToast } from "@/components/portal/toast";
 import { useUnsavedChanges } from "@/components/portal/use-unsaved-changes";
 import { LiveSitePreview } from "@/components/site-editor/live-site-preview";
+import {
+  BLOG_LIST_LAYOUT_OPTIONS,
+  type BlogListLayout,
+  type BlogPageLook,
+  type BlogTextSize,
+  ownerPhoto,
+} from "@/lib/sites/blog-page";
 import type { SiteDocument } from "@/lib/sites/document";
 import { BLOG_DEFAULT_TITLE } from "@/templates/blog/index-page";
 
@@ -23,12 +30,19 @@ type BlogSettingsFormProps = {
   initialIntro: string;
   initialImage: ImageMode;
   initialImageUrl: string;
+  initialLook: BlogPageLook;
   /** Documento da prévia; sem ele, o formulário aparece sem a prévia ao vivo. */
   previewDocument?: SiteDocument | null;
   previewBasePath: string;
 };
 
 const initialState: BlogActionState = {};
+
+const SIZE_OPTIONS: { value: BlogTextSize; label: string }[] = [
+  { value: "menor", label: "Menor" },
+  { value: "padrao", label: "Padrão" },
+  { value: "maior", label: "Maior" },
+];
 
 export function BlogSettingsForm({
   action,
@@ -37,6 +51,7 @@ export function BlogSettingsForm({
   initialIntro,
   initialImage,
   initialImageUrl,
+  initialLook,
   previewDocument,
   previewBasePath,
 }: BlogSettingsFormProps) {
@@ -47,13 +62,19 @@ export function BlogSettingsForm({
   const [intro, setIntro] = useState(initialIntro);
   const [image, setImage] = useState<ImageMode>(initialImage);
   const [imageUrl, setImageUrl] = useState(initialImageUrl);
-  const hasProfilePhoto = Boolean(previewDocument?.professional.photo_url);
+  const [titleSize, setTitleSize] = useState<BlogTextSize>(initialLook.titleSize);
+  const [introSize, setIntroSize] = useState<BlogTextSize>(initialLook.introSize);
+  const [listLayout, setListLayout] = useState<BlogListLayout>(initialLook.listLayout);
+  const profilePhoto = previewDocument ? ownerPhoto(previewDocument) : null;
   // Compara com o que está salvo (as props voltam atualizadas depois de salvar).
   const dirty =
     title.trim() !== (initialTitle === "Blog" ? "" : initialTitle).trim() ||
     intro.trim() !== initialIntro.trim() ||
     image !== initialImage ||
-    imageUrl !== initialImageUrl;
+    imageUrl !== initialImageUrl ||
+    titleSize !== initialLook.titleSize ||
+    introSize !== initialLook.introSize ||
+    listLayout !== initialLook.listLayout;
 
   // Salva sozinho poucos segundos depois de cada mudança, como nos outros editores.
   const formRef = useRef<HTMLFormElement>(null);
@@ -61,7 +82,9 @@ export function BlogSettingsForm({
     dirty,
     pending,
     formRef,
-    { changeKey: JSON.stringify([title, intro, image, imageUrl]) },
+    {
+      changeKey: JSON.stringify([title, intro, image, imageUrl, titleSize, introSize, listLayout]),
+    },
   );
   useActionToast(pending, state, () =>
     autoSubmitted.current ? null : "Página do blog salva no rascunho",
@@ -72,6 +95,9 @@ export function BlogSettingsForm({
     setIntro(initialIntro);
     setImage(initialImage);
     setImageUrl(initialImageUrl);
+    setTitleSize(initialLook.titleSize);
+    setIntroSize(initialLook.introSize);
+    setListLayout(initialLook.listLayout);
   }
 
   const document = useMemo(() => {
@@ -83,11 +109,21 @@ export function BlogSettingsForm({
       ...previewDocument,
       site: {
         ...previewDocument.site,
-        seo: { ...seo, blog: { ...currentBlog, image, image_url: imageUrl } },
+        seo: {
+          ...seo,
+          blog: {
+            ...currentBlog,
+            image,
+            image_url: imageUrl,
+            title_size: titleSize,
+            intro_size: introSize,
+            list_layout: listLayout,
+          },
+        },
       },
       blog: { ...previewDocument.blog, title: title.trim() || "Blog", intro: intro.trim() },
     } satisfies SiteDocument;
-  }, [previewDocument, title, intro, image, imageUrl]);
+  }, [previewDocument, title, intro, image, imageUrl, titleSize, introSize, listLayout]);
 
   return (
     <div className="blog-page-editor" data-unsaved={dirty ? "true" : undefined}>
@@ -99,6 +135,9 @@ export function BlogSettingsForm({
         ) : null}
         <input type="hidden" name="image" value={image} />
         <input type="hidden" name="image_url" value={imageUrl} />
+        <input type="hidden" name="title_size" value={titleSize} />
+        <input type="hidden" name="intro_size" value={introSize} />
+        <input type="hidden" name="list_layout" value={listLayout} />
 
         <div className="portal-label" data-tour="blog-titulo">
           <label htmlFor="blog-title">Título</label>
@@ -113,6 +152,16 @@ export function BlogSettingsForm({
           <p className="portal-hint">
             Em branco, o site usa “{BLOG_DEFAULT_TITLE}”.
           </p>
+          <div className="blog-size-row">
+            <span className="blog-size-label">Tamanho</span>
+            <SegmentedControl<BlogTextSize>
+              label="Tamanho do título"
+              size="sm"
+              value={titleSize}
+              onChange={setTitleSize}
+              options={SIZE_OPTIONS}
+            />
+          </div>
           {state.fieldErrors?.title?.[0] ? (
             <p className="portal-error">{state.fieldErrors.title[0]}</p>
           ) : null}
@@ -132,11 +181,17 @@ export function BlogSettingsForm({
             ]}
           />
           {image === "profile" ? (
-            <p className="portal-hint">
-              {hasProfilePhoto
-                ? "Usa a foto do seu perfil, a mesma do início do site."
-                : "Você ainda não tem foto no perfil. Envie uma em “Outra imagem” ou deixe sem imagem."}
-            </p>
+            profilePhoto ? (
+              <div className="blog-photo-current">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={profilePhoto} alt="" />
+                <p className="portal-hint">A mesma foto do início do site.</p>
+              </div>
+            ) : (
+              <p className="portal-hint">
+                Você ainda não tem foto no site. Envie uma em “Outra imagem” ou deixe sem imagem.
+              </p>
+            )
           ) : null}
           {image === "custom" ? (
             <>
@@ -165,6 +220,30 @@ export function BlogSettingsForm({
             className="portal-input"
           />
           <p className="portal-hint">Aparece logo abaixo da imagem. Duas ou três frases bastam.</p>
+          <div className="blog-size-row">
+            <span className="blog-size-label">Tamanho</span>
+            <SegmentedControl<BlogTextSize>
+              label="Tamanho do texto de apresentação"
+              size="sm"
+              value={introSize}
+              onChange={setIntroSize}
+              options={SIZE_OPTIONS}
+            />
+          </div>
+        </div>
+
+        <div className="portal-label" data-tour="blog-lista">
+          <span>Como os artigos aparecem</span>
+          <SegmentedControl<BlogListLayout>
+            label="Como os artigos aparecem"
+            size="sm"
+            value={listLayout}
+            onChange={setListLayout}
+            options={BLOG_LIST_LAYOUT_OPTIONS.map(({ value, label }) => ({ value, label }))}
+          />
+          <p className="portal-hint">
+            {BLOG_LIST_LAYOUT_OPTIONS.find((option) => option.value === listLayout)?.hint}
+          </p>
         </div>
 
         <div

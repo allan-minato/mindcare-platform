@@ -87,6 +87,7 @@ export default async function OnboardingBlogPage() {
         initialIntro={settings.intro}
         initialImage={settings.image}
         initialImageUrl={settings.imageUrl}
+        initialLook={settings.look}
         previewDocument={previewDocument}
         previewBasePath={`/preview/${site.id}`}
       />

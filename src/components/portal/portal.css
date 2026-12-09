@@ -10696,6 +10696,34 @@ a.bento-card:hover,
   min-width: 0;
   min-height: 26rem;
 }
+.blog-size-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.35rem;
+}
+.blog-size-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--portal-muted);
+}
+.blog-photo-current {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 0.2rem;
+}
+.blog-photo-current img {
+  width: 4.5rem;
+  height: 3rem;
+  flex: none;
+  object-fit: cover;
+  object-position: center 25%;
+  border-radius: 8px;
+  border: 1px solid var(--portal-line);
+}
+.blog-photo-current .portal-hint { margin: 0; }
 @media (min-width: 1100px) {
   .blog-page-editor {
     grid-template-columns: minmax(0, 22rem) minmax(0, 1fr);

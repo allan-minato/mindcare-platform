@@ -90,6 +90,9 @@ export async function updateBlogSettings(
           ? "profile"
           : parsed.data.image,
       image_url: parsed.data.image_url || null,
+      title_size: parsed.data.title_size,
+      intro_size: parsed.data.intro_size,
+      list_layout: parsed.data.list_layout,
     },
   };
 

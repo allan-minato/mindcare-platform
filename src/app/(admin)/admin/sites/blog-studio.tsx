@@ -177,6 +177,7 @@ export function BlogStudio({ site, posts, portal, previewDocument }: BlogStudioP
         initialIntro={settings.intro}
         initialImage={settings.image}
         initialImageUrl={settings.imageUrl}
+        initialLook={settings.look}
         previewDocument={previewDocument}
         previewBasePath={`/preview/${site.id}`}
       />

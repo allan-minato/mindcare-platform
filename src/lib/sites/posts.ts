@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { BLOG_LIST_LAYOUTS, BLOG_TEXT_SIZES } from "@/lib/sites/blog-page";
+
 export const sitePostStatuses = ["draft", "published"] as const;
 export type SitePostStatus = (typeof sitePostStatuses)[number];
 
@@ -84,6 +86,9 @@ export const blogSettingsFormSchema = z.object({
   /** Imagem do topo da página /blog. */
   image: z.enum(["profile", "custom", "none"]).default("profile"),
   image_url: z.string().trim().max(2000).default(""),
+  title_size: z.enum(BLOG_TEXT_SIZES).catch("padrao"),
+  intro_size: z.enum(BLOG_TEXT_SIZES).catch("padrao"),
+  list_layout: z.enum(BLOG_LIST_LAYOUTS).catch("linhas"),
 });
 
 export type BlogSettingsFormValues = z.infer<typeof blogSettingsFormSchema>;
@@ -118,6 +123,9 @@ export function parseBlogSettingsForm(formData: FormData) {
     intro: String(formData.get("intro") ?? ""),
     image: String(formData.get("image") ?? "profile"),
     image_url: String(formData.get("image_url") ?? ""),
+    title_size: String(formData.get("title_size") ?? ""),
+    intro_size: String(formData.get("intro_size") ?? ""),
+    list_layout: String(formData.get("list_layout") ?? ""),
   });
 }
 

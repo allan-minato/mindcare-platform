@@ -1,3 +1,4 @@
+import { blogPageLook, ownerPhoto } from "@/lib/sites/blog-page";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { professionalDisplayName } from "@/lib/sites/document";
 import { ScrollReveal } from "@/templates/scroll-reveal";
@@ -24,18 +25,21 @@ function postTopic(post: SiteDocumentBlogPost): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
 }
 
-/** Imagem do topo: a escolhida em "Página do blog" ou a foto do perfil. */
-export function blogHeroImage(document: SiteDocument): string | null {
+function blogSettings(document: SiteDocument): Record<string, unknown> {
   const seo = document.site.seo as Record<string, unknown>;
-  const settings =
-    seo.blog && typeof seo.blog === "object" && !Array.isArray(seo.blog)
-      ? (seo.blog as Record<string, unknown>)
-      : {};
+  return seo.blog && typeof seo.blog === "object" && !Array.isArray(seo.blog)
+    ? (seo.blog as Record<string, unknown>)
+    : {};
+}
+
+/** Imagem do topo: a escolhida em "Página do blog" ou a sua foto (perfil ou abertura). */
+export function blogHeroImage(document: SiteDocument): string | null {
+  const settings = blogSettings(document);
   if (settings.image === "none") return null;
   if (settings.image === "custom" && typeof settings.image_url === "string" && settings.image_url) {
     return settings.image_url;
   }
-  return document.professional.photo_url ?? null;
+  return ownerPhoto(document);
 }
 
 export function BlogIndex({
@@ -49,10 +53,15 @@ export function BlogIndex({
   const title = blog.title && blog.title !== "Blog" ? blog.title : BLOG_DEFAULT_TITLE;
   const name = professionalDisplayName(professional);
   const heroImage = blogHeroImage(document);
+  const look = blogPageLook(blogSettings(document));
 
   return (
     <>
-      <section className="blogi-hero">
+      <section
+        className="blogi-hero"
+        data-title-size={look.titleSize}
+        data-intro-size={look.introSize}
+      >
         <div className="blogi-col">
           <nav className="blogi-crumbs" aria-label="Trilha">
             <a href={siteHref("/", basePath)}>Início</a>
@@ -68,7 +77,7 @@ export function BlogIndex({
         </div>
       </section>
 
-      <section className="blogi-list-section" aria-label="Textos">
+      <section className="blogi-list-section" aria-label="Textos" data-layout={look.listLayout}>
         <div className="blogi-col">
           {blog.posts.length === 0 ? (
             <p className="blogi-empty">Novos textos em breve.</p>
@@ -262,5 +271,50 @@ export const blogIndexCss = `
   .blogi-thumb-title { font-size: 0.78rem; -webkit-line-clamp: 3; }
   .blogi-thumb-topic { display: none; }
   .blogi-excerpt { display: none; }
+}
+
+/* Tamanhos escolhidos em "Página do blog". */
+.blogi-hero[data-title-size="menor"] .blogi-title { font-size: clamp(1.8rem, 4vw, 2.5rem); }
+.blogi-hero[data-title-size="maior"] .blogi-title { font-size: clamp(2.7rem, 6.6vw, 4.4rem); line-height: 1.04; }
+.blogi-hero[data-intro-size="menor"] .blogi-intro { font-size: 0.9rem; }
+.blogi-hero[data-intro-size="maior"] .blogi-intro { font-size: clamp(1.1rem, 1.8vw, 1.25rem); line-height: 1.6; }
+
+/* Cards: duas colunas, capa em cima. */
+.blogi-list-section[data-layout="grade"] .blogi-col { width: min(100% - 2.5rem, 60rem); }
+.blogi-list-section[data-layout="grade"] .blogi-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr));
+  gap: 2.25rem 1.75rem;
+}
+.blogi-list-section[data-layout="grade"] .blogi-list > li { border: 0; }
+.blogi-list-section[data-layout="grade"] .blogi-row,
+.blogi-list-section[data-layout="destaque"] .blogi-list > li:first-child .blogi-row {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0;
+}
+.blogi-list-section[data-layout="grade"] .blogi-thumb { aspect-ratio: 16 / 10; }
+.blogi-list-section[data-layout="grade"] .blogi-thumb-title { font-size: 1.15rem; }
+
+/* Destaque: o mais recente grande, os outros em lista. */
+.blogi-list-section[data-layout="destaque"] .blogi-list > li:first-child {
+  border-top: 0;
+  padding-bottom: 2rem;
+}
+.blogi-list-section[data-layout="destaque"] .blogi-list > li:first-child .blogi-thumb { aspect-ratio: 16 / 9; }
+.blogi-list-section[data-layout="destaque"] .blogi-list > li:first-child .blogi-thumb-title {
+  font-size: clamp(1.3rem, 3vw, 1.9rem);
+  padding-right: 2rem;
+}
+.blogi-list-section[data-layout="destaque"] .blogi-list > li:first-child .blogi-post-title {
+  font-size: clamp(1.6rem, 3.4vw, 2.2rem);
+}
+@media (max-width: 560px) {
+  .blogi-list-section[data-layout="grade"] .blogi-row,
+  .blogi-list-section[data-layout="destaque"] .blogi-list > li:first-child .blogi-row { padding: 0; }
+  .blogi-list-section[data-layout="grade"] .blogi-excerpt,
+  .blogi-list-section[data-layout="destaque"] .blogi-list > li:first-child .blogi-excerpt { display: block; }
+  .blogi-list-section[data-layout="grade"] .blogi-thumb-topic,
+  .blogi-list-section[data-layout="destaque"] .blogi-list > li:first-child .blogi-thumb-topic { display: inline; }
 }
 `;

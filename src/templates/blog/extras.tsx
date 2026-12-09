@@ -1,3 +1,4 @@
+import { ownerPhoto } from "@/lib/sites/blog-page";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { professionalDisplayName } from "@/lib/sites/document";
 import { formatCouncil, siteHref } from "@/templates/shared";
@@ -78,6 +79,7 @@ export function BlogAuthorBox({
   const aboutKey = document.pages
     .flatMap((page) => page.sections)
     .find((section) => section.module === "about")?.key;
+  const photo = ownerPhoto(document);
   const initials = name
     .split(/\s+/)
     .filter(Boolean)
@@ -87,9 +89,9 @@ export function BlogAuthorBox({
 
   return (
     <aside className="blogx-author" aria-label="Quem escreveu">
-      {pro.photo_url ? (
+      {photo ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={pro.photo_url} alt="" className="blogx-author-photo" />
+        <img src={photo} alt="" className="blogx-author-photo" />
       ) : (
         <span className="blogx-author-photo blogx-author-initials" aria-hidden="true">
           {initials}

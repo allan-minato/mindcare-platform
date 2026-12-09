@@ -6,6 +6,7 @@ import {
   type SitePostStatus,
 } from "@/lib/sites/posts";
 import { createClient } from "@/lib/supabase/server";
+import { blogPageLook, type BlogPageLook } from "@/lib/sites/blog-page";
 
 type PostRow = {
   id: string;
@@ -90,6 +91,7 @@ export function blogSettingsFromSiteSeo(seo: Record<string, unknown>): {
   intro: string;
   image: "profile" | "custom" | "none";
   imageUrl: string;
+  look: BlogPageLook;
 } {
   const blog =
     seo.blog && typeof seo.blog === "object" && !Array.isArray(seo.blog)
@@ -104,5 +106,6 @@ export function blogSettingsFromSiteSeo(seo: Record<string, unknown>): {
     intro: typeof blog.intro === "string" ? blog.intro : "",
     image: blog.image === "custom" || blog.image === "none" ? blog.image : "profile",
     imageUrl: typeof blog.image_url === "string" ? blog.image_url : "",
+    look: blogPageLook(blog),
   };
 }
