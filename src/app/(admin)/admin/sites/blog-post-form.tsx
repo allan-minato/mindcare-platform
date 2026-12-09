@@ -578,7 +578,7 @@ export function BlogPostForm({
                 </label>
               </section>
 
-              <div className="mc-editor-savebar theme-savebar" data-dirty={isDirty && !pending ? "true" : undefined}>
+              <div className="mc-editor-savebar theme-savebar" data-dirty={isDirty && !pending ? "true" : undefined} data-saving={pending ? "true" : undefined}>
                 <div className="mc-editor-savebar-status">
                   <span
                     className={`mc-editor-savebar-dot${isDirty ? " mc-editor-savebar-dot-dirty" : ""}`}

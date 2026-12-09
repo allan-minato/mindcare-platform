@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
-import { useEffect, useState, type MouseEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { useFormStatus } from "react-dom";
 
 import { IconArrowRight } from "@/components/portal/icons";
@@ -20,45 +20,87 @@ export function useReturnToSend(): { active: boolean; item: string | null } {
   };
 }
 
-/** Há alterações não salvas em alguma barra de salvar da página? */
-function pageHasUnsavedChanges() {
-  return Boolean(
-    document.querySelector('.mc-editor-savebar[data-dirty="true"], [data-unsaved="true"]'),
-  );
+const DIRTY_SELECTOR = '.mc-editor-savebar[data-dirty="true"], [data-unsaved="true"]';
+const SAVING_SELECTOR = '.mc-editor-savebar[data-saving="true"]';
+/** Quanto esperar o salvamento antes de desistir e avisar. */
+const SAVE_TIMEOUT_MS = 10000;
+
+/** Formulários com alterações ainda não salvas na página. */
+function pendingForms(): HTMLFormElement[] {
+  const forms = new Set<HTMLFormElement>();
+  document.querySelectorAll<HTMLElement>(DIRTY_SELECTOR).forEach((el) => {
+    const form = el.closest("form") ?? el.querySelector("form");
+    if (form) forms.add(form);
+  });
+  return [...forms];
 }
+
+function pageIsBusy() {
+  return Boolean(document.querySelector(`${DIRTY_SELECTOR}, ${SAVING_SELECTOR}`));
+}
+
+type GuardPhase = "idle" | "saving" | "warned";
 
 /**
- * Seguir com alterações pendentes: o primeiro toque avisa (o salvamento pode
- * ser manual, como em Aparecer no Google); o segundo segue mesmo assim.
+ * Seguir com alterações pendentes: salva primeiro e segue sozinho quando
+ * terminar. Se não der para salvar (erro, demora), avisa e o próximo toque
+ * segue mesmo assim.
  */
-function useUnsavedGuard() {
-  const [warned, setWarned] = useState(false);
-  // Depois de salvar, o aviso some sozinho.
+function useUnsavedGuard(proceed: () => void) {
+  const [phase, setPhase] = useState<GuardPhase>("idle");
+  const proceedRef = useRef(proceed);
   useEffect(() => {
-    if (!warned) return;
-    const observer = new MutationObserver(() => {
-      if (!pageHasUnsavedChanges()) setWarned(false);
-    });
-    observer.observe(document.body, {
-      subtree: true,
-      childList: true,
-      attributes: true,
-      attributeFilter: ["data-dirty", "data-unsaved"],
-    });
-    return () => observer.disconnect();
-  }, [warned]);
-  const onClick = (event: MouseEvent<HTMLButtonElement>) => {
-    if (!warned && pageHasUnsavedChanges()) {
+    proceedRef.current = proceed;
+  });
+
+  useEffect(() => {
+    if (phase !== "saving") return;
+    const startedAt = Date.now();
+    let cleanChecks = 0;
+    const timer = window.setInterval(() => {
+      // Dois olhares seguidos sem pendência: o salvamento terminou.
+      cleanChecks = pageIsBusy() ? 0 : cleanChecks + 1;
+      if (cleanChecks >= 2) {
+        window.clearInterval(timer);
+        setPhase("idle");
+        proceedRef.current();
+      } else if (Date.now() - startedAt > SAVE_TIMEOUT_MS) {
+        window.clearInterval(timer);
+        setPhase("warned");
+      }
+    }, 300);
+    return () => window.clearInterval(timer);
+  }, [phase]);
+
+  const onClick = (event: MouseEvent<HTMLElement>) => {
+    if (phase === "saving") {
       event.preventDefault();
-      setWarned(true);
+      return;
     }
+    if (phase === "warned" || !pageIsBusy()) return;
+    event.preventDefault();
+    const forms = pendingForms();
+    if (forms.length === 0 && !document.querySelector(SAVING_SELECTOR)) {
+      setPhase("warned");
+      return;
+    }
+    forms.forEach((form) => form.requestSubmit());
+    setPhase("saving");
   };
-  return { warned, onClick };
+  return { phase, warned: phase === "warned", saving: phase === "saving", onClick };
 }
 
-function SubmitLabel({ idle, busy }: { idle: string; busy: string }) {
+function SubmitLabel({
+  idle,
+  busy,
+  saving = false,
+}: {
+  idle: string;
+  busy: string;
+  saving?: boolean;
+}) {
   const { pending } = useFormStatus();
-  return <span>{pending ? busy : idle}</span>;
+  return <span>{saving ? "Salvando…" : pending ? busy : idle}</span>;
 }
 
 /** Cartão no fim da página: diz qual é o próximo passo, com botão grande. */
@@ -72,8 +114,13 @@ export function OnboardingNextStep({
   nextLabel: string;
   hint?: string;
 }) {
-  const { warned, onClick } = useUnsavedGuard();
+  const router = useRouter();
+  const formRef = useRef<HTMLFormElement>(null);
   const back = useReturnToSend();
+  const { warned, saving, onClick } = useUnsavedGuard(() => {
+    if (back.active) router.push(SEND_PATH);
+    else formRef.current?.requestSubmit();
+  });
   if (back.active) {
     return (
       <div className="mc-next-step" data-tour="continuar">
@@ -84,7 +131,7 @@ export function OnboardingNextStep({
           </strong>
           {warned ? (
             <span className="mc-next-step-warn" role="alert">
-              Você tem alterações não salvas. Salve antes, ou toque de novo para voltar sem elas.
+              Não consegui salvar as alterações. Salve antes, ou toque de novo para voltar sem elas.
             </span>
           ) : (
             <span className="mc-next-step-hint">
@@ -95,16 +142,16 @@ export function OnboardingNextStep({
         <Link
           href={SEND_PATH}
           className="mc-next-step-btn"
-          onClick={(event) => onClick(event as unknown as MouseEvent<HTMLButtonElement>)}
+          onClick={onClick}
         >
-          <span>Voltar para Enviar</span>
+          <span>{saving ? "Salvando…" : "Voltar para Enviar"}</span>
           <IconArrowRight size={18} />
         </Link>
       </div>
     );
   }
   return (
-    <form action={action} className="mc-next-step" data-tour="continuar">
+    <form ref={formRef} action={action} className="mc-next-step" data-tour="continuar">
       <div className="mc-next-step-text">
         <span className="mc-next-step-eyebrow">Pronto por aqui?</span>
         <strong>
@@ -112,14 +159,14 @@ export function OnboardingNextStep({
         </strong>
         {warned ? (
           <span className="mc-next-step-warn" role="alert">
-            Você tem alterações não salvas. Salve antes, ou toque de novo para seguir sem elas.
+            Não consegui salvar as alterações. Salve antes, ou toque de novo para seguir sem elas.
           </span>
         ) : hint ? (
           <span className="mc-next-step-hint">{hint}</span>
         ) : null}
       </div>
       <button type="submit" className="mc-next-step-btn" onClick={onClick}>
-        <SubmitLabel idle={`Ir para ${nextLabel}`} busy="Abrindo…" />
+        <SubmitLabel idle={`Ir para ${nextLabel}`} busy="Abrindo…" saving={saving} />
         <IconArrowRight size={18} />
       </button>
     </form>
@@ -128,18 +175,19 @@ export function OnboardingNextStep({
 
 /** Atalho discreto no topo da página para quem já quer seguir. */
 export function OnboardingSkipLink({ action, nextLabel }: { action: Action; nextLabel: string }) {
-  const { warned, onClick } = useUnsavedGuard();
+  const formRef = useRef<HTMLFormElement>(null);
+  const { warned, saving, onClick } = useUnsavedGuard(() => formRef.current?.requestSubmit());
   // Vindo do Enviar, a faixa do topo já mostra o caminho de volta.
   if (useReturnToSend().active) return null;
   return (
-    <form action={action} className="mc-skip-ahead">
+    <form ref={formRef} action={action} className="mc-skip-ahead">
       <button type="submit" onClick={onClick}>
-        <SubmitLabel idle={`Pular para ${nextLabel}`} busy="Abrindo…" />
+        <SubmitLabel idle={`Pular para ${nextLabel}`} busy="Abrindo…" saving={saving} />
         <IconArrowRight size={14} />
       </button>
       {warned ? (
         <span className="mc-next-step-warn" role="alert">
-          Há alterações não salvas. Toque de novo para seguir sem elas.
+          Não consegui salvar as alterações. Toque de novo para seguir sem elas.
         </span>
       ) : null}
     </form>

@@ -170,7 +170,7 @@ export function BlogSettingsForm({
         <div
           className="mc-editor-savebar theme-savebar"
           data-tour="blog-salvar"
-          data-dirty={dirty && !pending ? "true" : undefined}
+          data-dirty={dirty && !pending ? "true" : undefined} data-saving={pending ? "true" : undefined}
         >
           <div className="mc-editor-savebar-status">
             <span

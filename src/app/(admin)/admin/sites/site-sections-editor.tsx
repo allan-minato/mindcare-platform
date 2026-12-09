@@ -630,7 +630,7 @@ export function SiteSectionsEditor({
         </div>
 
         {/* Floating Sticky Save Bar */}
-        <div className="mc-editor-savebar" data-tour="salvar" data-dirty={isDirty && !pending ? "true" : undefined}>
+        <div className="mc-editor-savebar" data-tour="salvar" data-dirty={isDirty && !pending ? "true" : undefined} data-saving={pending ? "true" : undefined}>
           <div className="mc-editor-savebar-status">
             <span
               className={`mc-editor-savebar-dot${
