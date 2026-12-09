@@ -13,7 +13,6 @@ import {
   IconUpload,
 } from "@/components/portal/icons";
 import {
-  AI_DOCUMENT_TYPE_LABELS,
   MAX_GENERATION_RUNS_PER_SITE_PER_DAY,
   aiDocumentTypes,
   countRunsToday,
@@ -75,14 +74,6 @@ function runSummary(run: ContentGenerationRun): string | null {
     .join(" · ");
 }
 
-/** "Dossiê de Marca e Posicionamento" → "o Dossiê de Marca", para caber no botão. */
-function shortDocLabel(label: string) {
-  if (label.startsWith("Dossiê")) return "o Dossiê de Marca";
-  if (label.startsWith("Ficha")) return "a Ficha do Paciente";
-  if (label.startsWith("Mapa")) return "o Mapa de Identidade";
-  return label;
-}
-
 function actionLabel(action: string) {
   if (action === "generate") return "Geração completa do site";
   if (action === "improve") return "Refinamento de seção";
@@ -109,7 +100,7 @@ function NextStepCard({
   progress: Array<{ label: string; state: StepState }>;
 }) {
   return (
-    <section className="ai-next mc-card-rise" aria-label="Próximo passo">
+    <section className="ai-next mc-card-rise" aria-label="Próximo passo" data-tour="proximo-passo">
       <div className="ai-next-top">
         <span className="ai-next-icon" aria-hidden="true">
           <IconSparkles size={20} />
@@ -304,10 +295,7 @@ export async function AiStudio({
       secondary: { label: "Ver os textos", href: `${base}?vista=conteudo` },
     };
   } else if (!ready) {
-    // O botão já abre o seletor do primeiro PDF que falta, na ordem da mentoria.
-    const nextMissing = aiDocumentTypes.find(
-      (type) => documents[type]?.status !== "extracted",
-    );
+    // Sem botão aqui: cada documento tem o seu campo de envio logo abaixo.
     const sentCount = aiDocumentTypes.length - missing.length;
     nextStep = {
       eyebrow: sentCount === 0 ? "Para começar" : `${sentCount} de 3 enviados`,
@@ -317,14 +305,8 @@ export async function AiStudio({
           : `Falta${missing.length > 1 ? "m" : ""} ${missing.length} documento${missing.length > 1 ? "s" : ""}`,
       description:
         sentCount === 0
-          ? "Comece pelo Dossiê de Marca. Cada PDF tem o seu campo, logo abaixo."
+          ? "Cada documento tem o seu campo de envio, logo abaixo."
           : `Ainda falta${missing.length > 1 ? "m" : ""}: ${missing.join(", ")}.`,
-      primary: nextMissing
-        ? {
-            label: `Enviar ${shortDocLabel(AI_DOCUMENT_TYPE_LABELS[nextMissing])}`,
-            pickFile: nextMissing,
-          }
-        : undefined,
     };
   } else if (!latestReviewable) {
     nextStep = {
@@ -427,6 +409,7 @@ export async function AiStudio({
 
       <SegmentedTabs
         label="Áreas de IA e documentos"
+        tourId="abas"
         initial="gerar"
         tabs={[
           {
@@ -475,7 +458,7 @@ export async function AiStudio({
         ]}
       />
 
-      <p className="ai-privacy">
+      <p className="ai-privacy" data-tour="privacidade">
         <IconLock size={13} />
         <span>
           Seus documentos ficam em armazenamento privado e são usados só para gerar o

@@ -154,6 +154,7 @@ export function AiDocumentsPanel({
   const launchBlock = (
     <div
       ref={launchRef}
+      data-tour="gerar"
       className="ai-launch"
       data-just-ready={justReady ? "true" : undefined}
       data-busy={generatePending ? "true" : undefined}
@@ -205,7 +206,7 @@ export function AiDocumentsPanel({
   );
 
   const generateBlock = generateLockedReason ? (
-    <div className="ai-generate ai-generate-paused">
+    <div className="ai-generate ai-generate-paused" data-tour="gerar">
       <div className="grid gap-1 max-w-2xl">
         <h3 className="m-0 text-base font-semibold text-[var(--portal-ink)]">
           Geração com IA pausada
@@ -214,7 +215,7 @@ export function AiDocumentsPanel({
       </div>
     </div>
   ) : firstLaunch ? launchBlock : (
-    <div className="ai-generate">
+    <div className="ai-generate" data-tour="gerar">
       <div className="ai-generate-head">
         <div className="grid gap-1 max-w-2xl">
           <h3 className="m-0 text-base font-semibold text-[var(--portal-ink)]">
@@ -264,7 +265,7 @@ export function AiDocumentsPanel({
       {readyToGenerate ? generateBlock : null}
 
       {readyToGenerate ? (
-        <div className="grid gap-2">
+        <div className="grid gap-2" data-tour="documentos">
           <span className="mc-group-title">Documentos da mentoria</span>
           <div className="mc-group">
             {aiDocumentTypes.map((type, index) => {
@@ -329,7 +330,7 @@ export function AiDocumentsPanel({
       )}
 
       {showCards ? (
-        <div className="mc-ai-docs-grid">
+        <div className="mc-ai-docs-grid" data-tour="documentos">
           {aiDocumentTypes.map((type) => (
             <DocumentSlot
               key={type}

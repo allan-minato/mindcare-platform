@@ -20,6 +20,8 @@ type SegmentedTabsProps = {
   tabs: SegmentedTabItem[];
   initial?: string;
   label: string;
+  /** Marca a barra de abas para o tour da página (`data-tour`). */
+  tourId?: string;
 };
 
 /**
@@ -27,7 +29,7 @@ type SegmentedTabsProps = {
  * (só escondidos) para não perder o que foi digitado ao trocar de aba.
  * Links com #chave na mesma página trocam a aba (ex.: "#gerar").
  */
-export function SegmentedTabs({ tabs, initial, label }: SegmentedTabsProps) {
+export function SegmentedTabs({ tabs, initial, label, tourId }: SegmentedTabsProps) {
   const keys = tabs.map((tab) => tab.key);
   const openKeys = tabs.filter((tab) => !tab.locked).map((tab) => tab.key);
   const [active, setActive] = useState(
@@ -83,6 +85,7 @@ export function SegmentedTabs({ tabs, initial, label }: SegmentedTabsProps) {
         className="mc-segmented"
         role="tablist"
         aria-label={label}
+        data-tour={tourId}
         style={{ "--seg-count": tabs.length, "--seg-index": index } as CSSProperties}
       >
         <span className="mc-segmented-thumb" aria-hidden="true" />

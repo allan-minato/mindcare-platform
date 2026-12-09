@@ -428,6 +428,88 @@ export function BetaGuide({
 }
 
 /* --------------------------------------------------------------------------
+   Tour de uma página real (fora dos módulos BETA): só o botão e o passo a
+   passo, sem balões numerados por cima dos campos. Os alvos são elementos
+   da página marcados com `data-tour`; um alvo que não existe naquele
+   momento (ex.: aba ainda travada) vira um cartão no centro da tela.
+   -------------------------------------------------------------------------- */
+const pageTourKey = (slug: string) => `mindcare:page-tour:${slug}`;
+
+export function PageTour({
+  slug,
+  title,
+  steps,
+}: {
+  slug: string;
+  /** Nome da página, mostrado no cartão do tour. */
+  title: string;
+  steps: BetaGuideStep[];
+}) {
+  const rootRef = useRef<HTMLElement | null>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+  const tourState = useStoredValue(pageTourKey(slug)) as TourState;
+  const [tourIndex, setTourIndex] = useState<number | null>(null);
+
+  function startTour() {
+    rootRef.current = document.body;
+    setTourIndex(0);
+  }
+
+  // Primeira entrada na página: o tour abre sozinho, depois que a tela assenta.
+  // Lê o armazenamento direto (não o valor da hidratação, que começa vazio).
+  useEffect(() => {
+    if (readStore(pageTourKey(slug)) !== null) return;
+    const timer = window.setTimeout(() => {
+      rootRef.current = document.body;
+      setTourIndex((current) => current ?? 0);
+    }, 700);
+    return () => window.clearTimeout(timer);
+  }, [slug]);
+
+  function finishTour(completed: boolean) {
+    setTourIndex(null);
+    if (completed || tourState !== "done") {
+      writeStore(pageTourKey(slug), completed ? "done" : "skipped");
+    }
+    requestAnimationFrame(() => buttonRef.current?.focus());
+  }
+
+  const fresh = tourState === null;
+  return (
+    <>
+      <span className="beta-tour-cta page-tour" data-fresh={fresh ? "true" : "false"}>
+        {fresh ? (
+          <span className="beta-tour-callout" aria-hidden="true">
+            Novo por aqui?
+          </span>
+        ) : null}
+        <button
+          ref={buttonRef}
+          type="button"
+          className="portal-btn portal-btn-primary portal-btn-sm beta-tour-btn"
+          onClick={startTour}
+        >
+          {tourState === "done" ? <IconRefresh size={15} /> : <IconSparkles size={15} />}
+          <span>
+            {tourState === "done" ? "Rever o tour" : `Tour pela página · ${steps.length} passos`}
+          </span>
+        </button>
+      </span>
+      {tourIndex !== null ? (
+        <GuidedTour
+          moduleTitle={title}
+          steps={steps}
+          index={tourIndex}
+          rootRef={rootRef}
+          onIndex={setTourIndex}
+          onFinish={finishTour}
+        />
+      ) : null}
+    </>
+  );
+}
+
+/* --------------------------------------------------------------------------
    Balão de uma parte da tela
    -------------------------------------------------------------------------- */
 function HintPopover({
@@ -589,7 +671,7 @@ function GuidedTour({
   moduleTitle: string;
   steps: BetaGuideStep[];
   index: number;
-  rootRef: RefObject<HTMLDivElement | null>;
+  rootRef: RefObject<HTMLElement | null>;
   onIndex: (index: number) => void;
   onFinish: (completed: boolean) => void;
 }) {
@@ -739,10 +821,11 @@ function GuidedTour({
         <div className="beta-tour-actions">
           <button
             type="button"
-            className="beta-guide-link"
+            className="beta-tour-skip"
             onClick={() => onFinish(false)}
           >
-            Pular tour
+            <IconX size={14} />
+            <span>Pular tour</span>
           </button>
           <div className="beta-actions-row">
             {index > 0 ? (

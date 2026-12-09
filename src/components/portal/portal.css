@@ -5038,6 +5038,39 @@ a.portal-btn-danger:hover {
   flex-wrap: wrap;
 }
 
+/* Pular tour: bem visível, para ninguém se sentir preso no passo a passo. */
+.beta-tour-skip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 2.25rem;
+  padding: 0 0.95rem;
+  border-radius: 999px;
+  border: 1.5px solid #b23b2e;
+  background: #c4473a;
+  color: #fff;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 18px -10px rgba(178, 59, 46, 0.75);
+  transition: background 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.beta-tour-skip:hover {
+  background: #a83427;
+  box-shadow: 0 10px 22px -10px rgba(168, 52, 39, 0.85);
+}
+
+.beta-tour-skip:active {
+  transform: scale(0.97);
+}
+
+.beta-tour-skip:focus-visible {
+  outline: 2px solid #c4473a;
+  outline-offset: 2px;
+}
+
 .beta-tour-keys {
   margin: -0.2rem 0 0;
   font-size: 0.7rem;
@@ -17158,4 +17191,11 @@ li[data-when="amanha"] .beta-vision-when {
       0 0 18px 3px rgba(251, 191, 36, 0.5),
       0 18px 38px -14px rgba(18, 52, 40, 0.6);
   }
+}
+
+/* Tour de página no topo do onboarding: o aviso "Novo por aqui?" fica à
+   esquerda do botão, como nos módulos BETA. */
+.mc-onboarding-hero-tour {
+  margin-top: 0.9rem;
+  display: flex;
 }
