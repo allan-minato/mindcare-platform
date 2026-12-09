@@ -265,13 +265,23 @@ export async function AiStudio({
           : 5;
   const stateFor = (index: number): StepState =>
     index < stage ? "done" : index === stage ? "current" : "todo";
-  const progress = [
-    { label: "Documentos", state: stateFor(0) },
-    { label: "Gerar", state: stateFor(1) },
-    { label: "Revisar e aplicar", state: stateFor(2) },
-    { label: "Modelo e textos", state: stateFor(3) },
-    { label: "Publicação pela equipe", state: stateFor(4) },
-  ];
+  const progress =
+    portal === "onboarding"
+      ? // No onboarding a primeira geração já entra no rascunho: a revisão
+        // acontece em "Seus textos", sem uma etapa própria aqui.
+        [
+          { label: "Documentos", state: stateFor(0) },
+          { label: "Gerar com IA", state: stateFor(1) },
+          { label: "Visual e textos", state: stage === 2 ? "current" : stateFor(3) },
+          { label: "Publicação pela equipe", state: stateFor(4) },
+        ]
+      : [
+          { label: "Documentos", state: stateFor(0) },
+          { label: "Gerar", state: stateFor(1) },
+          { label: "Revisar e aplicar", state: stateFor(2) },
+          { label: "Modelo e textos", state: stateFor(3) },
+          { label: "Publicação pela equipe", state: stateFor(4) },
+        ];
 
   const reviewHref = (runId: string) => aiReviewHref(portal, siteId, runId);
 
@@ -343,7 +353,7 @@ export async function AiStudio({
               label: "Escolher o modelo",
               href:
                 portal === "onboarding"
-                  ? "/app/onboarding/modelo"
+                  ? "/app/onboarding/visual"
                   : `${base}/modelo`,
             }
           : {

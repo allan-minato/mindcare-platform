@@ -17,15 +17,16 @@ export const ONBOARDING_STEPS = [
 
 export type OnboardingStepKey = (typeof ONBOARDING_STEPS)[number]["key"];
 
-/** O que a barra de progresso mostra: 7 passos com nomes do dia a dia. */
+/** O que a barra de progresso mostra: 6 passos com nomes do dia a dia. */
 export const ONBOARDING_GROUPS: ReadonlyArray<{
   key: string;
   label: string;
   steps: readonly OnboardingStepKey[];
 }> = [
   { key: "dados", label: "Seus dados", steps: ["cadastro"] },
-  { key: "comecar", label: "Começar", steps: ["comecar"] },
-  { key: "gerar", label: "Gerar e revisar", steps: ["ia", "revisar"] },
+  // "Começar" só aparece se o site não foi criado ao salvar o cadastro, e a
+  // revisão só quando a primeira geração não entrou sozinha no rascunho.
+  { key: "gerar", label: "Seus documentos", steps: ["comecar", "ia", "revisar"] },
   { key: "visual", label: "Visual", steps: ["modelo", "visual"] },
   { key: "textos", label: "Seus textos", steps: ["textos"] },
   { key: "google", label: "Aparecer no Google", steps: ["seo"] },

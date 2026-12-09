@@ -408,6 +408,11 @@ const acolhedorCss = `
   display: none;
 }
 .acolhedor-btn.acolhedor-header-blog {
+  /* Ao lado do botão de contato: fica escuro para não competir com ele. */
+  --btn-bg: var(--ac-ink);
+  --btn-fg: var(--ac-paper);
+  --btn-hover-bg: var(--ac-gold);
+  --btn-hover-fg: var(--ac-on-gold);
   display: inline-flex;
   flex-shrink: 0;
   padding: 0.65rem 1.1rem;
@@ -442,9 +447,13 @@ const acolhedorCss = `
   transform: scaleX(1);
   transform-origin: left;
 }
+/* Botão principal na cor da marca (como nos outros modelos); ao passar o
+   mouse, preenche com a tinta escura. As variantes abaixo mudam o fundo. */
 .acolhedor-btn {
-  --btn-bg: var(--ac-ink);
-  --btn-fg: var(--ac-paper);
+  --btn-bg: var(--ac-gold);
+  --btn-fg: var(--ac-on-gold);
+  --btn-hover-bg: var(--ac-ink);
+  --btn-hover-fg: var(--ac-paper);
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -468,13 +477,13 @@ const acolhedorCss = `
   position: absolute;
   inset: 0;
   z-index: -1;
-  background: var(--ac-gold);
+  background: var(--btn-hover-bg);
   transform: translateY(101%);
   transition: transform 0.3s var(--ac-ease-out);
 }
 .acolhedor-btn:hover {
-  color: var(--ac-on-gold);
-  border-color: var(--ac-gold);
+  color: var(--btn-hover-fg);
+  border-color: var(--btn-hover-bg);
 }
 .acolhedor-btn:hover::after {
   transform: translateY(0);
@@ -482,6 +491,8 @@ const acolhedorCss = `
 .acolhedor-btn-ghost {
   --btn-bg: transparent;
   --btn-fg: var(--ac-ink);
+  --btn-hover-bg: var(--ac-gold);
+  --btn-hover-fg: var(--ac-on-gold);
   background: transparent;
   border-color: var(--ac-line);
 }
@@ -491,12 +502,16 @@ const acolhedorCss = `
 .acolhedor-btn-light {
   --btn-bg: var(--ac-paper);
   --btn-fg: var(--ac-ink);
+  --btn-hover-bg: var(--ac-gold);
+  --btn-hover-fg: var(--ac-on-gold);
   background: var(--ac-paper);
   border-color: var(--ac-paper);
 }
 .acolhedor-btn-on-dark {
   --btn-bg: transparent;
   --btn-fg: var(--ac-paper);
+  --btn-hover-bg: var(--ac-gold);
+  --btn-hover-fg: var(--ac-on-gold);
   background: transparent;
   border-color: var(--ac-line-light);
 }

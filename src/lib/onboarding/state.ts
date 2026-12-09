@@ -60,8 +60,8 @@ function activeStep(
 
 /**
  * Em que passo o profissional está, calculado pelos dados reais.
- * Ordem: dados → começar → IA/revisão (ou escrever sem PDFs) → modelo →
- * cores e fotos → textos → Google → enviar.
+ * Ordem: dados → (começar) → documentos/IA (ou escrever sem PDFs) →
+ * visual → textos → Google → enviar.
  */
 export async function resolveOnboardingState(
   professional: Professional | null,
@@ -105,12 +105,9 @@ export async function resolveOnboardingState(
     }
   }
 
-  if (!progress.model) {
-    return activeStep("modelo", siteId, progress);
-  }
-
-  // A direção escolhida no Modelo já grava cores no tema: o passo "Cores e
-  // fotos" só conta como feito quando o profissional passa por ele.
+  // O Visual reúne as direções prontas (a recomendada já vem aplicada ao
+  // chegar) e o ajuste fino. A tela de Modelo só abre pelo link "Ver todos
+  // os modelos". O passo só conta como feito quando a pessoa passa por ele.
   if (!progress.visual) {
     return activeStep("visual", siteId, progress);
   }

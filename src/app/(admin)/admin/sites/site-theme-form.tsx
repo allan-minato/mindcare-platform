@@ -1026,6 +1026,7 @@ export function SiteThemeForm({
           fullPreviewHref={previewHref}
           focusSectionKey={previewFocus}
           badge={previewDirection ? `Prévia · ${previewDirection.title}` : undefined}
+          fillHeight
         />
       </div>
     </div>

@@ -20,13 +20,13 @@ type OnboardingShellProps = {
   currentStep: OnboardingStepKey;
   /** Endereço desse passo (para "voltar para onde parei"). */
   currentPath: string;
-  /** Escolheu escrever sem os PDFs: "Gerar e revisar" aparece como pulado. */
+  /** Escolheu escrever sem os PDFs: "Seus documentos" aparece como pulado. */
   skippedAi: boolean;
   children: ReactNode;
 };
 
 /**
- * Moldura do onboarding: a barra mostra 7 passos com nomes do dia a dia e
+ * Moldura do onboarding: a barra mostra 6 passos com nomes do dia a dia e
  * acompanha a TELA aberta (quem volta a um passo vê esse passo marcado).
  */
 export function OnboardingShell({

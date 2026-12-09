@@ -9,6 +9,7 @@ import {
   deleteAiDocument,
   hasAppliedGeneration,
   isAiDocumentType,
+  mapCanonicalToSiteDraft,
   startGenerationRun,
   uploadAiDocument,
   type ApplySelection,
@@ -24,6 +25,8 @@ import {
   getLatestPublicationRequest,
   isOpenRequest,
 } from "@/lib/sites/publication-request";
+import { prepareVisualStep } from "@/lib/onboarding/visual-start";
+import { getMyProfessional } from "@/lib/professionals/queries";
 import { createClient } from "@/lib/supabase/server";
 
 export type AiContentActionState = {
@@ -139,8 +142,50 @@ export async function generateSiteContent(
     return { error: result.error };
   }
 
+  // Primeira geração no onboarding: as seções ainda estão vazias, então não
+  // há o que comparar. Entra direto no rascunho (mesma seleção padrão da tela
+  // de revisão) e a pessoa revisa em "Seus textos", com a prévia ao lado.
+  if (portal === "onboarding" && (await canAutoApplyFirstGeneration(siteId))) {
+    const pkg = result.run.canonical_package;
+    const mapped = pkg ? mapCanonicalToSiteDraft(pkg) : null;
+    if (mapped && mapped.sections.length > 0) {
+      const applied = await applyGenerationRun({
+        siteId,
+        runId: result.run.id,
+        selection: {
+          modules: mapped.sections.map((section) => section.module_key),
+          applySeo: Boolean(mapped.seo),
+          applyProfessionalSuggestions: false,
+        },
+      });
+      if (applied.ok) {
+        await prepareVisualStep(siteId);
+        revalidateAiPaths(siteId, portal);
+        redirect("/app/onboarding/visual");
+      }
+      // Falhou ao aplicar: segue para a revisão, como antes.
+    }
+  }
+
   revalidateAiPaths(siteId, portal);
   redirect(aiReviewHref(portal, siteId, result.run.id));
+}
+
+/**
+ * Só aplica sozinho quando nada foi escrito pela pessoa: nenhuma proposta
+ * aplicada antes, site nunca publicado, e ela não escolheu escrever sem a IA
+ * nem passou por "Seus textos".
+ */
+async function canAutoApplyFirstGeneration(siteId: string) {
+  const professional = await getMyProfessional();
+  const progress = professional?.onboarding_progress ?? {};
+  if (progress.manual || progress.texts) return false;
+  const supabase = await createClient();
+  const [{ data: siteRow }, appliedBefore] = await Promise.all([
+    supabase.from("sites").select("live_publication_id").eq("id", siteId).maybeSingle(),
+    hasAppliedGeneration(siteId),
+  ]);
+  return !appliedBefore && !siteRow?.live_publication_id;
 }
 
 export async function applySiteGeneration(
@@ -200,8 +245,10 @@ export async function applySiteGeneration(
     (selection.applyProfessionalSuggestions ? 1 : 0);
 
   if (portal === "onboarding") {
-    // Depois da proposta aplicada, o próximo passo é sempre o visual.
-    redirect(`/app/onboarding/modelo?aplicado=${goToModel ? appliedCount : ""}`);
+    // Depois da proposta aplicada, o próximo passo é sempre o visual (que já
+    // chega com a direção recomendada aplicada na primeira vez).
+    await prepareVisualStep(siteId);
+    redirect("/app/onboarding/visual");
   }
 
   const base = portal === "admin" ? "/admin/sites" : "/app/sites";

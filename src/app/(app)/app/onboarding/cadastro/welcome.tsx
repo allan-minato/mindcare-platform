@@ -45,7 +45,7 @@ export function OnboardingWelcome({ firstName }: { firstName: string }) {
       <div className="mc-welcome-hero">
         <p className="mc-welcome-eyebrow">Boas-vindas ao MindCare</p>
         <h1 id="mc-welcome-title">
-          Olá{firstName ? `, ${firstName}` : ""}. Em 7 passos o seu site fica pronto.
+          Olá{firstName ? `, ${firstName}` : ""}. Em {ONBOARDING_GROUPS.length} passos o seu site fica pronto.
         </h1>
         <p className="mc-welcome-lead">
           Seus materiais da mentoria viram a primeira versão do site. Você
@@ -61,7 +61,7 @@ export function OnboardingWelcome({ firstName }: { firstName: string }) {
         </p>
       </div>
 
-      <ol className="mc-welcome-path" aria-label="Os 7 passos">
+      <ol className="mc-welcome-path" aria-label={`Os ${ONBOARDING_GROUPS.length} passos`}>
         {ONBOARDING_GROUPS.map((group, index) => (
           <li
             key={group.key}

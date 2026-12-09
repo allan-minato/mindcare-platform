@@ -37,6 +37,11 @@ type LiveSitePreviewProps = {
   focusSectionKey?: string | null;
   badge?: string;
   className?: string;
+  /**
+   * No desktop, a caixa usa toda a altura livre da janela (em vez de uma
+   * tela 16:10). Para páginas em que a prévia é o centro, como o Visual.
+   */
+  fillHeight?: boolean;
 };
 
 /** iPhone 14/15 logical viewport */
@@ -69,6 +74,7 @@ export function LiveSitePreview({
   focusSectionKey,
   badge = "Prévia ao vivo",
   className,
+  fillHeight = false,
 }: LiveSitePreviewProps) {
   // No celular a prévia abre como celular; quem escolher outro modo mantém a escolha.
   const [chosenDevice, setDevice] = useState<PreviewDevice | null>(null);
@@ -113,7 +119,9 @@ export function LiveSitePreview({
       // Altura de uma tela de computador para essa largura, sem passar da janela.
       const maxH = Math.max(200, window.innerHeight - DESKTOP_CHROME_RESERVE);
       setDesktopBox({
-        base: Math.round(Math.min(DESKTOP_WIDTH * fit * DESKTOP_SCREEN_ASPECT, maxH)),
+        base: Math.round(
+          fillHeight ? maxH : Math.min(DESKTOP_WIDTH * fit * DESKTOP_SCREEN_ASPECT, maxH),
+        ),
         max: Math.round(maxH),
       });
       setFitScale(fit);
@@ -128,7 +136,7 @@ export function LiveSitePreview({
       observer.disconnect();
       window.removeEventListener("resize", updateScale);
     };
-  }, [device, phoneOuterHeight, phoneOuterWidth]);
+  }, [device, fillHeight, phoneOuterHeight, phoneOuterWidth]);
 
   useEffect(() => {
     if (!focusSectionKey) {

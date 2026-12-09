@@ -3,6 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { SiteSectionsEditor } from "@/app/(admin)/admin/sites/site-sections-editor";
+import { IconSparkles } from "@/components/portal/icons";
+import { hasAppliedGeneration } from "@/lib/ai-content";
 import { markOnboardingProgress } from "@/lib/onboarding/actions";
 import { loadOnboardingSite } from "@/lib/onboarding/load";
 import { getPreviewDocument } from "@/lib/sites/preview";
@@ -53,9 +55,10 @@ type PageProps = {
 export default async function OnboardingTextosPage({ searchParams }: PageProps) {
   const { site, state } = await loadOnboardingSite("textos");
   const { abrir, campo } = await searchParams;
-  const [baseDocument, textOverlap] = await Promise.all([
+  const [baseDocument, textOverlap, aiApplied] = await Promise.all([
     getPreviewDocument(site.id),
     getTextOverlap(site.id),
+    hasAppliedGeneration(site.id),
   ]);
   if (!baseDocument || !site.home_page) notFound();
 
@@ -77,6 +80,23 @@ export default async function OnboardingTextosPage({ searchParams }: PageProps) 
           você pode continuar e voltar depois.
         </p>
       </header>
+      {aiApplied && !manual && !state.progress.texts ? (
+        // A primeira geração entra sozinha no rascunho: aqui é onde a pessoa revisa.
+        <section className="mc-onboarding-ai-note" aria-label="Textos escritos pela IA">
+          <span className="mc-onboarding-ai-note-icon" aria-hidden="true">
+            <IconSparkles size={17} />
+          </span>
+          <div>
+            <p className="mc-onboarding-ai-note-title">
+              Estes textos foram escritos pela IA a partir dos seus documentos
+            </p>
+            <p className="mc-onboarding-ai-note-text">
+              Leia cada seção e ajuste o que não soar como você. Nada vai ao ar antes do envio
+              e da revisão da equipe MindCare.
+            </p>
+          </div>
+        </section>
+      ) : null}
       {emptySections.length > 0 ? (
         <section
           className="mc-onboarding-empty"

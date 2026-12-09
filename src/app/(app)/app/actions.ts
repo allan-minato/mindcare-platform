@@ -100,8 +100,20 @@ export async function completeMyProfile(
     return { error: "Não foi possível salvar o cadastro. Tente de novo." };
   }
 
+  // Já deixa o site criado: o próximo passo é direto o envio dos documentos,
+  // sem a tela intermediária de "Começar". Se falhar, essa tela continua
+  // existindo como reserva (o onboarding cai nela quando não há site).
+  const { data: sites } = await supabase
+    .from("sites")
+    .select("id")
+    .eq("professional_id", profile.professionalId)
+    .limit(1);
+  if (sites && sites.length === 0) {
+    await supabase.rpc("create_my_site");
+  }
+
   revalidatePath("/app", "layout");
-  // O onboarding decide o próximo passo (começar, ou voltar para onde parou).
+  // O onboarding decide o próximo passo (documentos, ou voltar para onde parou).
   redirect("/app/onboarding");
 }
 

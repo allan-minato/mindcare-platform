@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 
 import { requireProfessionalProfile } from "@/lib/auth/professional";
 import type { OnboardingProgress } from "@/lib/professionals/schema";
+import { prepareVisualStep } from "@/lib/onboarding/visual-start";
 import { createClient } from "@/lib/supabase/server";
 
 async function mergeProgress(
@@ -69,8 +70,15 @@ export async function startWithoutDocuments(_formData?: FormData) {
     }
   }
   await mergeProgress(profile.professionalId, { manual: true });
+  const { data: site } = await supabase
+    .from("sites")
+    .select("id")
+    .eq("professional_id", profile.professionalId)
+    .limit(1)
+    .maybeSingle();
+  if (site) await prepareVisualStep(site.id);
   revalidatePath("/app", "layout");
-  redirect("/app/onboarding/modelo");
+  redirect("/app/onboarding/visual");
 }
 
 export async function completeOnboardingAndGoHome(_formData?: FormData) {

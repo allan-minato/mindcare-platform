@@ -27,7 +27,7 @@ const TOUR_STEPS: BetaGuideStep[] = [
   {
     target: "gerar",
     title: "Gerar com IA",
-    body: "Com os 3 documentos enviados, este botão libera. Em cerca de 1 minuto a IA escreve todas as seções, e nada entra no site antes de você revisar.",
+    body: "Com os 3 documentos enviados, este botão libera. Em cerca de 1 minuto a IA escreve todas as seções no rascunho, e você revisa cada uma em Seus textos antes de enviar.",
   },
   {
     target: "abas",
@@ -54,8 +54,8 @@ export default async function OnboardingIaPage() {
       <header className="mc-onboarding-hero">
         <h1>Envie os documentos e gere o site</h1>
         <p>
-          Suba os 3 documentos da mentoria (PDF ou Word) e deixe a IA escrever a primeira versão.
-          Nada entra no site sem você revisar e aplicar.
+          Suba os 3 documentos da mentoria (PDF ou Word) e a IA escreve a primeira versão de todas
+          as seções. Depois você escolhe o visual e revisa cada texto, com a prévia ao lado.
         </p>
         <div className="mc-onboarding-hero-tour">
           <PageTour slug="onboarding-ia" title="Documentos e IA" steps={TOUR_STEPS} />
