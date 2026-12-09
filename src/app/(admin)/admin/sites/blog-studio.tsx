@@ -25,6 +25,22 @@ function stringItems(content: Record<string, unknown> | undefined, key: string):
   return Array.isArray(value) ? value : [];
 }
 
+/**
+ * Situação do artigo para quem escreve. "No site" vale quando o site foi
+ * publicado depois da última edição do artigo pronto.
+ */
+function postState(post: SitePost, sitePublishedAt: string | null): BlogListItem["state"] {
+  if (post.status !== "published") return "draft";
+  if (!sitePublishedAt) return "ready";
+  const live = new Date(post.updated_at).getTime() <= new Date(sitePublishedAt).getTime();
+  if (live) return "live";
+  // Já foi ao ar antes (tem data de publicação anterior ao site) e mudou depois.
+  return post.published_at &&
+    new Date(post.published_at).getTime() <= new Date(sitePublishedAt).getTime()
+    ? "changed"
+    : "ready";
+}
+
 export function BlogStudio({ site, posts, portal, previewDocument }: BlogStudioProps) {
   const base = `${portal === "admin" ? "/admin/sites" : "/app/sites"}/${site.id}/blog`;
   const settings = blogSettingsFromSiteSeo(site.seo);
@@ -58,6 +74,7 @@ export function BlogStudio({ site, posts, portal, previewDocument }: BlogStudioP
         ? post.seo.category.trim()
         : null,
     ready: post.status === "published",
+    state: postState(post, site.published_at),
     updatedLabel: `Atualizado em ${new Date(post.updated_at).toLocaleDateString("pt-BR", {
       day: "2-digit",
       month: "short",

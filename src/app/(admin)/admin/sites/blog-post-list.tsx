@@ -14,12 +14,21 @@ export type BlogListItem = {
   /** Assunto do artigo (campo "Assunto" do editor). */
   topic: string | null;
   ready: boolean;
+  /** draft: só você vê · ready: entra na próxima publicação · live: no ar · changed: no ar, com mudanças a publicar. */
+  state: "draft" | "ready" | "live" | "changed";
   updatedLabel: string;
   minutes: number;
   href: string;
 };
 
 type Filter = "all" | "draft" | "ready";
+
+const STATE_LABEL: Record<BlogListItem["state"], { label: string; hint: string }> = {
+  draft: { label: "Rascunho", hint: "Só você vê" },
+  ready: { label: "Pronto", hint: "Entra no site na próxima publicação" },
+  live: { label: "No site", hint: "Publicado e visível" },
+  changed: { label: "No site", hint: "Mudanças entram na próxima publicação" },
+};
 
 export function BlogPostList({ items }: { items: BlogListItem[] }) {
   const [filter, setFilter] = useState<Filter>("all");
@@ -34,6 +43,13 @@ export function BlogPostList({ items }: { items: BlogListItem[] }) {
 
   return (
     <div className="blog-list">
+      <div className="blog-list-head">
+        <h2 className="blog-list-title">Seus artigos</h2>
+        <p className="blog-list-sub">
+          Toque num artigo para abrir e editar. Rascunhos só você vê; os prontos entram no
+          site quando ele é publicado.
+        </p>
+      </div>
       {showFilter ? (
         <SegmentedControl
           label="Filtrar artigos"
@@ -72,10 +88,14 @@ export function BlogPostList({ items }: { items: BlogListItem[] }) {
                   {item.updatedLabel} · {item.minutes} min de leitura
                 </span>
               </span>
-              <span className="blog-row-status" data-ready={item.ready ? "true" : undefined}>
-                {item.ready ? "Pronto" : "Rascunho"}
+              <span className="blog-row-status" data-state={item.state}>
+                <span className="blog-row-status-label">{STATE_LABEL[item.state].label}</span>
+                <span className="blog-row-status-hint">{STATE_LABEL[item.state].hint}</span>
               </span>
-              <IconChevronRight size={16} className="mc-row-chevron" />
+              <span className="blog-row-edit">
+                Editar
+                <IconChevronRight size={15} aria-hidden="true" />
+              </span>
             </Link>
           ))}
         </div>
