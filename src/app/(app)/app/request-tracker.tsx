@@ -8,7 +8,6 @@ import {
   IconCheckCircle,
   IconClock,
   IconEdit,
-  IconLayers,
   IconSparkles,
 } from "@/components/portal/icons";
 
@@ -89,7 +88,6 @@ export function RequestTracker({
   const due = addBusinessDays(request.createdAt, SLA_BUSINESS_DAYS);
   const overdue = isPastDue(due);
   const daysLeft = businessDaysUntil(due);
-  const doneTasks = tasks.filter((task) => task.done).length;
   const nextTaskIndex = tasks.findIndex((task) => !task.done);
   const StatusIcon = needsMe ? IconAlertCircle : status === "in_progress" ? IconClock : IconCheckCircle;
 
@@ -227,6 +225,12 @@ export function RequestTracker({
       </ol>
 
       {needsMe ? null : (
+        // Detalhes recolhidos: a régua e a previsão já dizem o essencial.
+        <details className="pro-request-details">
+          <summary>
+            <span>O que a equipe faz e o que você ainda pode mudar</span>
+            <IconArrowRight size={13} aria-hidden="true" className="pro-request-details-arrow" />
+          </summary>
         <div className="pro-request-info">
           <div className="pro-request-info-card">
             <p className="pro-request-info-title">O que acontece agora</p>
@@ -258,6 +262,7 @@ export function RequestTracker({
             ) : null}
           </div>
         </div>
+        </details>
       )}
 
       {!needsMe && tasks.length > 0 ? (
@@ -269,17 +274,7 @@ export function RequestTracker({
               </span>
               Enquanto isso, se quiser
             </p>
-            <span className="pro-request-tasks-count">
-              {doneTasks} de {tasks.length}
-            </span>
           </div>
-          <span
-            className="pro-request-tasks-bar"
-            aria-hidden="true"
-            style={{ "--tasks-progress": `${(doneTasks / tasks.length) * 100}%` } as CSSProperties}
-          >
-            <span />
-          </span>
           <ul>
             {tasks.map((task, index) => {
               const isNext = index === nextTaskIndex;
@@ -308,20 +303,6 @@ export function RequestTracker({
               );
             })}
           </ul>
-          <Link
-            href="/app/beta"
-            className="pro-request-beta mc-press"
-            style={{ "--task-delay": `${260 + tasks.length * 110}ms` } as CSSProperties}
-          >
-            <span className="pro-request-beta-icon" aria-hidden="true">
-              <IconLayers size={15} />
-            </span>
-            <span className="pro-request-beta-text">
-              <strong>Conheça o que vem por aí</strong>
-              <span>Agenda, pacientes e financeiro em demonstração, na Central BETA.</span>
-            </span>
-            <IconArrowRight size={13} className="pro-request-task-arrow" />
-          </Link>
         </div>
       ) : null}
 

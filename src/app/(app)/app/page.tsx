@@ -34,7 +34,6 @@ import { getMyProfessional } from "@/lib/professionals/queries";
 import { publicSiteUrl } from "@/lib/sites/host";
 import { listSitePosts } from "@/lib/sites/post-queries";
 import {
-  PUBLICATION_STATUS_META,
   buildPublishChecklist,
   countPublishedRequests,
   getLatestPublicationRequest,
@@ -456,7 +455,7 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
         templateKey={site.template_key}
         theme={site.theme}
         name={site.professional_name}
-        photoUrl={primary.professional_photo_url}
+        photoUrl={primary.professional_photo_url || professional?.photo_url || null}
       />
     </>
   );
@@ -490,24 +489,29 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
 
       <div className="bento">
         {/* Site em destaque, sobre um degradê na cor da marca */}
-        <section className="bento-card bento-hero" style={heroStyle} aria-label="Seu site">
+        <section
+          className={`bento-card bento-hero${openRequest ? " bento-hero-wide" : ""}`}
+          style={heroStyle}
+          aria-label="Seu site"
+        >
           <div className="bento-hero-top">
             <span className="bento-eyebrow">Seu site</span>
-            <span className="bento-pill" data-live={isLive && !openRequest ? "true" : "false"}>
-              <span className="bento-pill-dot" aria-hidden="true" />
-              {openRequest ? (
-                PUBLICATION_STATUS_META[openRequest.status].label
-              ) : isLive ? (
-                <>
-                  No ar
-                  {site.has_pending_changes ? (
-                    <em className="bento-pill-extra">mudanças ainda não publicadas</em>
-                  ) : null}
-                </>
-              ) : (
-                "Em preparação"
-              )}
-            </span>
+            {/* Com pedido aberto, o estado já está no acompanhamento acima. */}
+            {openRequest ? null : (
+              <span className="bento-pill" data-live={isLive ? "true" : "false"}>
+                <span className="bento-pill-dot" aria-hidden="true" />
+                {isLive ? (
+                  <>
+                    No ar
+                    {site.has_pending_changes ? (
+                      <em className="bento-pill-extra">mudanças ainda não publicadas</em>
+                    ) : null}
+                  </>
+                ) : (
+                  "Em preparação"
+                )}
+              </span>
+            )}
           </div>
           <h2 className="bento-hero-title">{site.name}</h2>
           <p className="bento-hero-sub">
@@ -518,7 +522,7 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
                 <IconExternalLink size={12} />
               </a>
             ) : openRequest ? (
-              PUBLICATION_STATUS_META[openRequest.status].professional
+              "Pode continuar editando: a equipe trabalha sempre com a versão mais recente."
             ) : (
               "Quando estiver do seu jeito, envie para a equipe MindCare publicar."
             )}
@@ -608,7 +612,9 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
           </div>
         </section>
 
-        {/* Próximo passo + roteiro, num card escuro */}
+        {/* Próximo passo + roteiro. Com pedido aberto, o acompanhamento acima já
+            diz o que fazer ("Enquanto isso, se quiser"), então este sai. */}
+        {openRequest ? null : (
         <section className="bento-card bento-next" aria-labelledby="bento-next-title">
           <div className="bento-next-head">
             <ProgressRing
@@ -687,6 +693,7 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
             })}
           </ol>
         </section>
+        )}
 
         {/* Cards que mostram o estado real de cada área */}
         <Link href={`${siteRoot}/visual`} className="bento-card bento-tile" style={heroStyle}>
@@ -762,14 +769,22 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
           )}
         </Link>
 
-        <Link href={`${siteRoot}?vista=ia`} className="bento-card bento-tile bento-tile-ai">
-          <TileHead icon={IconSparkles} label="Textos com IA" />
-          <p className="bento-tile-lead">
-            {openRequest
-              ? "Pausado enquanto a equipe finaliza o seu site. Volta depois da publicação."
-              : "Sugestões de texto a partir dos seus 3 documentos. Você revisa antes de aplicar."}
-          </p>
-        </Link>
+        {openRequest ? (
+          // Pausado: não é um atalho, então não parece botão.
+          <div className="bento-card bento-tile bento-tile-ai" data-paused="true">
+            <TileHead icon={IconSparkles} label="Textos com IA" static />
+            <p className="bento-tile-lead">
+              Pausado enquanto a equipe finaliza o seu site. Volta depois da publicação.
+            </p>
+          </div>
+        ) : (
+          <Link href={`${siteRoot}?vista=ia`} className="bento-card bento-tile bento-tile-ai">
+            <TileHead icon={IconSparkles} label="Textos com IA" />
+            <p className="bento-tile-lead">
+              Sugestões de texto a partir dos seus 3 documentos. Você revisa antes de aplicar.
+            </p>
+          </Link>
+        )}
 
         <Link href="/app/profile" className="bento-card bento-tile">
           <TileHead icon={IconUser} label="Seu perfil" />
@@ -804,9 +819,12 @@ export default async function PortalHomePage({ searchParams }: PageProps) {
 function TileHead({
   icon: Icon,
   label,
+  static: isStatic = false,
 }: {
   icon: ComponentType<IconProps>;
   label: string;
+  /** Cartão que não leva a lugar nenhum: sem a seta. */
+  static?: boolean;
 }) {
   return (
     <span className="bento-tile-head">
@@ -814,7 +832,7 @@ function TileHead({
         <Icon size={17} />
       </span>
       <span className="bento-tile-label">{label}</span>
-      <IconArrowRight size={14} className="bento-tile-arrow" />
+      {isStatic ? null : <IconArrowRight size={14} className="bento-tile-arrow" />}
     </span>
   );
 }

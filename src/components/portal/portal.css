@@ -17425,3 +17425,89 @@ li[data-when="amanha"] .beta-vision-when {
 }
 .mc-skip-ahead button:hover { text-decoration-color: currentColor; }
 .mc-skip-ahead .mc-next-step-warn { color: #b45309; }
+
+/* ==========================================================================
+   Início · vistoria (dez/2026): menos repetição com o pedido aberto
+   ========================================================================== */
+
+/* "Ainda pode mexer": creme e sálvia do portal, não o cinza-azulado. */
+.pro-request-info-card[data-tone="soft"] {
+  background: var(--portal-sage-soft);
+}
+
+/* Detalhes do pedido recolhidos (a régua e a previsão já dizem o essencial). */
+.pro-request-details {
+  margin-top: 0.25rem;
+}
+.pro-request-details > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0;
+  font-size: 0.86rem;
+  font-weight: 650;
+  color: var(--portal-sage);
+  cursor: pointer;
+  list-style: none;
+}
+.pro-request-details > summary::-webkit-details-marker { display: none; }
+.pro-request-details > summary:hover span { text-decoration: underline; text-underline-offset: 3px; }
+.pro-request-details-arrow { transition: transform 0.2s var(--portal-ease); }
+.pro-request-details[open] .pro-request-details-arrow { transform: rotate(90deg); }
+.pro-request-details[open] > .pro-request-info { margin-top: 0.6rem; }
+@media (max-width: 720px) {
+  .pro-request-info { grid-template-columns: 1fr; }
+}
+
+/* Cartão do site em largura total quando o cartão de próximo passo sai:
+   texto e botões à esquerda, miniatura à direita. */
+@media (min-width: 1100px) {
+  .bento-hero.bento-hero-wide {
+    grid-column: 1 / -1;
+    grid-row: auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+    grid-auto-rows: min-content;
+    column-gap: 2.5rem;
+    align-content: start;
+  }
+  .bento-hero-wide > * { grid-column: 1; }
+  .bento-hero-wide > .bento-browser {
+    grid-column: 2;
+    grid-row: 1 / span 5;
+    align-self: center;
+    margin-top: 0;
+  }
+  .bento-hero-wide > .bento-hero-actions { align-self: end; }
+}
+@media (min-width: 720px) and (max-width: 1099px) {
+  .bento-hero.bento-hero-wide { grid-column: 1 / -1; }
+}
+
+/* Textos com IA pausado: não é atalho, então não parece botão. */
+.bento-tile-ai[data-paused="true"] {
+  background: var(--portal-paper-elevated);
+  box-shadow: none;
+  cursor: default;
+}
+.bento-tile-ai[data-paused="true"] .bento-tile-icon {
+  background: var(--portal-line);
+  color: var(--portal-muted);
+}
+.bento-tile-ai[data-paused="true"] .bento-tile-lead { color: var(--portal-muted); }
+
+/* Miniatura do site: botões na cor da marca (como no Acolhedor de verdade)
+   e, sem foto, um retrato estilizado na cor da marca em vez do cinza. */
+.site-thumb-acolhedor .site-thumb-cta,
+.site-thumb-acolhedor .site-thumb-button,
+.site-thumb-assinatura .site-thumb-button,
+.site-thumb-revista .site-thumb-button {
+  background: var(--thumb-accent);
+}
+.site-thumb-media:empty {
+  position: relative;
+  background:
+    radial-gradient(38% 30% at 50% 36%, color-mix(in srgb, var(--thumb-accent) 55%, var(--thumb-bg)) 98%, transparent),
+    radial-gradient(62% 44% at 50% 100%, color-mix(in srgb, var(--thumb-accent) 55%, var(--thumb-bg)) 98%, transparent),
+    linear-gradient(160deg, color-mix(in srgb, var(--thumb-accent) 22%, var(--thumb-bg)), color-mix(in srgb, var(--thumb-accent) 10%, var(--thumb-bg)));
+}
