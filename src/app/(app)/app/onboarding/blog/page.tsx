@@ -11,8 +11,9 @@ import {
 import { markOnboardingProgress } from "@/lib/onboarding/actions";
 import { loadOnboardingSite } from "@/lib/onboarding/load";
 import type { BetaGuideStep } from "@/lib/roadmap/beta-guides";
-import { blogSettingsFromSiteSeo } from "@/lib/sites/post-queries";
+import { blogSettingsFromSiteSeo, listSitePosts } from "@/lib/sites/post-queries";
 import { getPreviewDocument } from "@/lib/sites/preview";
+import { BlogMenuNotice } from "@/components/portal/blog-menu-notice";
 
 /** Tour da página: cada passo aponta para um trecho marcado com `data-tour`. */
 const TOUR_STEPS: BetaGuideStep[] = [
@@ -60,6 +61,10 @@ export default async function OnboardingBlogPage() {
   if (!previewDocument) notFound();
 
   const settings = blogSettingsFromSiteSeo(site.seo);
+  // Rascunhos não entram no documento da prévia; contamos à parte.
+  const draftCount = (await listSitePosts(site.id)).filter(
+    (post) => post.status !== "published",
+  ).length;
   const continueAction = markOnboardingProgress.bind(
     null,
     { blog: true },
@@ -80,6 +85,10 @@ export default async function OnboardingBlogPage() {
           <OnboardingSkipLink action={continueAction} nextLabel="Enviar" />
         </div>
       </header>
+      <BlogMenuNotice
+        publishedCount={previewDocument.blog.posts.length}
+        draftCount={draftCount}
+      />
       <BlogSettingsForm
         action={updateBlogSettings.bind(null, site.id, "app")}
         siteId={site.id}

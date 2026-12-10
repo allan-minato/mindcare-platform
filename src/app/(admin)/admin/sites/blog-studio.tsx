@@ -17,6 +17,7 @@ import { blogSettingsFromSiteSeo } from "@/lib/sites/post-queries";
 import type { SiteDocument } from "@/lib/sites/document";
 import type { SitePost } from "@/lib/sites/posts";
 import type { SiteDetail } from "@/lib/sites/schema";
+import { BlogMenuNotice } from "@/components/portal/blog-menu-notice";
 
 type BlogStudioProps = {
   site: SiteDetail;
@@ -184,13 +185,24 @@ export function BlogStudio({ site, posts, portal, previewDocument }: BlogStudioP
     </div>
   );
 
+  const published = posts.filter((post) => post.status === "published");
+  const drafts = posts.filter((post) => post.status !== "published");
+
   return (
-    <SegmentedTabs
+    <>
+      <BlogMenuNotice
+        publishedCount={published.length}
+        draftCount={drafts.length}
+        draftHref={drafts[0] ? `${base}/${drafts[0].id}` : undefined}
+        newHref={`${base}/new`}
+      />
+      <SegmentedTabs
       label="Blog"
       tabs={[
         { key: "artigos", label: "Artigos", count: posts.length || undefined, content: articles },
         { key: "pagina", label: "Página do blog", content: pageSettings },
       ]}
-    />
+      />
+    </>
   );
 }
