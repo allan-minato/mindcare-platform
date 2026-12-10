@@ -215,11 +215,11 @@ export const BETA_MODULES: BetaModule[] = [
     badge: "BETA",
     phase: "Etapa 3",
     summary:
-      "Um espaço com a sua marca onde o paciente vê a próxima sessão, remarca dentro das suas regras e baixa recibos.",
+      "Um espaço com a sua marca onde o paciente confirma a sessão, remarca dentro das suas regras, paga por Pix e baixa recibos.",
     highlights: [
       "Sua identidade visual, não a do sistema",
-      "Remarcação dentro das regras que você define",
-      "Recibos e link da sala online sempre à mão",
+      "Confirmação, remarcação e Pix sem troca de mensagens",
+      "Recibos e documentos assinados sempre à mão",
     ],
   },
   {

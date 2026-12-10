@@ -1189,7 +1189,7 @@ function AgendamentoInteractive() {
                 {copied ? "Link copiado ✓" : "Copiar link"}
               </button>
             </header>
-            <p className="ag-link-url">drahelena.com.br/agendar</p>
+            <p className="ag-link-url">helenanogueira.psc.br/agendar</p>
             <p className="ag-link-hint">É o que o paciente vê. Os horários livres aparecem sozinhos:</p>
             <ul className="ag-link-slots">
               {free.map((e) => (
@@ -1255,7 +1255,7 @@ const WA_FLOWS: WaFlow[] = [
     sent: 34,
     result: "88% responderam",
     contact: "Mariana Costa",
-    sample: { nome: "Mariana", profissional: "Dra. Helena", retorno: "amanhã de manhã", link: "drahelena.com.br/agendar" },
+    sample: { nome: "Mariana", profissional: "Dra. Helena", retorno: "amanhã de manhã", link: "helenanogueira.psc.br/agendar" },
     sentAt: "22:04",
     replies: [
       { dir: "in", text: "Oi! Obrigada pelo retorno rápido. Vou olhar os horários 😊", time: "22:06" },
@@ -1312,7 +1312,7 @@ const WA_FLOWS: WaFlow[] = [
     sent: 9,
     result: "8 de 9 preencheram",
     contact: "Clara Antunes",
-    sample: { nome: "Clara", ficha: "drahelena.com.br/ficha", endereco: "Rua Itapeva, 500 · sala 12" },
+    sample: { nome: "Clara", ficha: "helenanogueira.psc.br/ficha", endereco: "Rua Itapeva, 500 · sala 12" },
     sentAt: "21:41",
     replies: [{ dir: "in", text: "Preenchido! Até sexta 🙂", time: "21:58" }],
   },
@@ -1328,7 +1328,7 @@ const WA_FLOWS: WaFlow[] = [
     sent: 49,
     result: "100% entregues",
     contact: "Ana Paula Rocha",
-    sample: { nome: "Ana Paula", hora: "08:00", sala: "sala.drahelena.com.br/ap-0812" },
+    sample: { nome: "Ana Paula", hora: "08:00", sala: "sala.helenanogueira.psc.br/ap-0812" },
     sentAt: "06:00",
     replies: [{ dir: "in", text: "Recebido, obrigada!", time: "06:47" }],
   },
@@ -1344,7 +1344,7 @@ const WA_FLOWS: WaFlow[] = [
     sent: 18,
     result: "18 recibos sem você gerar nenhum",
     contact: "Ricardo Silva",
-    sample: { nome: "Ricardo", mes: "novembro", recibo: "drahelena.com.br/recibo/nov" },
+    sample: { nome: "Ricardo", mes: "novembro", recibo: "helenanogueira.psc.br/recibo/nov" },
     sentAt: "08:00",
     replies: [{ dir: "in", text: "Perfeito, vou mandar para o reembolso. Obrigado!", time: "08:31" }],
   },
@@ -2367,166 +2367,309 @@ function MeuDiaInteractive() {
 
 /* ==========================================================================
    9. PORTAL DO PACIENTE
+   O portal visto no iPhone da paciente (Juliana) e, ao lado, o que a
+   profissional controla: regras do que o paciente faz sozinho, aviso no
+   portal e a atividade recente — que recebe o que a paciente faz na prévia.
    ========================================================================== */
-type PatientTab = "sessao" | "remarcar" | "recibos";
+type PortalTab = "inicio" | "agenda" | "pagamentos" | "documentos";
+type PortalRules = { remarcar: boolean; pix: boolean; recibos: boolean; aviso: boolean };
+
+const PORTAL_SLOTS = ["Qua 16 · 10:00", "Qui 17 · 14:00", "Sex 18 · 11:00"];
+
+const PORTAL_ACTIVITY_START = [
+  { who: "Ricardo Silva", what: "baixou o recibo de novembro", when: "Hoje, 08:31" },
+  { who: "João Pedro Alves", what: "remarcou de terça para quinta, 10:00", when: "Ontem, 19:02" },
+  { who: "Clara Antunes", what: "preencheu a ficha inicial", when: "Ontem, 21:44" },
+  { who: "Ana Paula Rocha", what: "pagou a mensalidade de dezembro (Pix)", when: "1 dez" },
+];
+
+const PORTAL_TABS: { id: PortalTab; label: string; icon: string }[] = [
+  { id: "inicio", label: "Início", icon: "M4 11.5 12 5l8 6.5V20a1 1 0 0 1-1 1h-4.5v-6h-5v6H5a1 1 0 0 1-1-1Z" },
+  { id: "agenda", label: "Sessões", icon: "M5 6h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1Zm-1 4h16M8.5 3.5v4M15.5 3.5v4" },
+  { id: "pagamentos", label: "Pagamentos", icon: "M3.5 7h17v10h-17Zm0 3.5h17M7 14.5h3" },
+  { id: "documentos", label: "Documentos", icon: "M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10.5a.5.5 0 0 1-.5-.5V4a.5.5 0 0 1 .5-.5Zm7 0v4h4M9 12.5h6M9 16h6" },
+];
 
 function PortalPacienteInteractive() {
-  const [rules, setRules] = useState({
-    remarcar: true,
-    recibos: true,
-    pix: true,
-  });
-  const [tab, setTab] = useState<PatientTab>("sessao");
+  const [rules, setRules] = useState<PortalRules>({ remarcar: true, pix: true, recibos: true, aviso: true });
+  const [tab, setTab] = useState<PortalTab>("inicio");
+  const [confirmed, setConfirmed] = useState(false);
+  const [pickedSlot, setPickedSlot] = useState<string | null>(null);
+  const [rescheduled, setRescheduled] = useState<string | null>(null);
+  const [paid, setPaid] = useState(false);
+  const [activity, setActivity] = useState(PORTAL_ACTIVITY_START);
 
-  const tabs: Array<{ id: PatientTab; label: string; on: boolean }> = [
-    { id: "sessao", label: "Sessão", on: true },
-    { id: "remarcar", label: "Remarcar", on: rules.remarcar },
-    { id: "recibos", label: "Recibos", on: rules.recibos },
-  ];
-  const visibleTabs = tabs.filter((t) => t.on);
-  const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : "sessao";
+  function log(what: string) {
+    setActivity((prev) => [{ who: "Juliana Prado", what, when: "Agora" }, ...prev].slice(0, 6));
+  }
 
-  const ruleList: Array<{ id: keyof typeof rules; label: string; detail: string }> = [
-    { id: "remarcar", label: "Remarcar pelo portal", detail: "Até 24h antes, só em horários livres da sua agenda" },
-    { id: "recibos", label: "Recibos disponíveis", detail: "O paciente baixa os recibos das sessões pagas" },
-    { id: "pix", label: "Pagamento por Pix", detail: "Mostra a chave Pix e o valor da sessão" },
+  const ruleList: { id: keyof PortalRules; label: string; detail: string }[] = [
+    { id: "remarcar", label: "Remarcar sozinho", detail: "Até 24h antes, só nos horários livres da agenda" },
+    { id: "pix", label: "Pagar por Pix", detail: "Mostra o valor em aberto com Pix copia e cola" },
+    { id: "recibos", label: "Baixar recibos", detail: "Recibos das sessões pagas, com seu registro profissional" },
+    { id: "aviso", label: "Aviso no portal", detail: "“Recesso de 24/12 a 05/01” no topo do início" },
   ];
 
   return (
-    <div className="beta-mock">
-      <div className="beta-mock-toolbar">
+    <div className="beta-mock pp">
+      <div className="ag-toolbar">
         <div>
-          <h3 className="beta-mock-title">Portal do paciente</h3>
-          <p className="beta-mock-sub">
-            Toque no celular para ver o que o paciente vê e ajuste ao lado o que
-            ele pode fazer sozinho
-          </p>
+          <h3 className="ag-title">Portal do paciente</h3>
+          <p className="ag-sub">À esquerda, o que a paciente vê no celular. À direita, o que você controla.</p>
         </div>
-        <span className="beta-pill" data-tour="link">
+        <span className="wa-connected pp-link" data-tour="link">
           <IconLock size={12} />
-          <span>helenanogueira.psc.br/paciente</span>
+          helenanogueira.psc.br/paciente
         </span>
       </div>
 
-      <div className="beta-kpis">
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Pacientes com acesso</span>
-          <strong>31</strong>
-          <span className="beta-kpi-delta">Entrada por código, sem senha</span>
+      <div className="md-kpis">
+        <div className="md-kpi">
+          <span className="md-kpi-label">Pacientes com acesso</span>
+          <strong>31 de 32</strong>
+          <span className="md-kpi-foot">Entrada por código, sem senha</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Remarcações pelo portal</span>
-          <strong>9</strong>
-          <span className="beta-kpi-delta beta-delta-ok">Sem troca de mensagens</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Remarcações sozinhos</span>
+          <strong>{9 + (rescheduled ? 1 : 0)}</strong>
+          <span className="md-kpi-foot md-ok">Sem troca de mensagens</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Recibos baixados</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Pagamentos pelo portal</span>
+          <strong>{14 + (paid ? 1 : 0)}</strong>
+          <span className="md-kpi-foot">R$ 9.860 em dezembro</span>
+        </div>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Recibos baixados</span>
           <strong>24</strong>
-          <span className="beta-kpi-delta">Neste mês</span>
+          <span className="md-kpi-foot">Neste mês</span>
         </div>
       </div>
 
-      <div className="beta-portal-split">
-        <div className="beta-phone" data-tour="celular">
-          <div className="beta-phone-screen">
-            <div className="beta-phone-brand">
-              <span className="beta-avatar">HN</span>
-              <div className="min-w-0">
-                <strong className="block truncate">Dra. Helena Nogueira</strong>
-                <span className="beta-subline">Psicologia clínica</span>
-              </div>
-            </div>
-            <div
-              className="beta-phone-tabs"
-              role="tablist"
-              aria-label="Abas do portal do paciente"
-              data-tour="abas-paciente"
-            >
-              {visibleTabs.map((t) => (
-                <button
-                  key={t.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={activeTab === t.id}
-                  data-active={activeTab === t.id ? "true" : "false"}
-                  onClick={() => setTab(t.id)}
-                >
-                  {t.label}
-                </button>
-              ))}
+      <div className="pp-layout">
+        <aside className="wa-phone pp-phone" data-tour="celular" aria-label="Portal no celular da paciente">
+          <div className="wa-screen pp-screen">
+            <div className="wa-status" aria-hidden="true">
+              <span className="wa-status-time">9:41</span>
+              <span className="wa-island" />
+              <span className="wa-status-icons">
+                <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" /><rect x="4.5" y="5" width="3" height="6" rx="1" /><rect x="9" y="2.5" width="3" height="8.5" rx="1" /><rect x="13.5" y="0" width="3" height="11" rx="1" /></svg>
+                <span className="wa-battery"><i /></span>
+              </span>
             </div>
 
-            <div className="beta-phone-body" role="tabpanel">
-              {activeTab === "sessao" ? (
+            <header className="pp-brand">
+              <span className="pp-brand-mark" aria-hidden="true">HN</span>
+              <div>
+                <strong>Dra. Helena Nogueira</strong>
+                <span>Psicóloga · CRP 06/123456</span>
+              </div>
+            </header>
+
+            <div className="pp-body" role="tabpanel">
+              {tab === "inicio" ? (
                 <>
-                  <div className="beta-phone-card">
-                    <span className="beta-detail-label">Próxima sessão</span>
-                    <strong>Quinta, 10 de dezembro · 19:00</strong>
-                    <span className="beta-subline">Online · 50 min</span>
-                    <span className="beta-phone-btn">Entrar na sala</span>
-                  </div>
-                  {rules.pix ? (
-                    <div className="beta-phone-card">
-                      <span className="beta-detail-label">Pagamento</span>
-                      <strong>Sessão de 10/12 · R$ 220,00</strong>
-                      <span className="beta-subline">Pix: helena@consultorio.com</span>
-                    </div>
+                  <p className="pp-hello">Olá, Juliana 👋</p>
+                  {rules.aviso ? (
+                    <p className="pp-notice">📌 Recesso de 24/12 a 05/01. As sessões voltam dia 6.</p>
                   ) : null}
+                  <div className="pp-card pp-next">
+                    <span className="pp-label">Próxima sessão</span>
+                    <strong>Hoje, 15:00</strong>
+                    <span className="pp-muted">Presencial · Rua Itapeva, 500 · sala 12</span>
+                    {confirmed ? (
+                      <span className="pp-ok">✓ Presença confirmada</span>
+                    ) : (
+                      <button
+                        type="button"
+                        className="pp-btn"
+                        data-tour="confirmar"
+                        onClick={() => {
+                          setConfirmed(true);
+                          log("confirmou a sessão de hoje, 15:00");
+                        }}
+                      >
+                        Confirmar presença
+                      </button>
+                    )}
+                  </div>
+                  <div className="pp-quick">
+                    <button type="button" onClick={() => setTab("agenda")}>
+                      <span aria-hidden="true">↻</span>Remarcar
+                    </button>
+                    <button type="button" onClick={() => setTab("pagamentos")} data-alert={!paid && rules.pix ? "true" : undefined}>
+                      <span aria-hidden="true">R$</span>Pagar
+                    </button>
+                    <button type="button" onClick={() => setTab("documentos")}>
+                      <span aria-hidden="true">↓</span>Recibos
+                    </button>
+                  </div>
                 </>
               ) : null}
-              {activeTab === "remarcar" ? (
-                <div className="beta-phone-card">
-                  <span className="beta-detail-label">Horários livres</span>
-                  <div className="beta-pills">
-                    <span className="beta-pill">Sex 11 · 10:00</span>
-                    <span className="beta-pill">Sex 11 · 18:00</span>
-                    <span className="beta-pill">Seg 14 · 19:00</span>
-                  </div>
-                  <span className="beta-subline">
-                    Remarcação gratuita até 24h antes
-                  </span>
-                </div>
-              ) : null}
-              {activeTab === "recibos" ? (
-                <div className="beta-phone-card">
-                  <span className="beta-detail-label">Recibos</span>
-                  {["Novembro 2026 · 4 sessões", "Outubro 2026 · 4 sessões", "Setembro 2026 · 5 sessões"].map((r) => (
-                    <span key={r} className="beta-phone-row">
-                      {r}
-                      <span aria-hidden="true">↓</span>
-                    </span>
-                  ))}
-                </div>
-              ) : null}
-            </div>
-          </div>
-        </div>
 
-        <aside className="beta-detail-panel" data-tour="regras">
-          <span className="beta-detail-label">O que o paciente pode fazer</span>
-          {ruleList.map((r) => (
-            <div key={r.id} className="beta-rule">
-              <div className="min-w-0 flex-1">
-                <strong className="block">{r.label}</strong>
-                <span className="beta-subline">{r.detail}</span>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={rules[r.id]}
-                aria-label={r.label}
-                className={`beta-toggle ${rules[r.id] ? "beta-toggle-on" : ""}`}
-                onClick={() =>
-                  setRules((prev) => ({ ...prev, [r.id]: !prev[r.id] }))
-                }
-              />
+              {tab === "agenda" ? (
+                <>
+                  <p className="pp-title">Suas sessões</p>
+                  <div className="pp-card pp-row-card">
+                    <div>
+                      <strong>Hoje, 15:00</strong>
+                      <span className="pp-muted">Faltam menos de 24h</span>
+                    </div>
+                    <span className="pp-lock">🔒</span>
+                  </div>
+                  <div className="pp-card">
+                    <div className="pp-row-card">
+                      <div>
+                        <strong>{rescheduled ?? "Ter 15 · 15:00"}</strong>
+                        <span className="pp-muted">{rescheduled ? "Remarcada por você" : "Presencial · semanal"}</span>
+                      </div>
+                    </div>
+                    {rules.remarcar && !rescheduled ? (
+                      <div className="pp-slots" data-tour="remarcar">
+                        <span className="pp-label">Trocar para</span>
+                        {PORTAL_SLOTS.map((slot) => (
+                          <button key={slot} type="button" aria-pressed={pickedSlot === slot} onClick={() => setPickedSlot(slot)}>
+                            {slot}
+                          </button>
+                        ))}
+                        <button
+                          type="button"
+                          className="pp-btn"
+                          disabled={!pickedSlot}
+                          onClick={() => {
+                            if (!pickedSlot) return;
+                            setRescheduled(pickedSlot);
+                            log(`remarcou a sessão de terça 15 para ${pickedSlot.toLowerCase()}`);
+                          }}
+                        >
+                          Confirmar troca
+                        </button>
+                      </div>
+                    ) : !rules.remarcar ? (
+                      <p className="pp-muted pp-note">Para trocar de horário, fale com o consultório pelo WhatsApp.</p>
+                    ) : null}
+                  </div>
+                  <p className="pp-muted pp-note">Remarcação gratuita até 24h antes da sessão.</p>
+                </>
+              ) : null}
+
+              {tab === "pagamentos" ? (
+                <>
+                  <p className="pp-title">Pagamentos</p>
+                  {rules.pix ? (
+                    paid ? (
+                      <div className="pp-card pp-paid">
+                        <strong>Pagamento enviado ✓</strong>
+                        <span className="pp-muted">Novembro · R$ 880,00. A Dra. Helena recebe o aviso na hora.</span>
+                      </div>
+                    ) : (
+                      <div className="pp-card pp-pix">
+                        <span className="pp-label">Em aberto</span>
+                        <strong className="pp-amount">R$ 880,00</strong>
+                        <span className="pp-muted">Mensalidade de novembro · 4 sessões</span>
+                        <span className="pp-qr" aria-hidden="true" />
+                        <button
+                          type="button"
+                          className="pp-btn"
+                          onClick={() => {
+                            setPaid(true);
+                            log("pagou a mensalidade de novembro (Pix)");
+                          }}
+                        >
+                          Copiar Pix e pagar
+                        </button>
+                      </div>
+                    )
+                  ) : (
+                    <div className="pp-card">
+                      <span className="pp-muted">Valor em aberto: R$ 880,00. Combine o pagamento com o consultório.</span>
+                    </div>
+                  )}
+                  <div className="pp-card pp-list">
+                    {["Outubro · R$ 880,00", "Setembro · R$ 880,00"].map((r) => (
+                      <span key={r}>{r}<em>Pago</em></span>
+                    ))}
+                  </div>
+                </>
+              ) : null}
+
+              {tab === "documentos" ? (
+                <>
+                  <p className="pp-title">Documentos</p>
+                  {rules.recibos ? (
+                    <div className="pp-card pp-list">
+                      <span className="pp-label">Recibos</span>
+                      {["Outubro 2026 · 4 sessões", "Setembro 2026 · 5 sessões", "Agosto 2026 · 4 sessões"].map((r) => (
+                        <span key={r}>{r}<em>PDF ↓</em></span>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="pp-card"><span className="pp-muted">Recibos: peça diretamente ao consultório.</span></div>
+                  )}
+                  <div className="pp-card pp-list">
+                    <span className="pp-label">Assinados</span>
+                    <span>Contrato terapêutico<em>✓</em></span>
+                    <span>Consentimento LGPD<em>✓</em></span>
+                  </div>
+                </>
+              ) : null}
             </div>
-          ))}
-          <p className="beta-subline pt-1 border-t border-[var(--portal-line)]">
-            Conversas clínicas nunca passam pelo portal: ele cuida só da
-            organização.
-          </p>
+
+            <nav className="pp-tabbar" aria-label="Abas do portal" data-tour="abas-paciente">
+              {PORTAL_TABS.map((t) => (
+                <button key={t.id} type="button" aria-current={tab === t.id ? "page" : undefined} onClick={() => setTab(t.id)}>
+                  <svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true">
+                    <path d={t.icon} fill="none" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+                  </svg>
+                  {t.label}
+                  {t.id === "pagamentos" && rules.pix && !paid ? <i className="pp-badge" aria-label="1 pendência" /> : null}
+                </button>
+              ))}
+            </nav>
+            <span className="wa-home" aria-hidden="true" />
+          </div>
         </aside>
+
+        <div className="pp-side">
+          <section className="md-panel" data-tour="regras">
+            <header className="md-panel-head"><strong>O que o paciente pode fazer sozinho</strong></header>
+            <ul className="pp-rules">
+              {ruleList.map((r) => (
+                <li key={r.id}>
+                  <span>
+                    <strong>{r.label}</strong>
+                    <small>{r.detail}</small>
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={rules[r.id]}
+                    aria-label={r.label}
+                    className={`beta-toggle ${rules[r.id] ? "beta-toggle-on" : ""}`}
+                    onClick={() => setRules((prev) => ({ ...prev, [r.id]: !prev[r.id] }))}
+                  />
+                </li>
+              ))}
+            </ul>
+            <p className="pp-footnote">Conversas clínicas nunca passam pelo portal: ele cuida só da organização.</p>
+          </section>
+
+          <section className="md-panel" data-tour="atividade" aria-live="polite">
+            <header className="md-panel-head"><strong>Atividade no portal</strong></header>
+            <ol className="pp-activity">
+              {activity.map((a, index) => (
+                <li key={`${a.who}-${a.what}`} data-new={a.when === "Agora" ? "true" : undefined}>
+                  <span className="md-avatar" aria-hidden="true">{initialsOf(a.who)}</span>
+                  <span>
+                    <strong>{a.who}</strong> {a.what}
+                    <small>{a.when}</small>
+                  </span>
+                  {index === 0 && a.when === "Agora" ? <em>novo</em> : null}
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
       </div>
     </div>
   );

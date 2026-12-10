@@ -121,20 +121,30 @@ export const BETA_GUIDES: Record<BetaModuleSlug, BetaModuleGuide> = {
       {
         target: "celular",
         title: "O que o paciente vê",
-        body: "Uma prévia do portal no celular do paciente, com o seu nome e as suas cores, não as do sistema.",
+        body: "O portal no celular da paciente, com o seu nome, seu registro e suas cores. Funciona como um aplicativo, sem precisar instalar nada.",
+      },
+      {
+        target: "confirmar",
+        title: "Confirmar a sessão",
+        body: "A próxima sessão aparece em destaque, com endereço ou link da sala. A paciente confirma com um toque.",
+        example: "Toque em “Confirmar presença” e veja o aviso chegar em “Atividade no portal”.",
       },
       {
         target: "abas-paciente",
-        title: "Sessão, remarcar e recibos",
-        body: "Três abas simples. O paciente vê a próxima sessão e o link da sala, escolhe outro horário e baixa recibos.",
-        example: "Experimente tocar em “Recibos” dentro do celular.",
+        title: "Sessões, pagamentos e documentos",
+        body: "Na barra de baixo a paciente remarca dentro das suas regras, paga por Pix e baixa recibos e documentos assinados.",
+        example: "Abra “Sessões”, escolha um horário e confirme a troca.",
       },
       {
         target: "regras",
         title: "Suas regras",
-        body: "Você decide o que o paciente pode fazer sozinho: remarcar até 24h antes, ver recibos, pagar por Pix.",
-        example:
-          "Desligue “Remarcar pelo portal” e veja a aba sumir do celular.",
+        body: "Você decide o que o paciente faz sozinho: remarcar até 24h antes, pagar por Pix, baixar recibos e ver um aviso seu no topo.",
+        example: "Desligue “Remarcar sozinho”: no celular aparece “fale com o consultório”.",
+      },
+      {
+        target: "atividade",
+        title: "Atividade no portal",
+        body: "Tudo que os pacientes fazem sozinhos aparece aqui: confirmações, remarcações, pagamentos e recibos baixados.",
       },
       {
         target: "link",
