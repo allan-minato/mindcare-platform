@@ -9,6 +9,7 @@ import {
   IconLock,
   IconMessageCircle,
   IconPlus,
+  IconShield,
   IconRefresh,
 } from "@/components/portal/icons";
 import type { BetaModuleSlug } from "@/lib/roadmap/beta-modules";
@@ -1957,161 +1958,348 @@ function ClinicasInteractive() {
 
 /* ==========================================================================
    7. PRONTUÁRIO
+   Prontuário em três colunas: linha do tempo de registros, o registro aberto
+   (evolução estruturada e assinada, ou anamnese) e o resumo para antes da
+   sessão — foco, objetivos, escala aplicada ao longo do tempo e auditoria.
    ========================================================================== */
-const RECORDS = [
+type RecordEntry = {
+  id: string;
+  kind: "evolucao" | "anamnese";
+  title: string;
+  date: string;
+  short: string;
+  mode?: string;
+  sections: { label: string; text: string }[];
+  signed: string;
+};
+type PatientRecord = {
+  id: string;
+  name: string;
+  meta: string;
+  next: string;
+  focus: string;
+  goals: { label: string; status: "ok" | "andamento" | "inicio" }[];
+  scale: { name: string; what: string; values: { when: string; score: number }[]; max: number; reading: string };
+  entries: RecordEntry[];
+  audit: string[];
+};
+
+const SIGNATURE = "Dra. Helena Nogueira · CRP 06/123456";
+
+const PATIENT_RECORDS: PatientRecord[] = [
   {
     id: "ap",
-    initials: "AP",
     name: "Ana Paula Rocha",
-    since: "Ago/2026",
-    frequency: "Semanal · Online · 14 sessões",
-    notes: [
+    meta: "34 anos · em acompanhamento desde mar/2024 · 82 sessões",
+    next: "Ter 15 dez, 08:00 · online",
+    focus: "Ansiedade e limites no trabalho",
+    goals: [
+      { label: "Dormir pelo menos 7h nos dias úteis", status: "ok" },
+      { label: "Recusar demandas fora do expediente sem culpa", status: "andamento" },
+      { label: "Conversa com a liderança sobre carga de trabalho", status: "inicio" },
+    ],
+    scale: {
+      name: "GAD-7",
+      what: "ansiedade",
+      values: [
+        { when: "mar/24", score: 15 },
+        { when: "jun/24", score: 13 },
+        { when: "dez/24", score: 10 },
+        { when: "jun/25", score: 9 },
+        { when: "dez/25", score: 7 },
+        { when: "nov/26", score: 5 },
+      ],
+      max: 21,
+      reading: "De moderada-grave para leve",
+    },
+    entries: [
       {
-        date: "18 Nov 2026 · Sessão #14",
-        mode: "Online · 50 min",
-        theme: "Manejo de sobrecarga no trabalho e estabelecimento de limites",
-        summary:
-          "Paciente relatou melhora na qualidade do sono após aplicar rotina de desconexão noturna. Trabalhamos reestruturação de pensamentos ligados à culpa ao recusar demandas fora do expediente.",
-        next: "Manter diário breve de gatilhos e revisar acordos na próxima sessão.",
-        signed: "Assinado por Dra. Helena Nogueira · CRP 06/142890",
+        id: "ap82", kind: "evolucao", title: "Sessão 82", date: "Hoje, 08:00", mode: "Online · 50 min",
+        short: "Limites com a nova liderança",
+        sections: [
+          { label: "Tema", text: "Chegada de uma nova gestora e medo de “voltar à estaca zero” nos limites conquistados." },
+          { label: "Intervenções", text: "Revisão dos ganhos do último ano; ensaio comportamental da conversa sobre carga de trabalho; validação da ansiedade antecipatória." },
+          { label: "Observações", text: "Humor estável, discurso organizado. Relata sono preservado. Sem ideação de risco." },
+          { label: "Plano", text: "Escrever os três pontos que quer levar à gestora e trazer na próxima sessão." },
+        ],
+        signed: "Assinada hoje, 08:58",
       },
       {
-        date: "11 Nov 2026 · Sessão #13",
-        mode: "Online · 50 min",
-        theme: "Identificação de sinais físicos de ansiedade",
-        summary:
-          "Mapeamento de situações de maior tensão durante reuniões semanais. Introduzida técnica de respiração diafragmática e registro de pensamentos automáticos.",
-        next: "Testar pausa de 5 minutos antes das reuniões de segunda-feira.",
-        signed: "Assinado por Dra. Helena Nogueira · CRP 06/142890",
+        id: "ap81", kind: "evolucao", title: "Sessão 81", date: "1 dez", mode: "Online · 50 min",
+        short: "Culpa ao dizer não",
+        sections: [
+          { label: "Tema", text: "Culpa ao recusar pedidos de colegas após o horário." },
+          { label: "Intervenções", text: "Registro de pensamentos automáticos; reestruturação da crença “se eu negar, vão me achar incompetente”." },
+          { label: "Observações", text: "Mais reflexiva, reconhece avanços. Sono regular." },
+          { label: "Plano", text: "Experimento: recusar um pedido não urgente e anotar o que aconteceu de fato." },
+        ],
+        signed: "Assinada em 1 dez, 08:55",
+      },
+      {
+        id: "ap80", kind: "evolucao", title: "Sessão 80", date: "24 nov", mode: "Online · 50 min",
+        short: "Revisão semestral de objetivos",
+        sections: [
+          { label: "Tema", text: "Revisão dos objetivos do acompanhamento e reaplicação do GAD-7 (escore 5)." },
+          { label: "Intervenções", text: "Devolutiva da escala; redefinição dos próximos objetivos em conjunto." },
+          { label: "Observações", text: "Satisfeita com a evolução; deseja manter frequência semanal até março." },
+          { label: "Plano", text: "Foco em limites com a liderança e manutenção da rotina de sono." },
+        ],
+        signed: "Assinada em 24 nov, 08:57",
+      },
+      {
+        id: "apan", kind: "anamnese", title: "Anamnese", date: "mar/2024",
+        short: "Ficha inicial e primeira entrevista",
+        sections: [
+          { label: "Queixa principal", text: "Crises de ansiedade antes de reuniões, insônia e sensação de sobrecarga constante." },
+          { label: "Histórico", text: "Sem acompanhamento anterior. Nega uso de medicação psiquiátrica." },
+          { label: "Contexto", text: "Analista sênior, casada, sem filhos. Rede de apoio presente." },
+          { label: "Expectativa", text: "Aprender a lidar com a ansiedade sem precisar mudar de emprego." },
+        ],
+        signed: "Registrada em 12 mar 2024",
       },
     ],
+    audit: ["Hoje, 08:58 · você assinou a evolução da sessão 82", "Hoje, 07:52 · você abriu o prontuário", "1 dez, 08:55 · você assinou a evolução da sessão 81"],
   },
   {
-    id: "jp",
-    initials: "JP",
-    name: "João Pedro Alves",
-    since: "Set/2026",
-    frequency: "Semanal · Presencial · 9 sessões",
-    notes: [
+    id: "rs",
+    name: "Ricardo Silva",
+    meta: "45 anos · em acompanhamento desde ago/2023 · 118 sessões",
+    next: "Ter 15 dez, 09:00 · presencial",
+    focus: "Manutenção · depressão em remissão",
+    goals: [
+      { label: "Manter atividade física 3x por semana", status: "ok" },
+      { label: "Retomar contato com amigos da faculdade", status: "andamento" },
+      { label: "Plano de prevenção de recaída para o fim de ano", status: "andamento" },
+    ],
+    scale: {
+      name: "PHQ-9",
+      what: "sintomas depressivos",
+      values: [
+        { when: "ago/23", score: 19 },
+        { when: "dez/23", score: 14 },
+        { when: "jun/24", score: 9 },
+        { when: "dez/24", score: 6 },
+        { when: "jun/25", score: 4 },
+        { when: "nov/26", score: 4 },
+      ],
+      max: 27,
+      reading: "Em remissão há mais de um ano",
+    },
+    entries: [
       {
-        date: "17 Nov 2026 · Sessão #9",
-        mode: "Presencial · 50 min",
-        theme: "Comunicação assertiva no ambiente familiar",
-        summary:
-          "Paciente trouxe relato positivo de conversa recente com familiares. Exploramos estratégias para manter clareza emocional em situações de conflito.",
-        next: "Registrar percepções ao longo da semana para revisão na próxima terça.",
-        signed: "Assinado por Dra. Helena Nogueira · CRP 06/142890",
+        id: "rs118", kind: "evolucao", title: "Sessão 118", date: "Hoje, 09:00", mode: "Presencial · 50 min",
+        short: "Fim de ano e prevenção de recaída",
+        sections: [
+          { label: "Tema", text: "Preocupação com as festas de fim de ano, período em que teve o primeiro episódio." },
+          { label: "Intervenções", text: "Revisão dos sinais de alerta pessoais; construção do plano de prevenção de recaída." },
+          { label: "Observações", text: "Humor eutímico, engajado. Mantém medicação com o psiquiatra, sem alterações." },
+          { label: "Plano", text: "Levar o plano impresso; combinar sessão extra em janeiro se necessário." },
+        ],
+        signed: "Assinada hoje, 09:56",
+      },
+      {
+        id: "rs117", kind: "evolucao", title: "Sessão 117", date: "1 dez", mode: "Presencial · 50 min",
+        short: "Reaproximação de amigos",
+        sections: [
+          { label: "Tema", text: "Encontro com dois amigos da faculdade depois de anos." },
+          { label: "Intervenções", text: "Ativação comportamental; reconhecimento do prazer na atividade." },
+          { label: "Observações", text: "Relata satisfação e vontade de repetir." },
+          { label: "Plano", text: "Agendar novo encontro ainda em dezembro." },
+        ],
+        signed: "Assinada em 1 dez, 09:52",
       },
     ],
+    audit: ["Hoje, 09:56 · você assinou a evolução da sessão 118", "Hoje, 08:59 · você abriu o prontuário", "1 dez · recibo de novembro gerado (sem acesso ao conteúdo clínico)"],
+  },
+  {
+    id: "cd",
+    name: "Camila Duarte",
+    meta: "29 anos · 1ª sessão hoje, 14:00",
+    next: "Hoje, 14:00 · presencial",
+    focus: "Avaliação inicial",
+    goals: [{ label: "Definir objetivos na primeira sessão", status: "inicio" }],
+    scale: {
+      name: "GAD-7",
+      what: "ansiedade",
+      values: [{ when: "ficha", score: 14 }],
+      max: 21,
+      reading: "Moderada na ficha inicial",
+    },
+    entries: [
+      {
+        id: "cdan", kind: "anamnese", title: "Ficha inicial", date: "3 dez",
+        short: "Preenchida pela paciente antes da 1ª sessão",
+        sections: [
+          { label: "O que traz", text: "Ansiedade no trabalho, dificuldade de desligar à noite e irritabilidade." },
+          { label: "Histórico", text: "Fez terapia por seis meses em 2021. Sem medicação." },
+          { label: "Disponibilidade", text: "Presencial, terças à tarde." },
+          { label: "Como chegou", text: "Indicação de Ana Paula Rocha." },
+        ],
+        signed: "Enviada pela paciente pelo portal",
+      },
+    ],
+    audit: ["3 dez · ficha inicial recebida pelo portal", "2 dez · prontuário criado ao agendar"],
   },
 ];
 
+const GOAL_LABEL = { ok: "Alcançado", andamento: "Em andamento", inicio: "A começar" } as const;
+
+function ScaleChart({ scale }: { scale: PatientRecord["scale"] }) {
+  const w = 260;
+  const h = 84;
+  const pts = scale.values.map((v, i) => {
+    const x = scale.values.length === 1 ? w / 2 : 12 + (i * (w - 24)) / (scale.values.length - 1);
+    const y = 8 + (1 - v.score / scale.max) * (h - 16);
+    return { x, y, ...v };
+  });
+  return (
+    <svg className="pr-chart" viewBox={`0 0 ${w} ${h + 16}`} role="img" aria-label={`${scale.name}: ${scale.values.map((v) => `${v.when} ${v.score}`).join(", ")}`}>
+      <rect x="0" y="8" width={w} height={(h - 16) / 3} className="pr-band-high" />
+      <rect x="0" y={8 + (h - 16) / 3} width={w} height={(h - 16) / 3} className="pr-band-mid" />
+      {pts.length > 1 ? <polyline points={pts.map((p) => `${p.x},${p.y}`).join(" ")} className="pr-line" /> : null}
+      {pts.map((p, i) => (
+        <g key={p.when}>
+          <circle cx={p.x} cy={p.y} r={i === pts.length - 1 ? 4.5 : 3} className={i === pts.length - 1 ? "pr-dot-last" : "pr-dot"} />
+          <text x={p.x} y={p.y - 7} textAnchor="middle" className="pr-val">{p.score}</text>
+          <text x={p.x} y={h + 12} textAnchor="middle" className="pr-when">{p.when}</text>
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 function ProntuarioInteractive() {
-  const [recordId, setRecordId] = useState("ap");
-  const current = RECORDS.find((r) => r.id === recordId) ?? RECORDS[0]!;
+  const [patientId, setPatientId] = useState("ap");
+  const [entryId, setEntryId] = useState("ap82");
+  const patient = PATIENT_RECORDS.find((p) => p.id === patientId) ?? PATIENT_RECORDS[0]!;
+  const entry = patient.entries.find((e) => e.id === entryId) ?? patient.entries[0]!;
+  const lastPlan = patient.entries.find((e) => e.kind === "evolucao")?.sections.find((s) => s.label === "Plano")?.text;
 
   return (
-    <div className="beta-mock">
-      <div className="beta-mock-toolbar">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h3 className="beta-mock-title">
-              Prontuário clínico · {current.name}
-            </h3>
-            <span className="beta-status beta-status-info" data-tour="sigilo">
+    <div className="beta-mock pr">
+      <div className="pr-header">
+        <span className="md-avatar md-avatar-lg" aria-hidden="true">{initialsOf(patient.name)}</span>
+        <div className="pr-who">
+          <div className="pr-who-top">
+            <select
+              className="pr-switch"
+              aria-label="Trocar de paciente"
+              data-tour="pacientes"
+              value={patient.id}
+              onChange={(e) => {
+                const next = PATIENT_RECORDS.find((p) => p.id === e.target.value)!;
+                setPatientId(next.id);
+                setEntryId(next.entries[0]!.id);
+              }}
+            >
+              {PATIENT_RECORDS.map((p) => (
+                <option key={p.id} value={p.id}>{p.name}</option>
+              ))}
+            </select>
+            <span className="pr-lock" data-tour="sigilo">
               <IconLock size={12} />
-              <span>Sigilo CFP / LGPD</span>
+              Sigilo profissional · só você acessa
             </span>
           </div>
-          <p className="beta-mock-sub">
-            Acesso restrito exclusivamente à profissional responsável pelo acompanhamento
-          </p>
+          <span className="pr-meta">{patient.meta}</span>
         </div>
-        <div className="beta-actions-row">
-          <div className="beta-pills" data-tour="pacientes">
-            {RECORDS.map((r) => (
-              <button
-                key={r.id}
-                type="button"
-                onClick={() => setRecordId(r.id)}
-                className={`beta-pill beta-pill-btn ${
-                  r.id === current.id ? "beta-pill-active" : ""
-                }`}
-              >
-                {r.name}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            className="portal-btn portal-btn-primary portal-btn-sm"
-            data-tour="nova-evolucao"
-            disabled
-          >
+        <div className="ag-toolbar-actions">
+          <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>Exportar PDF</button>
+          <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" data-tour="nova-evolucao" disabled>
             <IconPlus size={14} />
             <span>Nova evolução</span>
           </button>
         </div>
       </div>
 
-      <div className="beta-split">
-        <div className="beta-timeline" data-tour="evolucoes">
-          {current.notes.map((n) => (
-            <article key={n.date} className="beta-note-card">
-              <div className="beta-inline-head">
-                <strong>{n.date}</strong>
-                <span className="beta-pill">{n.mode}</span>
-              </div>
-              <div className="beta-note-theme">{n.theme}</div>
-              <p className="beta-detail-text">{n.summary}</p>
-              <div className="beta-note-next">
-                <strong>Encaminhamento:</strong> {n.next}
-              </div>
-              <div className="beta-note-sign">{n.signed}</div>
-            </article>
-          ))}
-        </div>
+      <div className="pr-layout">
+        <nav className="md-panel pr-timeline" data-tour="evolucoes" aria-label="Registros">
+          <span className="md-note-label">Registros</span>
+          <ol>
+            {patient.entries.map((e) => (
+              <li key={e.id}>
+                <button type="button" aria-pressed={e.id === entry.id} data-kind={e.kind} onClick={() => setEntryId(e.id)}>
+                  <span className="pr-tl-top">
+                    <strong>{e.title}</strong>
+                    <span>{e.date}</span>
+                  </span>
+                  <span className="pr-tl-short">{e.short}</span>
+                </button>
+              </li>
+            ))}
+          </ol>
+          {patient.entries.length > 2 ? <span className="pr-tl-more">+ 78 registros anteriores</span> : null}
+        </nav>
 
-        <aside className="beta-detail-panel" data-tour="documentos">
-          <div className="beta-detail-head">
-            <span className="beta-avatar beta-avatar-lg">
-              {current.initials}
-            </span>
+        <article className="md-panel pr-doc" data-tour="registro" aria-live="polite">
+          <header className="pr-doc-head">
             <div>
-              <strong>{current.name}</strong>
-              <span className="beta-subline">
-                Em acompanhamento desde {current.since}
-              </span>
+              <span className="md-note-label">{entry.kind === "evolucao" ? "Evolução" : "Anamnese"}</span>
+              <h4>{entry.title}{entry.mode ? <small> · {entry.mode}</small> : null}</h4>
+              <span className="pr-doc-date">{entry.date}</span>
             </div>
-          </div>
-          <div className="beta-detail-block">
-            <span className="beta-detail-label">Resumo do acompanhamento</span>
-            <p className="beta-detail-text">{current.frequency}</p>
-          </div>
-          <div className="beta-detail-block">
-            <span className="beta-detail-label">Documentos vinculados</span>
-            <ul className="pres-list">
-              <li>Contrato terapêutico assinado ({current.since})</li>
-              <li>Termo de consentimento LGPD ({current.since})</li>
-              <li>Anamnese inicial estruturada</li>
+            <span className={`beta-status beta-status-${entry.kind === "evolucao" ? "ok" : "info"}`}>
+              {entry.kind === "evolucao" ? "Assinada" : "Registrada"}
+            </span>
+          </header>
+          <dl className="pr-sections">
+            {entry.sections.map((s) => (
+              <div key={s.label} data-plan={s.label === "Plano" ? "true" : undefined}>
+                <dt>{s.label}</dt>
+                <dd>{s.text}</dd>
+              </div>
+            ))}
+          </dl>
+          <footer className="pr-sign">
+            <IconShield size={14} />
+            <span>
+              <strong>{entry.kind === "evolucao" ? SIGNATURE : entry.signed}</strong>
+              {entry.kind === "evolucao" ? `${entry.signed} · não pode ser alterada; correções viram adendo` : "Fica junto ao prontuário"}
+            </span>
+            {entry.kind === "evolucao" ? (
+              <button type="button" className="beta-mini-action" disabled>Adendo</button>
+            ) : null}
+          </footer>
+        </article>
+
+        <aside className="pr-side">
+          <section className="md-panel pr-brief" data-tour="resumo">
+            <span className="md-note-label">Antes da próxima sessão</span>
+            <strong className="pr-next">{patient.next}</strong>
+            {lastPlan ? (
+              <p className="pr-plan"><b>Combinado:</b> {lastPlan}</p>
+            ) : (
+              <p className="pr-plan"><b>Primeira sessão:</b> leia a ficha inicial e assine o contrato com a paciente.</p>
+            )}
+            <span className="md-note-label">Objetivos</span>
+            <ul className="pr-goals">
+              {patient.goals.map((g) => (
+                <li key={g.label} data-status={g.status}>
+                  <i aria-hidden="true" />
+                  <span>{g.label}<small>{GOAL_LABEL[g.status]}</small></span>
+                </li>
+              ))}
             </ul>
-          </div>
-          <div className="beta-detail-block">
-            <span className="beta-detail-label">Trilha de auditoria</span>
-            <p className="beta-subline">
-              Último acesso: Dra. Helena Nogueira · Hoje, 10:02. Recepção e
-              administradores não possuem permissão de leitura.
-            </p>
-          </div>
-          <div className="beta-actions-row pt-1 border-t border-[var(--portal-line)]">
-            <button
-              type="button"
-              className="portal-btn portal-btn-ghost portal-btn-sm"
-              disabled
-            >
-              Exportar resumo (PDF)
-            </button>
-          </div>
+          </section>
+
+          <section className="md-panel" data-tour="escala">
+            <header className="md-panel-head">
+              <strong>{patient.scale.name} · {patient.scale.what}</strong>
+              <span className="pr-scale-now">{patient.scale.values.at(-1)!.score}/{patient.scale.max}</span>
+            </header>
+            <ScaleChart scale={patient.scale} />
+            <p className="pr-reading">{patient.scale.reading}</p>
+          </section>
+
+          <section className="md-panel" data-tour="auditoria">
+            <span className="md-note-label">Quem acessou</span>
+            <ul className="pr-audit">
+              {patient.audit.map((a) => (
+                <li key={a}>{a}</li>
+              ))}
+            </ul>
+            <p className="pr-audit-note">Recepção e financeiro veem agenda e pagamentos, nunca o conteúdo clínico.</p>
+          </section>
         </aside>
       </div>
     </div>

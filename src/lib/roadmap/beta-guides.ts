@@ -541,25 +541,40 @@ export const BETA_GUIDES: Record<BetaModuleSlug, BetaModuleGuide> = {
       {
         target: "pacientes",
         title: "Escolha o paciente",
-        body: "Troque entre os prontuários. Na versão final haverá busca para quem atende muitas pessoas.",
-        example: "Experimente selecionar João Pedro Alves.",
+        body: "O nome no topo troca de prontuário. Ao lado ficam idade, tempo de acompanhamento e número de sessões.",
+        example: "Experimente abrir a Camila: ela ainda não teve sessão, só a ficha inicial.",
       },
       {
         target: "sigilo",
         title: "Sigilo em primeiro lugar",
-        body: "Só a profissional responsável lê o prontuário. Recepção e administradores não têm acesso ao conteúdo clínico.",
+        body: "Só você lê o conteúdo clínico. Recepção e financeiro veem agenda e pagamentos, nunca as evoluções.",
       },
       {
         target: "evolucoes",
-        title: "Evoluções por sessão",
-        body: "Cada registro traz data, modalidade, tema trabalhado, resumo, encaminhamento e assinatura, do mais recente para o mais antigo.",
-        example:
-          "Antes da sessão #15 da Ana Paula, o encaminhamento lembra de revisar o diário de gatilhos.",
+        title: "Linha do tempo",
+        body: "Todas as evoluções e a anamnese em ordem, da mais recente para a mais antiga, com o tema de cada sessão.",
+        example: "Clique na sessão 80 para ver a revisão de objetivos.",
       },
       {
-        target: "documentos",
-        title: "Resumo, documentos e auditoria",
-        body: "Frequência do acompanhamento, documentos vinculados e a trilha de auditoria, que registra cada acesso.",
+        target: "registro",
+        title: "Evolução estruturada",
+        body: "Tema, intervenções, observações e plano, num modelo que você define. Depois de assinada, a evolução não muda: correções entram como adendo, como pede o CFP.",
+      },
+      {
+        target: "resumo",
+        title: "Antes da próxima sessão",
+        body: "O que ficou combinado da última vez e os objetivos do acompanhamento, para você retomar de onde parou em segundos.",
+      },
+      {
+        target: "escala",
+        title: "Escalas ao longo do tempo",
+        body: "Quando você aplica uma escala, como GAD-7 ou PHQ-9, o resultado entra no gráfico e mostra a evolução do acompanhamento.",
+        example: "A Ana Paula foi de 15 para 5 no GAD-7 desde o início.",
+      },
+      {
+        target: "auditoria",
+        title: "Quem acessou",
+        body: "Cada abertura e assinatura fica registrada, com data e hora.",
       },
       {
         target: "nova-evolucao",

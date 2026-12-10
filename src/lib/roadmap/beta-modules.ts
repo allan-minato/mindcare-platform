@@ -247,9 +247,9 @@ export const BETA_MODULES: BetaModule[] = [
     summary:
       "Registro clínico estruturado com foco em sigilo, orientações do CFP e segurança reforçada para dados sensíveis.",
     highlights: [
-      "Evoluções por sessão com acesso restrito ao profissional",
-      "Trilha de auditoria e guarda segura de documentos",
-      "Arquitetura preparada para LGPD (dados sensíveis de saúde)",
+      "Evoluções estruturadas e assinadas, com adendo em vez de edição",
+      "Resumo antes da sessão, objetivos e escalas ao longo do tempo",
+      "Acesso restrito a você, com registro de quem abriu e quando",
     ],
   },
   {
