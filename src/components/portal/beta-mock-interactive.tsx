@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState, useSyncExternalStore } from "react";
 
 import {
   IconCalendar,
   IconCheck,
+  IconFileText,
   IconLock,
   IconMessageCircle,
   IconPlus,
@@ -1275,140 +1276,351 @@ function ProntuarioInteractive() {
 
 /* ==========================================================================
    8. MEU DIA
+   Painel da manhã: o dia em números, a próxima sessão em destaque, a agenda
+   em linha do tempo (com o "agora") e as pendências que se montam sozinhas.
+   Hora fixa da demonstração: 13:35, para mostrar sessões feitas e a seguir.
    ========================================================================== */
-const TODAY_SESSIONS = [
-  { id: "t1", time: "08:00", name: "Ana Paula Rocha", mode: "Online", label: "Link enviado", tone: "ok" },
-  { id: "t2", time: "10:00", name: "João Pedro Alves", mode: "Presencial", label: "Confirmada", tone: "ok" },
-  { id: "t3", time: "14:00", name: "Camila Duarte (1ª sessão)", mode: "Presencial", label: "Confirmada", tone: "ok" },
-  { id: "t4", time: "16:00", name: "Juliana Prado", mode: "Presencial", label: "Sem confirmação", tone: "warn" },
-  { id: "t5", time: "18:00", name: "Ricardo Silva", mode: "Online", label: "Lembrete enviado", tone: "info" },
-  { id: "t6", time: "19:00", name: "Mariana Costa", mode: "Online", label: "Pré-agendada", tone: "warn" },
+type DaySessionState = "done" | "missed" | "next" | "upcoming";
+type DaySession = {
+  id: string;
+  time: string;
+  end: string;
+  name: string;
+  initials: string;
+  mode: "Online" | "Presencial";
+  kind: string;
+  state: DaySessionState;
+  status: string;
+  tone: "ok" | "warn" | "info" | "muted";
+  since: string;
+  sessions: string;
+  lastNote: string;
+  focus: string;
+  payment: { label: string; tone: "ok" | "warn" | "muted" };
+  record?: string;
+};
+
+const DEMO_NOW = "13:35";
+
+const DAY_SESSIONS: DaySession[] = [
+  {
+    id: "s1", time: "08:00", end: "08:50", name: "Ana Paula Rocha", initials: "AR",
+    mode: "Online", kind: "Psicoterapia", state: "done", status: "Realizada", tone: "muted",
+    since: "Em acompanhamento há 8 meses", sessions: "31 sessões",
+    lastNote: "Trouxe a conversa difícil com a chefia. Conseguiu nomear a raiva sem se culpar; combinamos observar os gatilhos da semana.",
+    focus: "Ansiedade no trabalho · TCC",
+    payment: { label: "Pago (pacote mensal)", tone: "ok" },
+    record: "Evolução ainda não registrada",
+  },
+  {
+    id: "s2", time: "09:00", end: "09:50", name: "Ricardo Silva", initials: "RS",
+    mode: "Presencial", kind: "Psicoterapia", state: "done", status: "Realizada", tone: "muted",
+    since: "Em acompanhamento há 1 ano e 2 meses", sessions: "52 sessões",
+    lastNote: "Boa semana de sono. Retomou a corrida duas vezes. Mantém o diário de humor.",
+    focus: "Depressão leve · manutenção",
+    payment: { label: "Pago · Pix", tone: "ok" },
+  },
+  {
+    id: "s3", time: "10:00", end: "10:50", name: "João Pedro Alves", initials: "JA",
+    mode: "Presencial", kind: "Psicoterapia", state: "missed", status: "Faltou · avisou", tone: "warn",
+    since: "Em acompanhamento há 4 meses", sessions: "15 sessões",
+    lastNote: "Semana de provas. Pediu para revisar técnicas de respiração antes das avaliações.",
+    focus: "Ansiedade de desempenho",
+    payment: { label: "Sessão cobrada (regra de 24h)", tone: "muted" },
+  },
+  {
+    id: "s4", time: "11:00", end: "11:50", name: "Bianca Torres", initials: "BT",
+    mode: "Online", kind: "Psicoterapia", state: "done", status: "Realizada", tone: "muted",
+    since: "Em acompanhamento há 3 meses", sessions: "12 sessões",
+    lastNote: "Falou sobre a mudança de cidade. Rede de apoio pequena; combinamos mapear contatos possíveis.",
+    focus: "Adaptação e luto",
+    payment: { label: "Pago · cartão", tone: "ok" },
+  },
+  {
+    id: "s5", time: "14:00", end: "14:50", name: "Camila Duarte", initials: "CD",
+    mode: "Presencial", kind: "1ª sessão", state: "next", status: "Confirmada", tone: "ok",
+    since: "Indicada por Ana Paula · chegou pelo site", sessions: "Primeira sessão",
+    lastNote: "Na triagem contou que busca avaliação inicial e prefere horários à tarde. Ficha de anamnese já preenchida pelo link.",
+    focus: "Avaliação inicial",
+    payment: { label: "A receber na sessão · R$ 250", tone: "warn" },
+  },
+  {
+    id: "s6", time: "15:00", end: "15:50", name: "Juliana Prado", initials: "JP",
+    mode: "Presencial", kind: "Psicoterapia", state: "upcoming", status: "Sem confirmação", tone: "warn",
+    since: "Em acompanhamento há 6 meses", sessions: "22 sessões",
+    lastNote: "Ciclo de autocobrança no trabalho novo. Tarefa: registrar 3 situações em que se cobrou além do necessário.",
+    focus: "Autocobrança · burnout",
+    payment: { label: "R$ 220 em aberto há 25 dias", tone: "warn" },
+  },
+  {
+    id: "s7", time: "17:00", end: "18:20", name: "Lucas e Paula Ferreira", initials: "LF",
+    mode: "Online", kind: "Casal · 80 min", state: "upcoming", status: "Confirmada", tone: "ok",
+    since: "Em acompanhamento há 5 semanas", sessions: "5 sessões",
+    lastNote: "Combinaram uma conversa semanal sem celular. Retomar como foi a primeira tentativa.",
+    focus: "Comunicação do casal",
+    payment: { label: "Pago · Pix", tone: "ok" },
+  },
+  {
+    id: "s8", time: "18:30", end: "19:20", name: "Mariana Costa", initials: "MC",
+    mode: "Online", kind: "1ª sessão", state: "upcoming", status: "Pré-agendada", tone: "info",
+    since: "Chegou pelo site ontem às 22h", sessions: "Primeira sessão",
+    lastNote: "Mensagem pelo site: ansiedade no trabalho, prefere atendimento online à noite.",
+    focus: "Avaliação inicial",
+    payment: { label: "Aguardando confirmação do horário", tone: "muted" },
+  },
 ];
 
-const TODAY_TASKS = [
-  { id: "k1", kind: "Contato", text: "Responder Mariana Costa", detail: "Escreveu pelo site ontem às 22h", action: "Responder" },
-  { id: "k2", kind: "Confirmação", text: "Confirmar sessão de Juliana Prado", detail: "Hoje às 16h · lembrete sem resposta", action: "Ligar" },
-  { id: "k3", kind: "Financeiro", text: "Lembrar Juliana do pagamento de 12/11", detail: "R$ 220 em aberto há 25 dias", action: "Enviar lembrete" },
-  { id: "k4", kind: "Prontuário", text: "Registrar evolução de Ana Paula", detail: "Sessão de ontem ainda sem registro", action: "Registrar" },
-  { id: "k5", kind: "Recibo", text: "Enviar recibo de novembro para João Pedro", detail: "Pedido pelo paciente", action: "Enviar" },
+type DayTask = {
+  id: string;
+  kind: "Contato" | "Confirmação" | "Financeiro" | "Prontuário" | "Recibo";
+  text: string;
+  detail: string;
+  action: string;
+  urgent?: boolean;
+};
+
+const DAY_TASKS: DayTask[] = [
+  { id: "k1", kind: "Confirmação", text: "Confirmar a sessão de Juliana Prado", detail: "Hoje às 15:00 · lembrete sem resposta", action: "Enviar WhatsApp", urgent: true },
+  { id: "k2", kind: "Contato", text: "Responder Mariana Costa", detail: "Escreveu pelo site ontem às 22h", action: "Responder", urgent: true },
+  { id: "k3", kind: "Prontuário", text: "Registrar a evolução de Ana Paula", detail: "Sessão de hoje, 08:00", action: "Registrar" },
+  { id: "k4", kind: "Financeiro", text: "Lembrar Juliana do pagamento", detail: "R$ 220 em aberto desde 15/11", action: "Enviar lembrete" },
+  { id: "k5", kind: "Recibo", text: "Enviar o recibo de novembro para Ricardo", detail: "Pedido pelo paciente para o reembolso", action: "Gerar recibo" },
 ];
+
+function noopSubscribe() {
+  return () => {};
+}
+
+function todayLabel() {
+  const label = new Date().toLocaleDateString("pt-BR", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+  });
+  return label.charAt(0).toUpperCase() + label.slice(1);
+}
+
+const TASK_TONE: Record<DayTask["kind"], string> = {
+  Contato: "info",
+  Confirmação: "warn",
+  Financeiro: "gold",
+  Prontuário: "sage",
+  Recibo: "muted",
+};
 
 function MeuDiaInteractive() {
   const [done, setDone] = useState<Record<string, boolean>>({});
-  const doneCount = TODAY_TASKS.filter((t) => done[t.id]).length;
+  const [selectedId, setSelectedId] = useState("s5");
+  // Data de hoje só no navegador (no servidor, "Hoje"), sem divergir na hidratação.
+  const dateLabel = useSyncExternalStore(noopSubscribe, todayLabel, () => "Hoje");
+
+  const selected = DAY_SESSIONS.find((s) => s.id === selectedId) ?? DAY_SESSIONS[4];
+  const doneCount = DAY_TASKS.filter((t) => done[t.id]).length;
+  const left = DAY_TASKS.length - doneCount;
+  const held = DAY_SESSIONS.filter((s) => s.state === "done").length;
+  const toConfirm = DAY_SESSIONS.filter((s) => s.tone === "warn" && s.state === "upcoming").length;
+
+  const cardLabel =
+    selected.state === "next"
+      ? "Próxima sessão · em 25 min"
+      : selected.state === "upcoming"
+        ? `Mais tarde · ${selected.time}`
+        : selected.state === "missed"
+          ? `Hoje · ${selected.time} · não compareceu`
+          : `Hoje · ${selected.time} · realizada`;
 
   return (
-    <div className="beta-mock">
-      <div className="beta-mock-toolbar">
+    <div className="beta-mock md">
+      <div className="md-head">
         <div>
-          <h3 className="beta-mock-title">Bom dia, Helena</h3>
-          <p className="beta-mock-sub">
-            Terça-feira, 8 de dezembro · o que precisa de você hoje
+          <p className="md-date">{dateLabel}</p>
+          <h3 className="md-greeting">Boa tarde, Dra. Helena</h3>
+          <p className="md-summary">
+            {held} sessões feitas, {DAY_SESSIONS.length - held - 1} ainda hoje.{" "}
+            {left > 0 ? `${left} ${left === 1 ? "pendência pede" : "pendências pedem"} você.` : "Nenhuma pendência. Dia em ordem."}
           </p>
         </div>
-        <div className="beta-actions-row">
-          <button
-            type="button"
-            className="portal-btn portal-btn-ghost portal-btn-sm"
-            data-tour="abrir-agenda"
-            disabled
-          >
+        <div className="md-head-actions">
+          <span className="md-now-chip">
+            <i aria-hidden="true" /> Agora · {DEMO_NOW}
+          </span>
+          <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" data-tour="abrir-agenda" disabled>
             <IconCalendar size={14} />
-            <span>Abrir agenda da semana</span>
+            <span>Agenda da semana</span>
           </button>
         </div>
       </div>
 
-      <div className="beta-kpis" data-tour="kpis">
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Sessões hoje</span>
-          <strong>6</strong>
-          <span className="beta-kpi-delta">3 online · 3 presenciais</span>
+      <div className="md-kpis" data-tour="kpis">
+        <div className="md-kpi">
+          <span className="md-kpi-label">Sessões hoje</span>
+          <strong>{DAY_SESSIONS.length}</strong>
+          <span className="md-kpi-bar" aria-hidden="true">
+            <i style={{ width: `${(held / DAY_SESSIONS.length) * 100}%` }} />
+          </span>
+          <span className="md-kpi-foot">{held} feitas · 1 falta avisada</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">A confirmar</span>
-          <strong>2</strong>
-          <span className="beta-kpi-delta beta-delta-warn">Juliana e Mariana</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">A confirmar</span>
+          <strong className={toConfirm ? "md-warn" : undefined}>{toConfirm}</strong>
+          <span className="md-kpi-foot">Juliana às 15:00</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Em aberto</span>
-          <strong>R$ 440</strong>
-          <span className="beta-kpi-delta">2 pagamentos atrasados</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Recebido hoje</span>
+          <strong>R$ 660</strong>
+          <span className="md-kpi-foot">+ R$ 250 previstos · R$ 220 em aberto</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Pendências</span>
-          <strong>
-            {TODAY_TASKS.length - doneCount} de {TODAY_TASKS.length}
-          </strong>
-          <span className="beta-kpi-delta beta-delta-ok">
-            {doneCount > 0 ? `${doneCount} resolvidas hoje` : "Atualiza conforme você resolve"}
+        <div className="md-kpi">
+          <span className="md-kpi-label">Pendências</span>
+          <strong>{left}</strong>
+          <span className="md-kpi-foot md-ok">
+            {doneCount > 0 ? `${doneCount} resolvidas agora` : "2 urgentes"}
           </span>
         </div>
       </div>
 
-      <div className="beta-split">
-        <div className="beta-cards-list" data-tour="pendencias">
-          <div className="beta-inline-head">
-            <strong>Pendências do dia</strong>
-            <span className="beta-count-pill">
-              {doneCount}/{TODAY_TASKS.length}
+      <div className="md-grid">
+        <section className="md-panel md-timeline-panel" data-tour="agenda-hoje" aria-label="Agenda de hoje">
+          <header className="md-panel-head">
+            <strong>Agenda de hoje</strong>
+            <span className="md-legend">
+              <span><i className="md-dot-online" /> Online</span>
+              <span><i className="md-dot-presencial" /> Presencial</span>
             </span>
-          </div>
-          {TODAY_TASKS.map((task, idx) => {
-            const isDone = Boolean(done[task.id]);
-            return (
-              <div
-                key={task.id}
-                className="beta-list-item beta-task"
-                data-done={isDone ? "true" : "false"}
-                data-tour={idx === 0 ? "tarefa" : undefined}
-              >
-                <button
-                  type="button"
-                  className="beta-task-check"
-                  role="checkbox"
-                  aria-checked={isDone}
-                  aria-label={`Marcar como feito: ${task.text}`}
-                  onClick={() =>
-                    setDone((prev) => ({ ...prev, [task.id]: !prev[task.id] }))
-                  }
-                >
-                  {isDone ? <IconCheck size={13} /> : null}
-                </button>
-                <div className="min-w-0 flex-1">
-                  <span className="beta-detail-label">{task.kind}</span>
-                  <strong className="beta-task-text">{task.text}</strong>
-                  <span className="beta-subline">{task.detail}</span>
-                </div>
-                <button
-                  type="button"
-                  className="beta-mini-action"
-                  disabled
-                >
-                  {task.action}
-                </button>
-              </div>
-            );
-          })}
-        </div>
-
-        <aside className="beta-detail-panel" data-tour="agenda-hoje">
-          <span className="beta-detail-label">Sessões de hoje</span>
-          <ol className="beta-day-list">
-            {TODAY_SESSIONS.map((s) => (
-              <li key={s.id} className="beta-day-item">
-                <strong className="tabular-nums">{s.time}</strong>
-                <div className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{s.name}</span>
-                  <span className="beta-subline">{s.mode} · 50 min</span>
-                </div>
-                <span className={`beta-status beta-status-${s.tone}`}>
-                  {s.label}
-                </span>
-              </li>
-            ))}
+          </header>
+          <ol className="md-timeline">
+            {DAY_SESSIONS.map((s, index) => {
+              const prev = DAY_SESSIONS[index - 1];
+              return (
+                <Fragment key={s.id}>
+                  {s.time === "14:00" && prev ? (
+                    <>
+                      <li className="md-free" aria-label="Horário livre">
+                        <span className="md-time">12:00</span>
+                        <span className="md-rail" aria-hidden="true" />
+                        <span className="md-free-text">Livre até 14:00 · almoço</span>
+                      </li>
+                      <li className="md-now" aria-label={`Agora, ${DEMO_NOW}`}>
+                        <span className="md-time">{DEMO_NOW}</span>
+                        <span className="md-now-line" aria-hidden="true" />
+                      </li>
+                    </>
+                  ) : null}
+                  <li>
+                    <button
+                      type="button"
+                      className="md-slot"
+                      data-state={s.state}
+                      data-mode={s.mode === "Online" ? "online" : "presencial"}
+                      aria-pressed={s.id === selectedId}
+                      onClick={() => setSelectedId(s.id)}
+                    >
+                      <span className="md-time">{s.time}</span>
+                      <span className="md-rail" aria-hidden="true"><i /></span>
+                      <span className="md-slot-card">
+                        <span className="md-slot-main">
+                          <strong>{s.name}</strong>
+                          <span>{s.kind} · {s.mode} · até {s.end}</span>
+                        </span>
+                        <span className={`beta-status beta-status-${s.tone}`}>{s.status}</span>
+                      </span>
+                    </button>
+                  </li>
+                </Fragment>
+              );
+            })}
           </ol>
-        </aside>
+        </section>
+
+        <div className="md-side">
+          <section
+            className="md-panel md-session"
+            data-state={selected.state}
+            data-tour="proxima"
+            aria-live="polite"
+          >
+            <span className="md-session-label">{cardLabel}</span>
+            <div className="md-session-who">
+              <span className="md-avatar" aria-hidden="true">{selected.initials}</span>
+              <div className="min-w-0">
+                <strong className="md-session-name">{selected.name}</strong>
+                <span className="md-session-meta">
+                  {selected.time}–{selected.end} · {selected.mode} · {selected.kind}
+                </span>
+              </div>
+            </div>
+            <dl className="md-facts">
+              <div><dt>Acompanhamento</dt><dd>{selected.since} · {selected.sessions}</dd></div>
+              <div><dt>Foco</dt><dd>{selected.focus}</dd></div>
+              <div>
+                <dt>Financeiro</dt>
+                <dd><span className={`md-pay md-pay-${selected.payment.tone}`}>{selected.payment.label}</span></dd>
+              </div>
+            </dl>
+            <div className="md-note">
+              <span className="md-note-label">
+                <IconFileText size={13} />
+                {selected.sessions === "Primeira sessão" ? "Antes da sessão" : "Da última sessão"}
+              </span>
+              <p>{selected.lastNote}</p>
+              {selected.record ? <span className="md-note-flag">{selected.record}</span> : null}
+            </div>
+            <div className="md-session-actions">
+              <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
+                {selected.mode === "Online" && selected.state !== "done" ? "Entrar na sala" : "Abrir prontuário"}
+              </button>
+              <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>
+                <IconMessageCircle size={14} />
+                <span>WhatsApp</span>
+              </button>
+            </div>
+          </section>
+
+          <section className="md-panel" data-tour="pendencias" aria-label="Pendências do dia">
+            <header className="md-panel-head">
+              <strong>Pendências</strong>
+              <span className="md-progress" aria-label={`${doneCount} de ${DAY_TASKS.length} resolvidas`}>
+                <span className="md-progress-bar"><i style={{ width: `${(doneCount / DAY_TASKS.length) * 100}%` }} /></span>
+                {doneCount}/{DAY_TASKS.length}
+              </span>
+            </header>
+            <ul className="md-tasks">
+              {DAY_TASKS.map((task, idx) => {
+                const isDone = Boolean(done[task.id]);
+                return (
+                  <li
+                    key={task.id}
+                    className="md-task"
+                    data-done={isDone ? "true" : "false"}
+                    data-tour={idx === 0 ? "tarefa" : undefined}
+                  >
+                    <button
+                      type="button"
+                      className="beta-task-check"
+                      role="checkbox"
+                      aria-checked={isDone}
+                      aria-label={`Marcar como feito: ${task.text}`}
+                      onClick={() => setDone((prev) => ({ ...prev, [task.id]: !prev[task.id] }))}
+                    >
+                      {isDone ? <IconCheck size={13} /> : null}
+                    </button>
+                    <div className="md-task-body">
+                      <span className="md-task-kind" data-tone={TASK_TONE[task.kind]}>
+                        {task.kind}
+                        {task.urgent && !isDone ? <em>Urgente</em> : null}
+                      </span>
+                      <strong>{task.text}</strong>
+                      <span className="md-task-detail">{task.detail}</span>
+                    </div>
+                    <button type="button" className="beta-mini-action" disabled>
+                      {task.action}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        </div>
       </div>
     </div>
   );

@@ -44,7 +44,7 @@ export const BETA_GUIDES: Record<BetaModuleSlug, BetaModuleGuide> = {
         before:
           "Abrir a agenda, o WhatsApp e o banco para montar de cabeça a lista do dia.",
         after:
-          "Ver numa tela as 6 sessões, quem ainda não confirmou e o que ficou pendente.",
+          "Ver numa tela as sessões do dia, quem ainda não confirmou e o que ficou pendente.",
       },
       {
         moment: "Entre uma sessão e outra",
@@ -63,24 +63,29 @@ export const BETA_GUIDES: Record<BetaModuleSlug, BetaModuleGuide> = {
       {
         target: "kpis",
         title: "O dia em quatro números",
-        body: "Sessões de hoje, quantas faltam confirmar, quanto está em aberto e quantos retornos você precisa dar.",
+        body: "Quantas sessões, quantas já foram feitas, quem falta confirmar, o que entrou no caixa e quantas pendências restam.",
       },
       {
         target: "agenda-hoje",
-        title: "Sessões de hoje",
-        body: "Em ordem de horário, com a modalidade e o status de confirmação. Sessões online já mostram se o link da sala foi enviado.",
-        example:
-          "Juliana ainda não confirmou a sessão das 16h: ela aparece em destaque.",
+        title: "A agenda em linha do tempo",
+        body: "Sessões em ordem, com a cor da modalidade, o status de cada uma, os horários livres e a linha vermelha do agora.",
+        example: "Toque em qualquer sessão para ver a ficha rápida do paciente ao lado.",
+      },
+      {
+        target: "proxima",
+        title: "Próxima sessão em destaque",
+        body: "Quem é, há quanto tempo acompanha, o foco do trabalho, a situação financeira e o que ficou da última sessão. Tudo para entrar preparado.",
+        example: "Camila é primeira sessão: aparece o que ela contou na triagem.",
       },
       {
         target: "pendencias",
         title: "Pendências do dia",
-        body: "A lista se monta sozinha: contatos sem resposta, sessões sem confirmação, pagamentos atrasados e evoluções por registrar.",
+        body: "A lista se monta sozinha: contatos sem resposta, sessões sem confirmação, pagamentos atrasados e evoluções por registrar. As urgentes vêm primeiro.",
       },
       {
         target: "tarefa",
         title: "Marcar como feito",
-        body: "Cada item tem um atalho para resolver e uma caixa para marcar quando estiver feito. O contador acompanha seu progresso.",
+        body: "Cada item tem um atalho para resolver e uma caixa para marcar quando estiver feito. O contador e a barra acompanham seu progresso.",
         example: "Experimente marcar uma pendência e veja o contador mudar.",
       },
       {
