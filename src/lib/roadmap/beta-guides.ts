@@ -302,23 +302,33 @@ export const BETA_GUIDES: Record<BetaModuleSlug, BetaModuleGuide> = {
       {
         target: "kpis",
         title: "Resumo da semana",
-        body: "Total de sessões, quantas foram confirmadas pelo lembrete, quantos horários seguem livres e quantas faltas houve no mês.",
+        body: "Total de sessões, quantas já estão confirmadas, quem ainda não respondeu e quantos horários seguem livres no seu link.",
       },
       {
         target: "semana",
-        title: "Grade da semana",
-        body: "Cada coluna é um dia e cada bloco é uma sessão de 50 minutos. Os blocos tracejados são horários livres que aparecem no seu link público.",
+        title: "A semana por horário",
+        body: "Cada sessão fica no horário certo, com a cor da modalidade. Listrados são horários livres do seu link; cinza, os seus bloqueios. A linha vermelha marca o agora.",
       },
       {
         target: "status-sessao",
-        title: "Status de cada sessão",
-        body: "“Confirmada”, “Lembrete 24h”, “Aguardando” e “Disponível” mostram o que já está garantido e o que ainda depende de resposta.",
-        example:
-          "Juliana ainda não confirmou a sessão de quarta: é com ela que vale falar.",
+        title: "Quem ainda não respondeu",
+        body: "Sessões sem confirmação aparecem tracejadas em laranja, para você ver de longe com quem vale falar.",
+        example: "Juliana ainda não respondeu o lembrete da sessão das 15h.",
+      },
+      {
+        target: "detalhes",
+        title: "Detalhes e histórico",
+        body: "Toque em qualquer sessão ou horário livre: aparece quando foi marcada, se o lembrete saiu, se a pessoa confirmou e o próximo passo.",
+        example: "Veja o João Pedro: ele remarcou sozinho pelo portal do paciente.",
+      },
+      {
+        target: "link-publico",
+        title: "Seu link de agendamento",
+        body: "É o que o paciente vê: só os horários livres, dentro das suas regras de antecedência. Quem escolhe um horário entra direto na agenda.",
       },
       {
         target: "novo-agendamento",
-        title: "Novo agendamento",
+        title: "Nova sessão",
         body: "Para marcar uma sessão você mesmo, por exemplo quando a pessoa liga para o consultório.",
         example: "Nesta prévia o botão fica desativado.",
       },

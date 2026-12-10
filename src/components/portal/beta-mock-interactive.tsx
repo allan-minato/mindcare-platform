@@ -466,151 +466,333 @@ function CrmInteractive() {
 
 /* ==========================================================================
    3. AGENDAMENTO
+   Semana em grade por horário (como uma agenda de verdade): sessões
+   posicionadas no horário certo, horários livres do link público,
+   bloqueios, o "agora" no dia de hoje e os detalhes da sessão escolhida.
+   Hoje na demonstração: terça, 13:35.
    ========================================================================== */
-const SCHEDULE_DAYS = [
-  {
-    day: "Seg 30",
-    slots: [
-      { id: "s1", time: "09:00", name: "Ana Paula Rocha", mode: "Online", status: "ok", label: "Confirmada" },
-      { id: "s2", time: "11:00", name: "Horário livre", mode: "Online", status: "free", label: "Disponível" },
-      { id: "s3", time: "15:00", name: "Fernanda Teles", mode: "Presencial", status: "ok", label: "Confirmada" },
-    ],
-  },
-  {
-    day: "Ter 01",
-    slots: [
-      { id: "s4", time: "10:00", name: "João Pedro Alves", mode: "Presencial", status: "ok", label: "Confirmada" },
-      { id: "s5", time: "14:00", name: "Carla Nogueira", mode: "Online", status: "info", label: "Lembrete 24h" },
-      { id: "s6", time: "18:00", name: "Horário livre", mode: "Online", status: "free", label: "Disponível" },
-    ],
-  },
-  {
-    day: "Qua 02",
-    slots: [
-      { id: "s7", time: "09:00", name: "Pedro Henrique", mode: "Online", status: "ok", label: "Confirmada" },
-      { id: "s8", time: "16:00", name: "Juliana Prado", mode: "Presencial", status: "warn", label: "Aguardando" },
-    ],
-  },
-  {
-    day: "Qui 03",
-    slots: [
-      { id: "s9", time: "14:00", name: "Camila Duarte (1ª)", mode: "Presencial", status: "ok", label: "Confirmada" },
-      { id: "s10", time: "19:00", name: "Mariana Costa", mode: "Online", status: "warn", label: "Pré-agendada" },
-    ],
-  },
-  {
-    day: "Sex 04",
-    slots: [
-      { id: "s11", time: "10:00", name: "Ricardo Silva", mode: "Online", status: "ok", label: "Confirmada" },
-      { id: "s12", time: "16:00", name: "Gabriel Souza (1ª)", mode: "Online", status: "info", label: "Lembrete ativo" },
-    ],
-  },
+type AgendaStatus = "done" | "missed" | "ok" | "warn" | "info" | "free" | "block";
+type AgendaEvent = {
+  id: string;
+  day: number;
+  start: number;
+  duration: number;
+  name: string;
+  mode: "Online" | "Presencial";
+  kind?: string;
+  status: AgendaStatus;
+  label: string;
+  history?: string[];
+};
+
+const AGENDA_DAYS = [
+  { short: "Seg", date: "7" },
+  { short: "Ter", date: "8", today: true },
+  { short: "Qua", date: "9" },
+  { short: "Qui", date: "10" },
+  { short: "Sex", date: "11" },
 ];
+const AGENDA_FIRST_HOUR = 8;
+const AGENDA_LAST_HOUR = 20;
+const AGENDA_NOW = 13 + 35 / 60;
+const AGENDA_TODAY = 1;
+
+const AGENDA_EVENTS: AgendaEvent[] = [
+  { id: "a1", day: 0, start: 8, duration: 50, name: "Fernanda Teles", mode: "Presencial", status: "done", label: "Realizada" },
+  { id: "a2", day: 0, start: 10, duration: 50, name: "Marcos Vieira", mode: "Online", status: "done", label: "Realizada" },
+  { id: "a3", day: 0, start: 14, duration: 50, name: "Renata Lopes", mode: "Presencial", status: "done", label: "Realizada" },
+  {
+    id: "a4", day: 0, start: 18, duration: 50, name: "Gabriel Souza", mode: "Online", status: "missed", label: "Faltou",
+    history: ["Sessão semanal fixa", "Lembrete de 24h enviado e confirmado", "Não entrou na sala", "Cobrada pela regra de 24h · lembrete de remarcação enviado"],
+  },
+  { id: "a5", day: 1, start: 8, duration: 50, name: "Ana Paula Rocha", mode: "Online", status: "done", label: "Realizada" },
+  { id: "a6", day: 1, start: 9, duration: 50, name: "Ricardo Silva", mode: "Presencial", status: "done", label: "Realizada" },
+  { id: "a7", day: 1, start: 11, duration: 50, name: "Bianca Torres", mode: "Online", status: "done", label: "Realizada" },
+  {
+    id: "a8", day: 1, start: 12, duration: 90, name: "Supervisão clínica", mode: "Presencial", status: "block", label: "Bloqueado",
+    history: ["Bloqueio fixo toda terça", "Não aparece no link de agendamento"],
+  },
+  {
+    id: "a9", day: 1, start: 14, duration: 50, name: "Camila Duarte", kind: "1ª sessão", mode: "Presencial", status: "ok", label: "Confirmada",
+    history: ["Escolheu o horário no seu link · 2/12", "Preencheu a ficha de anamnese", "Lembrete de 24h enviado", "Confirmou pelo WhatsApp"],
+  },
+  {
+    id: "a10", day: 1, start: 15, duration: 50, name: "Juliana Prado", mode: "Presencial", status: "warn", label: "Sem resposta",
+    history: ["Sessão semanal fixa", "Lembrete de 24h enviado ontem, 15:00", "Sem resposta até agora"],
+  },
+  { id: "a11", day: 1, start: 17, duration: 80, name: "Lucas e Paula Ferreira", kind: "Casal · 80 min", mode: "Online", status: "ok", label: "Confirmada" },
+  {
+    id: "a12", day: 1, start: 18.5, duration: 50, name: "Mariana Costa", kind: "1ª sessão", mode: "Online", status: "info", label: "Pré-agendada",
+    history: ["Pediu horário pelo formulário do site", "Aguardando você aprovar o horário"],
+  },
+  { id: "a13", day: 2, start: 9, duration: 50, name: "Pedro Henrique", mode: "Online", status: "ok", label: "Confirmada" },
+  { id: "a14", day: 2, start: 10, duration: 50, name: "Horário livre", mode: "Online", status: "free", label: "No seu link" },
+  { id: "a15", day: 2, start: 14, duration: 50, name: "Larissa Melo", mode: "Presencial", status: "ok", label: "Confirmada" },
+  {
+    id: "a16", day: 2, start: 16, duration: 50, name: "Eduardo Lima", mode: "Presencial", status: "info", label: "Lembrete hoje 16h",
+    history: ["Sessão quinzenal", "Lembrete de 24h programado para hoje, 16:00"],
+  },
+  { id: "a17", day: 2, start: 19, duration: 50, name: "Horário livre", mode: "Online", status: "free", label: "No seu link" },
+  { id: "a18", day: 3, start: 8, duration: 50, name: "Tiago Moura", mode: "Online", status: "ok", label: "Confirmada" },
+  {
+    id: "a19", day: 3, start: 10, duration: 50, name: "João Pedro Alves", mode: "Presencial", status: "ok", label: "Remarcada",
+    history: ["Sessão semanal fixa (terça 10:00)", "Pediu para remarcar pelo portal do paciente", "Escolheu quinta 10:00 · horário de terça voltou ao link"],
+  },
+  { id: "a20", day: 3, start: 14, duration: 50, name: "Horário livre", mode: "Presencial", status: "free", label: "No seu link" },
+  { id: "a21", day: 3, start: 15, duration: 50, name: "Sofia Ramos", mode: "Presencial", status: "ok", label: "Confirmada" },
+  { id: "a22", day: 3, start: 18, duration: 50, name: "Carla Nogueira", mode: "Online", status: "ok", label: "Confirmada" },
+  { id: "a23", day: 4, start: 9, duration: 50, name: "Paulo Rezende", mode: "Online", status: "ok", label: "Confirmada" },
+  { id: "a24", day: 4, start: 11, duration: 50, name: "Horário livre", mode: "Online", status: "free", label: "No seu link" },
+  {
+    id: "a25", day: 4, start: 14, duration: 50, name: "Clara Antunes", kind: "1ª sessão", mode: "Presencial", status: "ok", label: "Agendou pelo link",
+    history: ["Encontrou você no Google e entrou no site", "Escolheu o horário no seu link · ontem, 21:40", "Pagamento antecipado confirmado"],
+  },
+  { id: "a26", day: 4, start: 16, duration: 50, name: "Horário livre", mode: "Presencial", status: "free", label: "No seu link" },
+];
+
+const AGENDA_DEFAULT_HISTORY: Record<AgendaStatus, string[]> = {
+  done: ["Sessão semanal fixa", "Lembrete de 24h enviado", "Confirmou pelo WhatsApp", "Sessão realizada"],
+  missed: ["Lembrete enviado", "Não compareceu"],
+  ok: ["Sessão semanal fixa", "Lembrete de 24h enviado", "Confirmou pelo WhatsApp"],
+  warn: ["Lembrete enviado", "Sem resposta"],
+  info: ["Aguardando"],
+  free: ["Aparece no seu link de agendamento", "Quem escolher este horário entra direto na agenda"],
+  block: ["Horário bloqueado"],
+};
+
+const AGENDA_STATUS_TONE: Record<AgendaStatus, string> = {
+  done: "muted",
+  missed: "warn",
+  ok: "ok",
+  warn: "warn",
+  info: "info",
+  free: "muted",
+  block: "muted",
+};
+
+function agendaClock(hour: number) {
+  const h = Math.floor(hour);
+  const m = Math.round((hour - h) * 60);
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
 
 function AgendamentoInteractive() {
   const [modeFilter, setModeFilter] = useState<"Todos" | "Online" | "Presencial">("Todos");
+  const [selectedId, setSelectedId] = useState("a9");
+  const [copied, setCopied] = useState(false);
 
-  const firstWaitingId = SCHEDULE_DAYS.flatMap((d) => d.slots)
-    .filter((s) => modeFilter === "Todos" || s.mode === modeFilter)
-    .find((s) => s.status === "warn")?.id;
+  const visible = AGENDA_EVENTS.filter(
+    (e) => modeFilter === "Todos" || e.mode === modeFilter || e.status === "block",
+  );
+  const sessions = visible.filter((e) => e.status !== "free" && e.status !== "block");
+  const confirmed = sessions.filter((e) => e.status === "ok" || e.status === "done").length;
+  const pending = sessions.filter((e) => e.status === "warn" || e.status === "info").length;
+  const free = visible.filter((e) => e.status === "free");
+  const online = sessions.filter((e) => e.mode === "Online").length;
+  const selected = AGENDA_EVENTS.find((e) => e.id === selectedId) ?? AGENDA_EVENTS[8];
+  const selectedDay = AGENDA_DAYS[selected.day];
+  const history = selected.history ?? AGENDA_DEFAULT_HISTORY[selected.status];
+  const hours = Array.from(
+    { length: AGENDA_LAST_HOUR - AGENDA_FIRST_HOUR },
+    (_, i) => AGENDA_FIRST_HOUR + i,
+  );
+  const isSession = selected.status !== "free" && selected.status !== "block";
 
   return (
-    <div className="beta-mock">
-      <div className="beta-mock-toolbar">
-        <div>
-          <h3 className="beta-mock-title">Agenda da semana · 30 Nov – 04 Dez</h3>
-          <p className="beta-mock-sub">
-            Grade configurável por modalidade com confirmações automáticas
-          </p>
+    <div className="beta-mock ag">
+      <div className="ag-toolbar">
+        <div className="ag-week-nav">
+          <button type="button" className="ag-icon-btn" aria-label="Semana anterior" disabled>‹</button>
+          <button type="button" className="ag-icon-btn" aria-label="Próxima semana" disabled>›</button>
+          <div>
+            <h3 className="ag-title">7 – 11 de dezembro</h3>
+            <p className="ag-sub">Semana · sessões de 50 min com 10 de intervalo</p>
+          </div>
         </div>
-        <div className="beta-actions-row">
+        <div className="ag-toolbar-actions">
           <div className="beta-pills" data-tour="modalidade">
             {(["Todos", "Online", "Presencial"] as const).map((m) => (
               <button
                 key={m}
                 type="button"
                 onClick={() => setModeFilter(m)}
-                className={`beta-pill beta-pill-btn ${
-                  modeFilter === m ? "beta-pill-active" : ""
-                }`}
+                className={`beta-pill beta-pill-btn ${modeFilter === m ? "beta-pill-active" : ""}`}
               >
                 {m}
               </button>
             ))}
           </div>
-          <button
-            type="button"
-            className="portal-btn portal-btn-primary portal-btn-sm"
-            data-tour="novo-agendamento"
-            disabled
-          >
-            <IconCalendar size={14} />
-            <span>Novo agendamento</span>
+          <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" data-tour="novo-agendamento" disabled>
+            <IconPlus size={14} />
+            <span>Nova sessão</span>
           </button>
         </div>
       </div>
 
-      <div className="beta-kpis" data-tour="kpis">
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Sessões na semana</span>
-          <strong>22</strong>
-          <span className="beta-kpi-delta">14 online · 8 presenciais</span>
+      <div className="md-kpis" data-tour="kpis">
+        <div className="md-kpi">
+          <span className="md-kpi-label">Sessões na semana</span>
+          <strong>{sessions.length}</strong>
+          <span className="md-kpi-foot">{online} online · {sessions.length - online} presenciais</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Taxa de confirmação</span>
-          <strong>91%</strong>
-          <span className="beta-kpi-delta beta-delta-ok">Via lembrete 24h</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Confirmadas</span>
+          <strong>{sessions.length ? Math.round((confirmed / sessions.length) * 100) : 0}%</strong>
+          <span className="md-kpi-bar" aria-hidden="true">
+            <i style={{ width: `${sessions.length ? (confirmed / sessions.length) * 100 : 0}%` }} />
+          </span>
+          <span className="md-kpi-foot">{confirmed} de {sessions.length} · lembrete de 24h</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Horários livres</span>
-          <strong>5</strong>
-          <span className="beta-kpi-delta">Disponíveis no link público</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Aguardando resposta</span>
+          <strong className={pending ? "md-warn" : undefined}>{pending}</strong>
+          <span className="md-kpi-foot">Lembretes e pedidos novos</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Faltas no mês</span>
-          <strong>1</strong>
-          <span className="beta-kpi-delta beta-delta-ok">-65% com lembrete prévio</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Horários livres</span>
+          <strong>{free.length}</strong>
+          <span className="md-kpi-foot">Abertos no seu link</span>
         </div>
       </div>
 
-      <div className="beta-week-grid" data-tour="semana">
-        {SCHEDULE_DAYS.map((col) => {
-          const slots = col.slots.filter(
-            (s) => modeFilter === "Todos" || s.mode === modeFilter,
-          );
-          return (
-            <div key={col.day} className="beta-week-col">
-              <div className="beta-week-head">
-                <span>{col.day}</span>
-                <span className="beta-count-pill">{slots.length}</span>
-              </div>
-              <div className="beta-week-slots">
-                {slots.map((slot) => (
-                  <div
-                    key={slot.id}
-                    className={`beta-slot beta-slot-${slot.status}`}
-                  >
-                    <div className="beta-slot-top">
-                      <strong className="tabular-nums">{slot.time}</strong>
-                      <span
-                        className={`beta-status beta-status-${
-                          slot.status === "free" ? "muted" : slot.status
-                        }`}
-                        data-tour={
-                          slot.id === firstWaitingId ? "status-sessao" : undefined
-                        }
-                      >
-                        {slot.label}
-                      </span>
-                    </div>
-                    <div className="beta-slot-name">{slot.name}</div>
-                    <div className="beta-subline">{slot.mode} · 50 min</div>
-                  </div>
+      <div className="ag-layout">
+        <section className="md-panel ag-calendar-panel" data-tour="semana" aria-label="Agenda da semana">
+          <div className="ag-scroll">
+            <div className="ag-calendar" style={{ ["--ag-rows" as string]: hours.length }}>
+              <div className="ag-corner" aria-hidden="true" />
+              {AGENDA_DAYS.map((d) => (
+                <div key={d.short} className="ag-day-head" data-today={d.today ? "true" : undefined}>
+                  <span>{d.short}</span>
+                  <strong>{d.date}</strong>
+                </div>
+              ))}
+              <div className="ag-hours" aria-hidden="true">
+                {hours.map((h) => (
+                  <span key={h}>{agendaClock(h)}</span>
                 ))}
               </div>
+              {AGENDA_DAYS.map((d, dayIndex) => (
+                <div key={d.short} className="ag-day" data-today={d.today ? "true" : undefined}>
+                  {dayIndex === AGENDA_TODAY ? (
+                    <span
+                      className="ag-now"
+                      style={{ top: `calc(var(--ag-h) * ${AGENDA_NOW - AGENDA_FIRST_HOUR})` }}
+                      aria-label={`Agora, ${agendaClock(AGENDA_NOW)}`}
+                    />
+                  ) : null}
+                  {visible
+                    .filter((e) => e.day === dayIndex)
+                    .map((e) => (
+                      <button
+                        key={e.id}
+                        type="button"
+                        className="ag-event"
+                        data-status={e.status}
+                        data-mode={e.mode === "Online" ? "online" : "presencial"}
+                        aria-pressed={e.id === selectedId}
+                        data-tour={e.id === "a10" ? "status-sessao" : undefined}
+                        style={{
+                          top: `calc(var(--ag-h) * ${e.start - AGENDA_FIRST_HOUR})`,
+                          height: `calc(var(--ag-h) * ${e.duration / 60} - 3px)`,
+                        }}
+                        onClick={() => setSelectedId(e.id)}
+                      >
+                        <span className="ag-event-top">
+                          <span className="ag-event-time">{agendaClock(e.start)}</span>
+                          <strong>{e.name}</strong>
+                        </span>
+                        {e.status === "free" || e.status === "block" ? null : (
+                          <span className="ag-event-label">{e.label}</span>
+                        )}
+                      </button>
+                    ))}
+                </div>
+              ))}
             </div>
-          );
-        })}
+          </div>
+          <footer className="ag-legend">
+            <span><i data-k="presencial" /> Presencial</span>
+            <span><i data-k="online" /> Online</span>
+            <span><i data-k="warn" /> Aguardando resposta</span>
+            <span><i data-k="free" /> Livre no link</span>
+            <span><i data-k="block" /> Bloqueado</span>
+          </footer>
+        </section>
+
+        <div className="md-side">
+          <section className="md-panel ag-detail" data-tour="detalhes" aria-live="polite">
+            <span className="md-session-label">
+              {selectedDay.short} {selectedDay.date} · {agendaClock(selected.start)}–
+              {agendaClock(selected.start + selected.duration / 60)}
+            </span>
+            <div className="ag-detail-head">
+              <strong className="md-session-name">{selected.name}</strong>
+              <span className={`beta-status beta-status-${AGENDA_STATUS_TONE[selected.status]}`}>
+                {selected.label}
+              </span>
+            </div>
+            <span className="md-session-meta">
+              {selected.status === "block"
+                ? "Compromisso seu · fora do link"
+                : `${selected.kind ?? (selected.status === "free" ? "Sessão de 50 min" : "Psicoterapia")} · ${selected.mode}`}
+            </span>
+            <ol className="ag-history">
+              {history.map((item, index) => (
+                <li key={item} data-last={index === history.length - 1 ? "true" : undefined}>
+                  {item}
+                </li>
+              ))}
+            </ol>
+            <div className="md-session-actions">
+              {selected.status === "free" ? (
+                <>
+                  <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>Marcar sessão</button>
+                  <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>Bloquear horário</button>
+                </>
+              ) : selected.status === "block" ? (
+                <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>Liberar horário</button>
+              ) : (
+                <>
+                  <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
+                    {selected.status === "warn"
+                      ? "Reenviar lembrete"
+                      : selected.status === "info" && selected.label === "Pré-agendada"
+                        ? "Aprovar horário"
+                        : "Remarcar"}
+                  </button>
+                  {isSession && selected.status !== "done" ? (
+                    <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>
+                      <IconMessageCircle size={14} />
+                      <span>WhatsApp</span>
+                    </button>
+                  ) : null}
+                </>
+              )}
+            </div>
+          </section>
+
+          <section className="md-panel ag-link" data-tour="link-publico">
+            <header className="md-panel-head">
+              <strong>Seu link de agendamento</strong>
+              <button type="button" className="beta-mini-action ag-copy" onClick={() => setCopied(true)}>
+                {copied ? "Link copiado ✓" : "Copiar link"}
+              </button>
+            </header>
+            <p className="ag-link-url">drahelena.com.br/agendar</p>
+            <p className="ag-link-hint">É o que o paciente vê. Os horários livres aparecem sozinhos:</p>
+            <ul className="ag-link-slots">
+              {free.map((e) => (
+                <li key={e.id}>
+                  <button type="button" onClick={() => setSelectedId(e.id)}>
+                    <strong>{AGENDA_DAYS[e.day].short} {AGENDA_DAYS[e.day].date}</strong>
+                    <span>{agendaClock(e.start)} · {e.mode}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <p className="ag-link-rules">Antecedência mínima de 24h · remarcar até 24h antes</p>
+          </section>
+        </div>
       </div>
     </div>
   );
