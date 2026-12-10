@@ -316,6 +316,10 @@ export function BetaGuide({
                 </span>
               ) : null}
             </p>
+            <span className="beta-guide-bar-note">
+              <span className="beta-badge beta-badge-sm">BETA</span>
+              Dados fictícios · botões de criar e gravar ficam desativados nesta prévia
+            </span>
           </div>
         </div>
         <div className="beta-guide-bar-actions">

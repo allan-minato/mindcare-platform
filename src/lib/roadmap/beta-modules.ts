@@ -262,9 +262,9 @@ export const BETA_MODULES: BetaModule[] = [
     summary:
       "Para consultórios com mais de um profissional: salas, agendas compartilhadas, recepção com permissões próprias e repasses.",
     highlights: [
-      "Vários profissionais sob a mesma organização",
-      "Alocação de salas e agendas compartilhadas",
-      "Papéis dedicados para gestão, recepção e corpo clínico",
+      "Ocupação das salas em tempo real, com quem está livre agora",
+      "Permissões por papel: recepção sem acesso a prontuários",
+      "Repasses e aluguel de sala calculados das sessões realizadas",
     ],
   },
 ];

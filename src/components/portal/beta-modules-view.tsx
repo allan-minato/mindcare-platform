@@ -369,35 +369,29 @@ export function BetaModulePreview({
         }
       />
 
-      <div className="beta-banner" role="note">
-        <div className="beta-banner-left">
-          <span className="beta-badge">BETA</span>
-          <p>
-            <strong>Versão demonstrativa interativa:</strong> filtre, selecione
-            registros e explore a interface com dados fictícios. Os números
-            sobre a tela explicam cada parte. Botões de criação e gravação
-            ficam desabilitados nesta fase conceitual.
-          </p>
-        </div>
-      </div>
-
       <nav className="beta-subnav" aria-label="Navegar entre módulos BETA">
-        {BETA_MODULES.map((item) => {
-          const ItemIcon = MODULE_META[item.slug].icon;
-          const isActive = item.slug === module.slug;
-          return (
-            <Link
-              key={item.slug}
-              href={`${root}/beta/${item.slug}`}
-              className="beta-subnav-link"
-              data-active={isActive ? "true" : "false"}
-            >
-              <ItemIcon size={15} />
-              <span>{item.shortLabel}</span>
-              <span className="beta-badge beta-badge-sm">BETA</span>
-            </Link>
-          );
-        })}
+        {BETA_GROUPS.map((group) => (
+          <div key={group.id} className="beta-subnav-group" role="group" aria-label={group.title}>
+            {BETA_MODULES.filter((item) => item.group === group.id).map((item) => {
+              const ItemIcon = MODULE_META[item.slug].icon;
+              const isActive = item.slug === module.slug;
+              return (
+                <Link
+                  key={item.slug}
+                  href={`${root}/beta/${item.slug}`}
+                  className="beta-subnav-link"
+                  data-active={isActive ? "true" : "false"}
+                  data-future={item.group === "futuro" ? "true" : undefined}
+                  aria-current={isActive ? "page" : undefined}
+                  title={item.group === "futuro" ? `${item.shortLabel} · próxima fase` : undefined}
+                >
+                  <ItemIcon size={15} />
+                  <span>{item.shortLabel}</span>
+                </Link>
+              );
+            })}
+          </div>
+        ))}
       </nav>
 
       <BetaGuide

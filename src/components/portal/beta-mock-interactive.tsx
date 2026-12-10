@@ -1822,136 +1822,305 @@ function FinanceiroInteractive() {
 
 /* ==========================================================================
    6. CLÍNICAS
+   Para quem divide consultório: hoje nas salas (grade sala × horário com o
+   agora e as salas livres), equipe, permissões por papel e repasses.
    ========================================================================== */
+type ClinicTab = "salas" | "equipe" | "permissoes" | "repasses";
+type ClinicPro = {
+  id: string;
+  name: string;
+  short: string;
+  color: string;
+  role: string;
+  reg: string;
+  link: string;
+  rooms: string;
+  week: number;
+  load: number;
+};
+
+const CLINIC_PROS: ClinicPro[] = [
+  { id: "hn", name: "Dra. Helena Nogueira", short: "Helena", color: "#1f5742", role: "Psicóloga · responsável técnica", reg: "CRP 06/123456", link: "Titular", rooms: "Sala 01 e online", week: 24, load: 92 },
+  { id: "ta", name: "Dr. Thiago Alencar", short: "Thiago", color: "#2558b8", role: "Psicólogo · TCC e casais", reg: "CRP 06/168412", link: "Repasse de 70%", rooms: "Salas 01 e 02", week: 18, load: 75 },
+  { id: "lr", name: "Dra. Larissa Ribeiro", short: "Larissa", color: "#6d35d8", role: "Psicóloga · infância e adolescência", reg: "CRP 06/175009", link: "Repasse de 70%", rooms: "Sala 03 (lúdica)", week: 15, load: 68 },
+  { id: "pv", name: "Dr. Paulo Viana", short: "Paulo", color: "#b84a1c", role: "Psiquiatra", reg: "CRM-SP 145.220", link: "Aluguel por turno", rooms: "Sala 02 · terças à tarde", week: 8, load: 100 },
+];
+
+const CLINIC_ROOMS = ["Sala 01", "Sala 02", "Sala 03 · lúdica", "Online"];
+const CLINIC_FIRST = 8;
+const CLINIC_LAST = 20;
+const CLINIC_NOW = 13 + 35 / 60;
+
+const CLINIC_BLOCKS: { room: number; pro: string; start: number; dur: number; label: string }[] = [
+  { room: 0, pro: "hn", start: 9, dur: 50, label: "Sessão" },
+  { room: 0, pro: "ta", start: 10, dur: 50, label: "Sessão" },
+  { room: 0, pro: "ta", start: 11, dur: 50, label: "Sessão" },
+  { room: 0, pro: "hn", start: 14, dur: 50, label: "1ª sessão" },
+  { room: 0, pro: "hn", start: 15, dur: 50, label: "Sessão" },
+  { room: 0, pro: "ta", start: 16, dur: 50, label: "Sessão" },
+  { room: 0, pro: "ta", start: 17, dur: 50, label: "Sessão" },
+  { room: 1, pro: "ta", start: 8, dur: 50, label: "Sessão" },
+  { room: 1, pro: "ta", start: 9, dur: 50, label: "Sessão" },
+  { room: 1, pro: "pv", start: 13, dur: 240, label: "Turno · consultas" },
+  { room: 1, pro: "ta", start: 18, dur: 80, label: "Casal" },
+  { room: 2, pro: "lr", start: 9, dur: 50, label: "Orientação de pais" },
+  { room: 2, pro: "lr", start: 14, dur: 50, label: "Sessão" },
+  { room: 2, pro: "lr", start: 15, dur: 50, label: "Sessão" },
+  { room: 2, pro: "lr", start: 16, dur: 50, label: "Sessão" },
+  { room: 2, pro: "lr", start: 17, dur: 50, label: "Sessão" },
+  { room: 3, pro: "hn", start: 8, dur: 50, label: "Sessão" },
+  { room: 3, pro: "hn", start: 11, dur: 50, label: "Sessão" },
+  { room: 3, pro: "hn", start: 17, dur: 80, label: "Casal" },
+  { room: 3, pro: "hn", start: 18.5, dur: 50, label: "1ª sessão" },
+  { room: 3, pro: "ta", start: 19, dur: 50, label: "Sessão" },
+];
+
+const CLINIC_PERMISSIONS: { what: string; gestao: string; profissional: string; recepcao: string }[] = [
+  { what: "Agenda de toda a clínica", gestao: "sim", profissional: "só a própria", recepcao: "sim" },
+  { what: "Cadastro de pacientes", gestao: "sim", profissional: "os seus", recepcao: "sim" },
+  { what: "Prontuário", gestao: "não", profissional: "só os seus", recepcao: "não" },
+  { what: "Cobranças e recibos", gestao: "sim", profissional: "os seus", recepcao: "sim" },
+  { what: "Financeiro da clínica e repasses", gestao: "sim", profissional: "o seu repasse", recepcao: "não" },
+  { what: "Salas, equipe e configurações", gestao: "sim", profissional: "não", recepcao: "não" },
+];
+
+const CLINIC_PAYOUTS = [
+  { pro: "ta", sessions: 74, gross: 16280, rule: "70% para o profissional", payout: 11396, status: "A pagar dia 05" },
+  { pro: "lr", sessions: 61, gross: 12200, rule: "70% para a profissional", payout: 8540, status: "A pagar dia 05" },
+  { pro: "pv", sessions: 4, gross: 0, rule: "4 turnos × R$ 280 (aluguel)", payout: -1120, status: "A receber dia 05" },
+];
+
+function clinicClock(hour: number) {
+  const h = Math.floor(hour);
+  const m = Math.round((hour - h) * 60);
+  return `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+}
+
 function ClinicasInteractive() {
-  const [tab, setTab] = useState<"equipe" | "salas">("equipe");
+  const [tab, setTab] = useState<ClinicTab>("salas");
+  const [focusPro, setFocusPro] = useState<string | null>(null);
+  const hours = Array.from({ length: CLINIC_LAST - CLINIC_FIRST }, (_, i) => CLINIC_FIRST + i);
+  const proById = (id: string) => CLINIC_PROS.find((p) => p.id === id)!;
 
-  const team = [
-    { initials: "HN", name: "Dra. Helena Nogueira", role: "Psicóloga · Responsável Técnica", crp: "CRP 06/142890", room: "Sala 01 e Online", sessions: "22 sessões/sem", split: "Titular" },
-    { initials: "TA", name: "Dr. Thiago Alencar", role: "Psicólogo Clínico · TCC", crp: "CRP 06/168412", room: "Sala 02 e Online", sessions: "18 sessões/sem", split: "Repasse 70%" },
-    { initials: "LR", name: "Dra. Larissa Ribeiro", role: "Psicóloga Infantil e Adolescente", crp: "CRP 06/175009", room: "Sala 03 (Lúdica)", sessions: "15 sessões/sem", split: "Repasse 70%" },
-    { initials: "AM", name: "Amanda Martins", role: "Recepção e Coordenação", crp: "Sem acesso a prontuário", room: "Agenda e Contatos", sessions: "Operação diária", split: "Equipe" },
-  ];
+  const freeNow = CLINIC_ROOMS.slice(0, 3)
+    .map((room, index) => {
+      const blocks = CLINIC_BLOCKS.filter((b) => b.room === index);
+      const busy = blocks.some((b) => b.start <= CLINIC_NOW && CLINIC_NOW < b.start + b.dur / 60);
+      if (busy) return null;
+      const next = blocks.filter((b) => b.start > CLINIC_NOW).sort((a, b) => a.start - b.start)[0];
+      return { room, until: next ? clinicClock(next.start) : "o fim do dia" };
+    })
+    .filter(Boolean) as { room: string; until: string }[];
 
-  const rooms = [
-    { name: "Sala 01 · Adultos", occupancy: 85, label: "85%", status: "Em atendimento (Dra. Helena)", tone: "ok" },
-    { name: "Sala 02 · Casal e Adultos", occupancy: 76, label: "76%", status: "Livre até 14:00 (Dr. Thiago)", tone: "info" },
-    { name: "Sala 03 · Espaço Lúdico", occupancy: 72, label: "72%", status: "Reservada 15:00 (Dra. Larissa)", tone: "warn" },
-    { name: "Salas Online (Telepsicologia)", occupancy: 100, label: "Ilimitada", status: "3 sessões ativas hoje", tone: "ok" },
+  const physicalHours = CLINIC_BLOCKS.filter((b) => b.room < 3).reduce((sum, b) => sum + b.dur / 60, 0);
+  const occupancy = Math.round((physicalHours / (3 * (CLINIC_LAST - CLINIC_FIRST))) * 100);
+
+  const tabs: { id: ClinicTab; label: string }[] = [
+    { id: "salas", label: "Hoje nas salas" },
+    { id: "equipe", label: "Equipe" },
+    { id: "permissoes", label: "Permissões" },
+    { id: "repasses", label: "Repasses" },
   ];
 
   return (
-    <div className="beta-mock">
-      <div className="beta-mock-toolbar">
+    <div className="beta-mock cl">
+      <div className="ag-toolbar">
         <div>
-          <h3 className="beta-mock-title">Clínica MindCare Jardins</h3>
-          <p className="beta-mock-sub">
-            Organização multi-profissional, permissões por papel e ocupação de salas
-          </p>
+          <h3 className="ag-title">Espaço Itapeva</h3>
+          <p className="ag-sub">Rua Itapeva, 500 · 3 salas e atendimento online · terça, 8 de dezembro</p>
         </div>
-        <div className="beta-actions-row">
-          <div className="beta-pills" data-tour="abas">
-            <button
-              type="button"
-              onClick={() => setTab("equipe")}
-              className={`beta-pill beta-pill-btn ${
-                tab === "equipe" ? "beta-pill-active" : ""
-              }`}
-            >
-              Corpo clínico (4)
-            </button>
-            <button
-              type="button"
-              onClick={() => setTab("salas")}
-              className={`beta-pill beta-pill-btn ${
-                tab === "salas" ? "beta-pill-active" : ""
-              }`}
-            >
-              Salas e ocupação (4)
-            </button>
-          </div>
-          <button
-            type="button"
-            className="portal-btn portal-btn-primary portal-btn-sm"
-            data-tour="adicionar"
-            disabled
-          >
+        <div className="ag-toolbar-actions">
+          <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" data-tour="adicionar" disabled>
             <IconPlus size={14} />
-            <span>Adicionar profissional</span>
+            <span>Convidar pessoa</span>
           </button>
         </div>
       </div>
 
-      <div className="beta-kpis" data-tour="kpis">
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Corpo clínico</span>
-          <strong>3</strong>
-          <span className="beta-kpi-delta">+ 1 coordenação ativa</span>
+      <div className="md-kpis" data-tour="kpis">
+        <div className="md-kpi">
+          <span className="md-kpi-label">Equipe</span>
+          <strong>4 + 1</strong>
+          <span className="md-kpi-foot">Profissionais e recepção</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Ocupação média</span>
-          <strong>78%</strong>
-          <span className="beta-kpi-delta beta-delta-ok">Pico: Terça e Quinta</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Ocupação das salas hoje</span>
+          <strong>{occupancy}%</strong>
+          <span className="md-kpi-bar" aria-hidden="true"><i style={{ width: `${occupancy}%` }} /></span>
+          <span className="md-kpi-foot">Sem contar o online</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Sessões no mês</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Sessões no mês</span>
           <strong>214</strong>
-          <span className="beta-kpi-delta">Consolidado da unidade</span>
+          <span className="md-kpi-foot md-ok">+18 que em novembro</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Repasses previstos</span>
-          <strong>R$ 14,8k</strong>
-          <span className="beta-kpi-delta">Fechamento dia 05</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Repasses de dezembro</span>
+          <strong>R$ 19,9k</strong>
+          <span className="md-kpi-foot">Fechamento no dia 05</span>
         </div>
       </div>
 
+      <div className="pt-segments cl-tabs" role="tablist" aria-label="Seções da clínica" data-tour="abas">
+        {tabs.map((t) => (
+          <button key={t.id} type="button" role="tab" aria-selected={tab === t.id} className="pt-segment" onClick={() => setTab(t.id)}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "salas" ? (
+        <section className="md-panel cl-rooms" data-tour="salas" aria-label="Ocupação das salas hoje">
+          <div className="cl-rooms-head">
+            <p className="cl-free" data-tour="livre-agora">
+              <i aria-hidden="true" />
+              {freeNow.length
+                ? <>Livre agora ({clinicClock(CLINIC_NOW)}): {freeNow.map((f) => `${f.room} até ${f.until}`).join(" · ")}</>
+                : "Todas as salas ocupadas agora"}
+            </p>
+            <div className="cl-pros" aria-label="Destacar profissional">
+              {CLINIC_PROS.map((p) => (
+                <button
+                  key={p.id}
+                  type="button"
+                  aria-pressed={focusPro === p.id}
+                  style={{ ["--cl-c" as string]: p.color }}
+                  onClick={() => setFocusPro((prev) => (prev === p.id ? null : p.id))}
+                >
+                  <i aria-hidden="true" />
+                  {p.short}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="ag-scroll">
+            <div className="cl-grid" style={{ ["--cl-rows" as string]: hours.length }}>
+              <div className="ag-corner" aria-hidden="true" />
+              {CLINIC_ROOMS.map((room) => (
+                <div key={room} className="cl-room-head">{room}</div>
+              ))}
+              <div className="ag-hours cl-hours" aria-hidden="true">
+                {hours.map((h) => (
+                  <span key={h}>{clinicClock(h)}</span>
+                ))}
+              </div>
+              {CLINIC_ROOMS.map((room, roomIndex) => (
+                <div key={room} className="cl-col" data-online={roomIndex === 3 ? "true" : undefined}>
+                  <span className="ag-now" style={{ top: `calc(var(--cl-h) * ${CLINIC_NOW - CLINIC_FIRST})` }} aria-hidden="true" />
+                  {CLINIC_BLOCKS.filter((b) => b.room === roomIndex).map((b, index) => {
+                    const pro = proById(b.pro);
+                    const dim = focusPro !== null && focusPro !== b.pro;
+                    return (
+                      <div
+                        key={index}
+                        className="cl-block"
+                        data-dim={dim ? "true" : undefined}
+                        data-past={b.start + b.dur / 60 <= CLINIC_NOW ? "true" : undefined}
+                        style={{
+                          ["--cl-c" as string]: pro.color,
+                          top: `calc(var(--cl-h) * ${b.start - CLINIC_FIRST})`,
+                          height: `calc(var(--cl-h) * ${b.dur / 60} - 3px)`,
+                        }}
+                        title={`${clinicClock(b.start)} · ${pro.name} · ${b.label}`}
+                      >
+                        <span>{clinicClock(b.start)} · {pro.short}</span>
+                        <small>{b.label}</small>
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          </div>
+          <p className="cl-note">A recepção vê quem ocupa cada sala e o tipo de atendimento, nunca o nome do paciente nem o conteúdo clínico.</p>
+        </section>
+      ) : null}
+
       {tab === "equipe" ? (
-        <div className="beta-cards-list" data-tour="lista">
-          {team.map((m) => (
-            <div key={m.name} className="beta-list-item">
-              <div className="beta-person">
-                <span className="beta-avatar">{m.initials}</span>
+        <section className="cl-team" aria-label="Equipe">
+          {CLINIC_PROS.map((p) => (
+            <article key={p.id} className="md-panel cl-pro" style={{ ["--cl-c" as string]: p.color }}>
+              <header>
+                <span className="cl-pro-avatar" aria-hidden="true">{initialsOf(p.name.replace(/^Dr[a]?\. /, ""))}</span>
                 <div>
-                  <strong>{m.name}</strong>
-                  <span className="beta-subline">
-                    {m.role} · {m.crp}
-                  </span>
+                  <strong>{p.name}</strong>
+                  <span>{p.role}</span>
                 </div>
+              </header>
+              <dl className="md-facts">
+                <div><dt>Registro</dt><dd>{p.reg}</dd></div>
+                <div><dt>Onde atende</dt><dd>{p.rooms}</dd></div>
+                <div><dt>Vínculo</dt><dd>{p.link}</dd></div>
+                <div><dt>Na semana</dt><dd>{p.week} atendimentos</dd></div>
+              </dl>
+              <div className="cl-load">
+                <span>Agenda ocupada</span>
+                <span className="md-kpi-bar" aria-hidden="true"><i style={{ width: `${p.load}%`, background: p.color }} /></span>
+                <strong>{p.load}%</strong>
               </div>
-              <div className="beta-inline-meta">
-                <span className="beta-pill">{m.room}</span>
-                <span className="beta-subline">{m.sessions}</span>
-                <span className="beta-status beta-status-info">{m.split}</span>
+            </article>
+          ))}
+          <article className="md-panel cl-pro cl-pro-staff" style={{ ["--cl-c" as string]: "#8b8680" }}>
+            <header>
+              <span className="cl-pro-avatar" aria-hidden="true">AM</span>
+              <div>
+                <strong>Amanda Martins</strong>
+                <span>Recepção</span>
               </div>
+            </header>
+            <p className="cl-staff-text">Agenda, confirmações, cadastro e cobranças de toda a clínica. Sem acesso a prontuários.</p>
+          </article>
+        </section>
+      ) : null}
+
+      {tab === "permissoes" ? (
+        <section className="md-panel cl-perms" aria-label="Permissões por papel">
+          <div className="cl-perm-row cl-perm-head">
+            <span>O que cada papel vê</span>
+            <span>Gestão</span>
+            <span>Profissional</span>
+            <span>Recepção</span>
+          </div>
+          {CLINIC_PERMISSIONS.map((row) => (
+            <div key={row.what} className="cl-perm-row" data-locked={row.what === "Prontuário" ? "true" : undefined}>
+              <span>
+                {row.what}
+                {row.what === "Prontuário" ? <small>Regra fixa do sigilo profissional: ninguém mais lê</small> : null}
+              </span>
+              {[row.gestao, row.profissional, row.recepcao].map((v, i) => (
+                <span key={i} className="cl-perm-cell" data-v={v === "sim" ? "sim" : v === "não" ? "nao" : "parcial"}>
+                  {v === "sim" ? "✓" : v === "não" ? "—" : v}
+                </span>
+              ))}
             </div>
           ))}
-        </div>
-      ) : (
-        <div className="beta-cards-list" data-tour="lista">
-          {rooms.map((r) => (
-            <div key={r.name} className="beta-list-item">
-              <div className="min-w-[200px] flex-1 grid gap-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <strong>{r.name}</strong>
-                  <span className={`beta-status beta-status-${r.tone}`}>
-                    Ocupação {r.label}
-                  </span>
-                </div>
-                <span className="beta-subline">{r.status}</span>
-                <div className="mc-progress-track">
-                  <div
-                    className="mc-progress-fill"
-                    style={{
-                      width: `${r.occupancy}%`,
-                      background: "var(--mod-accent)",
-                    }}
-                  />
-                </div>
+        </section>
+      ) : null}
+
+      {tab === "repasses" ? (
+        <section className="md-panel cl-pay" aria-label="Repasses de dezembro">
+          <div className="cl-pay-row cl-pay-head">
+            <span>Profissional</span>
+            <span>Sessões</span>
+            <span>Regra</span>
+            <span>Valor</span>
+            <span>Situação</span>
+          </div>
+          {CLINIC_PAYOUTS.map((r) => {
+            const pro = proById(r.pro);
+            return (
+              <div key={r.pro} className="cl-pay-row" style={{ ["--cl-c" as string]: pro.color }}>
+                <span className="cl-pay-who"><i aria-hidden="true" />{pro.name}</span>
+                <span>{r.sessions}{r.gross ? <small>{brl(r.gross)} recebidos</small> : <small>turnos</small>}</span>
+                <span>{r.rule}</span>
+                <strong className={r.payout < 0 ? "cl-in" : undefined}>{r.payout < 0 ? `+ ${brl(-r.payout)}` : brl(r.payout)}</strong>
+                <span className={`beta-status beta-status-${r.payout < 0 ? "ok" : "info"}`}>{r.status}</span>
               </div>
-            </div>
-          ))}
-        </div>
-      )}
+            );
+          })}
+          <p className="cl-note">Calculado a partir das sessões realizadas e pagas de cada profissional. A Dra. Helena é titular e não entra no repasse.</p>
+        </section>
+      ) : null}
     </div>
   );
 }

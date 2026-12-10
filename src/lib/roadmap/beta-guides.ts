@@ -472,44 +472,47 @@ export const BETA_GUIDES: Record<BetaModuleSlug, BetaModuleGuide> = {
       {
         moment: "Às 13h50, chega um paciente sem reserva de sala",
         before: "Perguntar no grupo da clínica qual sala está livre.",
-        after: "A aba de salas mostra a ocupação de cada uma em tempo real.",
+        after: "O selo verde “Livre agora” mostra na hora qual sala está vaga e até quando.",
       },
       {
         moment: "No dia a dia da recepção",
-        before:
-          "A recepção pede informações aos profissionais o tempo todo, ou vê mais do que deveria.",
-        after:
-          "Ela agenda, confirma e cuida dos contatos, sem acesso a prontuários.",
+        before: "A recepção pede informações aos profissionais o tempo todo, ou vê mais do que deveria.",
+        after: "Ela agenda, confirma e cobra para toda a clínica, sem nunca abrir um prontuário.",
       },
       {
         moment: "No fechamento, dia 05",
-        before: "Calcular repasses numa planilha a partir das agendas de cada um.",
-        after: "Os repasses saem das sessões realizadas, por profissional.",
+        before: "Calcular repasses e aluguéis numa planilha a partir das agendas de cada um.",
+        after: "Repasses e aluguéis de sala saem calculados das sessões realizadas e pagas.",
       },
     ],
     steps: [
       {
-        target: "abas",
-        title: "Equipe ou salas",
-        body: "Alterne entre o corpo clínico e a ocupação das salas físicas e online.",
-        example: "Experimente “Salas e ocupação” para ver qual sala está livre.",
-      },
-      {
         target: "kpis",
-        title: "Visão da unidade",
-        body: "Tamanho da equipe, ocupação média das salas, sessões no mês e repasses previstos para o próximo fechamento.",
+        title: "Visão da clínica",
+        body: "Tamanho da equipe, ocupação das salas hoje, sessões no mês e o total de repasses do próximo fechamento.",
       },
       {
-        target: "lista",
-        title: "Profissionais e salas",
-        body: "Na equipe aparecem registro, sala, volume de sessões e tipo de vínculo. Nas salas aparece a ocupação e quem está usando agora.",
-        example:
-          "Amanda, da recepção, cuida da agenda e dos contatos, mas não lê prontuários.",
+        target: "abas",
+        title: "Salas, equipe, permissões e repasses",
+        body: "Quatro visões da clínica. Em “Permissões”, o prontuário aparece como regra fixa: só o próprio profissional lê.",
+        example: "Depois do tour, abra “Repasses” para ver o cálculo de cada profissional.",
+      },
+      {
+        target: "salas",
+        title: "Hoje nas salas",
+        body: "Cada coluna é uma sala, com quem está usando em cada horário e a linha vermelha do agora. Toque num nome para destacar só aquela pessoa.",
+        example: "Toque em “Larissa” e veja a sala lúdica dela.",
+      },
+      {
+        target: "livre-agora",
+        title: "Livre agora",
+        body: "Mostra na hora quais salas estão vagas e até quando, sem perguntar para ninguém.",
       },
       {
         target: "adicionar",
-        title: "Adicionar profissional",
-        body: "Convide colegas com um papel definido: gestão, recepção ou corpo clínico. Cada papel tem permissões próprias.",
+        title: "Convidar pessoa",
+        body: "Convide colegas com um papel definido: gestão, profissional ou recepção. Cada papel tem permissões próprias.",
+        example: "Nesta prévia o botão fica desativado.",
       },
     ],
   },
