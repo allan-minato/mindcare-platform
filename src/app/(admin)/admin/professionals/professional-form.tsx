@@ -9,6 +9,7 @@ import {
 } from "react";
 
 import { ImageUploadField } from "@/app/(admin)/admin/media/image-upload-field";
+import { PhotoFocusField } from "@/app/(admin)/admin/sites/photo-focus-field";
 import { useActionToast } from "@/components/portal/toast";
 import {
   type ProfessionalActionState,
@@ -55,6 +56,7 @@ export function ProfessionalForm({
 }: ProfessionalFormProps) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const [photoUrl, setPhotoUrl] = useState(professional?.photo_url ?? "");
+  const [photoFocus, setPhotoFocus] = useState<unknown>(professional?.photo_focus ?? null);
   const formRef = useRef<HTMLFormElement>(null);
   useActionToast(pending, state, portalMode ? "Perfil salvo" : "Cadastro salvo");
 
@@ -250,9 +252,25 @@ export function ProfessionalForm({
               label="Foto"
               value={photoUrl}
               target={{ kind: "professional", professionalId: professional.id }}
-              onChange={setPhotoUrl}
+              onChange={(url) => {
+                // Foto nova: o ponto escolhido para a anterior não vale mais.
+                if (url !== photoUrl) setPhotoFocus(null);
+                setPhotoUrl(url);
+              }}
             />
             <input type="hidden" name="photo_url" value={photoUrl} />
+            <input
+              type="hidden"
+              name="photo_focus"
+              value={photoFocus ? JSON.stringify(photoFocus) : ""}
+            />
+            {photoUrl ? (
+              <PhotoFocusField
+                imageUrl={photoUrl}
+                settings={photoFocus ? { focus: photoFocus } : {}}
+                onSettingsChange={(next) => setPhotoFocus(next.focus ?? null)}
+              />
+            ) : null}
             {state.fieldErrors?.photo_url?.[0] ? (
               <p
                 className={

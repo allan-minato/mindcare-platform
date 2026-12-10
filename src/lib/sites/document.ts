@@ -32,6 +32,8 @@ export const siteDocumentProfessionalSchema = z.object({
   whatsapp: z.string().nullable().optional(),
   email: z.string().nullable().optional(),
   photo_url: z.string().nullable().optional(),
+  /** Ponto de foco da foto de perfil ({x, y} em %); nulo = centro automático. */
+  photo_focus: z.unknown().optional(),
   social_links: z.unknown().optional(),
   office_address: z.unknown().optional(),
   attendance_modes: z.array(z.string()).nullable().optional(),

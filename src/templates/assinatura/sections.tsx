@@ -39,6 +39,7 @@ import {
   whatsappHref,
   type TemplateSectionProps,
 } from "@/templates/shared";
+import { heroPhotoSettings } from "@/lib/sites/blog-page";
 
 export function renderAssinaturaSection(
   section: TemplateSectionProps["section"],
@@ -115,7 +116,7 @@ function HeroSection({ section, document }: TemplateSectionProps) {
         {image ? (
           <figure className="as-hero-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt={hero.name} style={photoFocusStyle(section.settings)} />
+            <img src={image} alt={hero.name} style={photoFocusStyle(heroPhotoSettings(section.settings, Boolean(content.image_url), document))} />
             <span className="as-hero-media-badge" aria-hidden="true">
               <BrandMark document={document} size="sm" decorative />
             </span>

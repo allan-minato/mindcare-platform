@@ -26,6 +26,7 @@ type ProfessionalRow = {
   whatsapp: string | null;
   email: string | null;
   photo_url: string | null;
+  photo_focus: unknown;
   social_links: unknown;
   office_address: unknown;
   attendance_modes: string[] | null;
@@ -164,7 +165,7 @@ async function loadProfessionalById(
   const { data, error } = await supabase
     .from("professionals")
     .select(
-      "id, full_name, professional_name, council, registration_number, specialty_registration, specialty, bio, education, phone, whatsapp, email, photo_url, social_links, office_address, attendance_modes, status, internal_notes, onboarding_completed_at, onboarding_progress, created_at, updated_at",
+      "id, full_name, professional_name, council, registration_number, specialty_registration, specialty, bio, education, phone, whatsapp, email, photo_url, photo_focus, social_links, office_address, attendance_modes, status, internal_notes, onboarding_completed_at, onboarding_progress, created_at, updated_at",
     )
     .eq("id", id)
     .maybeSingle<ProfessionalRow>();
@@ -197,6 +198,7 @@ function mapProfessional(row: ProfessionalRow): Professional {
     whatsapp: row.whatsapp,
     email: row.email,
     photo_url: row.photo_url,
+    photo_focus: asPhotoFocus(row.photo_focus),
     social_links: asStringRecord(row.social_links),
     office_address: asStringRecord(row.office_address),
     attendance_modes: Array.isArray(row.attendance_modes)
@@ -233,6 +235,12 @@ function asOnboardingProgress(value: unknown): OnboardingProgress {
     }
   }
   return progress;
+}
+
+function asPhotoFocus(value: unknown): { x: number; y: number } | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const { x, y } = value as Record<string, unknown>;
+  return typeof x === "number" && typeof y === "number" ? { x, y } : null;
 }
 
 function asStringRecord(value: unknown): Record<string, string> {

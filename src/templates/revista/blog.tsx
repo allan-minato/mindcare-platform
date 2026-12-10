@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import { Markdown } from "@/lib/markdown";
+import { ownerPhotoWithFocus } from "@/lib/sites/blog-page";
 import { BlogIndex, blogIndexCss } from "@/templates/blog/index-page";
 import { BlogRelated, BlogUpdatedNote, blogExtrasCss } from "@/templates/blog/extras";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
@@ -36,7 +37,7 @@ export function RevistaBlogPost({ document, post, banner, basePath = "" }: BlogP
   const name = professionalDisplayName(document.professional);
   const council = formatCouncil(document.professional);
   const specialty = document.professional.specialty?.trim();
-  const photo = document.professional.photo_url?.trim();
+  const photo = ownerPhotoWithFocus(document);
   const whatsapp = whatsappHref(document.professional.whatsapp);
   const date = revistaPostDate(post);
   const time = revistaReadingTime(post);
@@ -75,7 +76,7 @@ export function RevistaBlogPost({ document, post, banner, basePath = "" }: BlogP
         <aside className="rv-narrow rv-post-author" aria-label="Sobre quem escreveu">
           {photo ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={photo} alt="" loading="lazy" decoding="async" />
+            <img src={photo.url} alt="" loading="lazy" decoding="async" style={photo.style} />
           ) : null}
           <div>
             <p className="rv-post-author-name">{name}</p>

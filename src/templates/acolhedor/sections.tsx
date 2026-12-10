@@ -41,6 +41,7 @@ import {
   homeSections,
   sectionHasNavContent,
 } from "@/templates/shared";
+import { heroPhotoSettings } from "@/lib/sites/blog-page";
 
 type SectionProps = {
   section: SiteDocumentSection;
@@ -159,7 +160,7 @@ function HeroSection({ section, document }: SectionProps) {
               src={imageUrl}
               alt={name}
               className="acolhedor-media"
-              style={photoFocusStyle(section.settings)}
+              style={photoFocusStyle(heroPhotoSettings(section.settings, Boolean(content.image_url), document))}
             />
           </div>
         ) : null}

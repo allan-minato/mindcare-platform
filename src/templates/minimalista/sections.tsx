@@ -40,6 +40,7 @@ import {
   whatsappHref,
   type TemplateSectionProps,
 } from "@/templates/shared";
+import { heroPhotoSettings } from "@/lib/sites/blog-page";
 
 export function renderMinimalistaSection(
   section: TemplateSectionProps["section"],
@@ -165,7 +166,7 @@ function HeroSection({ section, document }: TemplateSectionProps) {
         {image ? (
           <figure className="mn-hero-media">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt={hero.name} style={photoFocusStyle(section.settings)} />
+            <img src={image} alt={hero.name} style={photoFocusStyle(heroPhotoSettings(section.settings, Boolean(content.image_url), document))} />
             <figcaption>{hero.name}</figcaption>
           </figure>
         ) : null}

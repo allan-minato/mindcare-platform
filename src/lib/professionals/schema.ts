@@ -22,6 +22,8 @@ export type Professional = {
   whatsapp: string | null;
   email: string | null;
   photo_url: string | null;
+  /** Ponto da foto que fica sempre à vista nos recortes (em %). */
+  photo_focus: PhotoFocusValue | null;
   social_links: {
     instagram?: string;
     linkedin?: string;
@@ -95,6 +97,22 @@ const optionalEmail = z
     { message: "E-mail inválido." },
   );
 
+export type PhotoFocusValue = { x: number; y: number };
+
+/** Campo escondido com o foco em JSON ("" = automático). Valor inválido vira automático. */
+const photoFocusField = z.string().transform((raw): PhotoFocusValue | null => {
+  if (!raw.trim()) return null;
+  try {
+    const value = JSON.parse(raw) as Record<string, unknown>;
+    const ok = (n: unknown): n is number => typeof n === "number" && Number.isFinite(n);
+    if (!ok(value?.x) || !ok(value?.y)) return null;
+    const clamp = (n: number) => Math.round(Math.min(100, Math.max(0, n)));
+    return { x: clamp(value.x), y: clamp(value.y) };
+  } catch {
+    return null;
+  }
+});
+
 export const professionalFormSchema = z
   .object({
     full_name: z
@@ -155,6 +173,7 @@ export const professionalFormSchema = z
     whatsapp: optionalDigits,
     email: optionalEmail,
     photo_url: optionalHttpsUrl,
+    photo_focus: photoFocusField,
     attendance_modes: z.array(z.enum(attendanceModes)).default([]),
     street: z.string().transform(emptyToNull),
     city: z.string().transform(emptyToNull),
@@ -198,6 +217,7 @@ export type ProfessionalWritePayload = {
   whatsapp: string | null;
   email: string | null;
   photo_url: string | null;
+  photo_focus: PhotoFocusValue | null;
   attendance_modes: AttendanceMode[];
   office_address: Professional["office_address"];
   social_links: Professional["social_links"];
@@ -232,6 +252,8 @@ export function toWritePayload(
     whatsapp: values.whatsapp,
     email: values.email,
     photo_url: values.photo_url,
+    // Sem foto, o foco não serve para nada.
+    photo_focus: values.photo_url ? values.photo_focus : null,
     attendance_modes: values.attendance_modes,
     office_address,
     social_links,
@@ -254,6 +276,7 @@ export function parseProfessionalForm(formData: FormData) {
     whatsapp: String(formData.get("whatsapp") ?? ""),
     email: String(formData.get("email") ?? ""),
     photo_url: String(formData.get("photo_url") ?? ""),
+    photo_focus: String(formData.get("photo_focus") ?? ""),
     attendance_modes: formData.getAll("attendance_modes").map(String),
     street: String(formData.get("street") ?? ""),
     city: String(formData.get("city") ?? ""),

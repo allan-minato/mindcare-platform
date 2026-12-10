@@ -39,6 +39,7 @@ import {
   whatsappHref,
   type TemplateSectionProps,
 } from "@/templates/shared";
+import { heroPhotoSettings } from "@/lib/sites/blog-page";
 
 export function renderPremiumSection(
   section: TemplateSectionProps["section"],
@@ -164,7 +165,7 @@ function HeroSection({ section, document }: TemplateSectionProps) {
         {image ? (
           <div className="premium-hero-media-wrap">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={image} alt={hero.name} className="premium-hero-media" style={photoFocusStyle(section.settings)} />
+            <img src={image} alt={hero.name} className="premium-hero-media" style={photoFocusStyle(heroPhotoSettings(section.settings, Boolean(content.image_url), document))} />
             {specialty ? (
               <div className="premium-hero-seal" aria-hidden="true">
                 {specialty.length > 60 ? `${specialty.slice(0, 57)}…` : specialty}

@@ -41,6 +41,7 @@ import {
   whatsappHref,
   type TemplateSectionProps,
 } from "@/templates/shared";
+import { heroPhotoSettings } from "@/lib/sites/blog-page";
 
 export function renderRevistaSection(
   section: TemplateSectionProps["section"],
@@ -170,7 +171,7 @@ function HeroSection({ section, document }: TemplateSectionProps) {
                 alt={hero.name}
                 fetchPriority="high"
                 decoding="async"
-                style={photoFocusStyle(section.settings)}
+                style={photoFocusStyle(heroPhotoSettings(section.settings, Boolean(content.image_url), document))}
               />
             </div>
             {council || attendance ? (

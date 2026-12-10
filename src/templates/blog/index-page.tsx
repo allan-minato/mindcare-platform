@@ -1,4 +1,4 @@
-import { blogPageLook, ownerPhoto } from "@/lib/sites/blog-page";
+import { blogPageLook, ownerPhotoWithFocus } from "@/lib/sites/blog-page";
 import type { SiteDocument, SiteDocumentBlogPost } from "@/lib/sites/document";
 import { professionalDisplayName } from "@/lib/sites/document";
 import { ScrollReveal } from "@/templates/scroll-reveal";
@@ -39,7 +39,7 @@ export function blogHeroImage(document: SiteDocument): string | null {
   if (settings.image === "custom" && typeof settings.image_url === "string" && settings.image_url) {
     return settings.image_url;
   }
-  return ownerPhoto(document);
+  return ownerPhotoWithFocus(document)?.url ?? null;
 }
 
 export function BlogIndex({
@@ -53,6 +53,9 @@ export function BlogIndex({
   const title = blog.title && blog.title !== "Blog" ? blog.title : BLOG_DEFAULT_TITLE;
   const name = professionalDisplayName(professional);
   const heroImage = blogHeroImage(document);
+  // O foco só vale para a sua foto; a imagem enviada em "Outra imagem" segue centralizada.
+  const owner = ownerPhotoWithFocus(document);
+  const heroStyle = owner && owner.url === heroImage ? owner.style : undefined;
   const look = blogPageLook(blogSettings(document));
 
   return (
@@ -71,7 +74,7 @@ export function BlogIndex({
           <h1 className="blogi-title">{title}</h1>
           {heroImage ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={heroImage} alt={name} className="blogi-photo" />
+            <img src={heroImage} alt={name} className="blogi-photo" style={heroStyle} />
           ) : null}
           {blog.intro ? <p className="blogi-intro">{blog.intro}</p> : null}
         </div>
