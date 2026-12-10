@@ -180,16 +180,16 @@ export const BETA_MODULES: BetaModule[] = [
   {
     slug: "contatos",
     group: "pacientes",
-    title: "Pacientes e interessados",
+    title: "Pacientes",
     shortLabel: "Pacientes",
     badge: "BETA",
     phase: "Etapa 1",
     summary:
-      "A ficha de cada pessoa, do primeiro contato pelo site, WhatsApp ou indicação até virar paciente, com origem e consentimento.",
+      "A ficha de cada pessoa que você acompanha: próxima sessão, histórico, financeiro, documentos e consentimentos, com alerta para quem precisa de atenção.",
     highlights: [
-      "Quem escreve pelo site já entra na lista, sem digitar nada",
-      "Origem, demanda, modalidade e observações iniciais",
-      "Registro de consentimento para comunicação (LGPD)",
+      "Quem chega pelo site ou pelo funil já entra com os dados preenchidos",
+      "Histórico de sessões, faltas, pagamentos e mensagens em ordem",
+      "Contrato, consentimento LGPD e ficha inicial com o que ainda falta",
     ],
   },
   {

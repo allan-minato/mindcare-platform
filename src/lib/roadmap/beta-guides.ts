@@ -145,67 +145,63 @@ export const BETA_GUIDES: Record<BetaModuleSlug, BetaModuleGuide> = {
   },
 
   contatos: {
-    timeSavedDetail: "sem caçar mensagens entre e-mail, Instagram e WhatsApp",
-    lead: "Quem escreve pelo site, pelo blog, pelo Instagram ou chega por indicação cai no mesmo lugar, com a mensagem, a origem e o consentimento registrados. Você para de depender da memória e de prints.",
+    timeSavedDetail: "sem procurar dados entre planilha, agenda, WhatsApp e banco",
+    lead: "Cada pessoa que você acompanha tem uma ficha com a próxima sessão, o histórico, o financeiro e os documentos. Quem precisa de atenção aparece sozinho, sem depender da sua memória.",
     routine: [
       {
         moment: "Segunda, antes do primeiro paciente",
-        before:
-          "Abrir e-mail, direct e WhatsApp para descobrir quem escreveu no fim de semana.",
-        after:
-          "Filtrar por “Novo” e ver as 3 pessoas que chegaram, com a mensagem de cada uma.",
+        before: "Lembrar de cabeça quem faltou, quem está devendo e quem sumiu.",
+        after: "O grupo “Precisam de atenção” mostra as faltas seguidas e os pagamentos em aberto.",
       },
       {
         moment: "No intervalo entre duas sessões",
-        before: "Reler a conversa inteira para lembrar o que a pessoa pediu.",
-        after:
-          "O painel mostra a demanda e sugere o próximo passo; você responde em 2 minutos.",
+        before: "Procurar em vários lugares a frequência, o valor combinado e o telefone.",
+        after: "A ficha reúne tudo, com o histórico de sessões, pagamentos e mensagens em ordem.",
       },
       {
-        moment: "No fechamento do mês",
-        before: "Não saber de onde vieram os novos pacientes.",
-        after:
-          "Ver que o blog trouxe 6 dos 9 contatos da semana e decidir escrever mais artigos.",
+        moment: "Na primeira sessão",
+        before: "Descobrir na hora que o contrato ou a ficha inicial ainda não foram preenchidos.",
+        after: "A aba “Documentos” mostra o que já está assinado e o que falta, antes de a pessoa chegar.",
       },
     ],
     steps: [
       {
         target: "kpis",
-        title: "Indicadores da semana",
-        body: "Quatro números para saber, num relance, como está a procura: quantas pessoas estão ativas, quantas chegaram, quanto você demora para responder e quantas autorizaram contato.",
-        example:
-          "Se o tempo de resposta passar de um dia, é sinal de que vale reservar 15 minutos fixos para retornos.",
+        title: "Seu consultório em números",
+        body: "Quantas pessoas você acompanha, quantas chegaram no mês, quanto tempo em média elas ficam e quantas pedem um olhar seu agora.",
       },
       {
         target: "filtros",
-        title: "Busca e filtros por status",
-        body: "Digite um nome, uma origem (“Blog”, “Indicação”) ou uma demanda (“ansiedade”). Os botões separam quem é novo, quem está em conversa e quem já agendou.",
-        example:
-          "Experimente agora: clique em “Novo” para ver só quem ainda espera a primeira resposta.",
+        title: "Busca e grupos",
+        body: "Procure por nome, origem ou foco do trabalho. Os grupos separam quem está em acompanhamento, quem é novo, quem está em pausa ou teve alta.",
+        example: "Clique em “Precisam de atenção”: aparecem só faltas seguidas e pagamentos em aberto.",
       },
       {
         target: "lista",
-        title: "Lista de pacientes e interessados",
-        body: "Cada linha reúne a pessoa, por onde ela chegou, o que procura, a modalidade e a última atualização. Clique numa linha para abrir os detalhes ao lado.",
-        example:
-          "Lucas veio de um artigo sobre comunicação no casal: você já sabe o assunto antes de responder.",
+        title: "Lista de pacientes",
+        body: "Cada linha mostra a próxima sessão, há quanto tempo a pessoa está com você e como está o financeiro. O ponto laranja indica que algo precisa da sua atenção.",
       },
       {
         target: "detalhe",
-        title: "Painel de detalhe",
-        body: "Mostra a mensagem que a pessoa enviou, os contatos dela, o selo de consentimento (LGPD) e uma próxima ação sugerida a partir do status.",
-        example:
-          "Para a Mariana, a sugestão é enviar horários de terça ou quinta após 19h, como ela pediu.",
+        title: "Ficha do paciente",
+        body: "Ao clicar numa pessoa, a ficha mostra o foco do trabalho, frequência, valor, de onde ela veio e o contato de emergência, com o alerta no topo quando houver.",
+        example: "Juliana está com a mensalidade de novembro em aberto há 8 dias.",
+      },
+      {
+        target: "abas",
+        title: "Histórico e documentos",
+        body: "“Histórico” junta sessões, faltas, pagamentos e mensagens em ordem. “Documentos” mostra contrato, consentimento LGPD e ficha inicial, com o que ainda falta.",
+        example: "Abra a Camila em “Documentos”: o contrato fica para assinar na 1ª sessão.",
       },
       {
         target: "acoes-detalhe",
         title: "Próximos passos",
-        body: "Daqui você leva a pessoa para o funil do CRM ou já marca a primeira sessão na agenda, sem copiar dados de um lugar para outro.",
+        body: "Daqui você abre o prontuário, marca uma sessão ou fala pelo WhatsApp, sem copiar dados de um lugar para outro.",
       },
       {
         target: "acoes",
         title: "Cadastrar e exportar",
-        body: "“Novo contato” serve para quem chegou por telefone ou pessoalmente. “Exportar CSV” leva sua lista para uma planilha quando você precisar.",
+        body: "“Novo paciente” serve para quem chegou por telefone ou pessoalmente. “Exportar” leva sua lista para uma planilha quando você precisar.",
         example: "Nesta prévia os botões ficam desativados: nada é gravado.",
       },
     ],

@@ -10,7 +10,6 @@ import {
   IconMessageCircle,
   IconPlus,
   IconRefresh,
-  IconShield,
   IconTrendingUp,
 } from "@/components/portal/icons";
 import type { BetaModuleSlug } from "@/lib/roadmap/beta-modules";
@@ -39,279 +38,487 @@ export function InteractiveBetaMock({ slug }: { slug: BetaModuleSlug }) {
 }
 
 /* ==========================================================================
-   1. CONTATOS
+   1. CONTATOS → "Pacientes"
+   Cadastro de quem você acompanha: lista com próxima sessão, tempo de
+   acompanhamento e situação financeira; quem precisa de atenção em destaque;
+   ficha com resumo, histórico e documentos/consentimentos.
    ========================================================================== */
-const CONTACTS_DATA = [
+type PatientStatus = "ativo" | "novo" | "pausado" | "alta";
+type PatientEvent = { when: string; text: string; kind: "sessao" | "falta" | "pagamento" | "mensagem" | "documento" | "cadastro" };
+type PatientDoc = { name: string; done: boolean; detail: string };
+type Patient = {
+  id: string;
+  name: string;
+  age: string;
+  status: PatientStatus;
+  attention?: string;
+  modality: "Online" | "Presencial";
+  phone: string;
+  origin: string;
+  since: string;
+  sessions: number;
+  frequency: string;
+  next: string;
+  payment: { label: string; tone: "ok" | "warn" | "muted" | "info" };
+  plan: string;
+  focus: string;
+  emergency: string;
+  history: PatientEvent[];
+  docs: PatientDoc[];
+};
+
+const PATIENT_STATUS_LABEL: Record<PatientStatus, string> = {
+  ativo: "Em acompanhamento",
+  novo: "Novo",
+  pausado: "Pausado",
+  alta: "Alta",
+};
+
+const PATIENT_STATUS_TONE: Record<PatientStatus, string> = {
+  ativo: "ok",
+  novo: "info",
+  pausado: "muted",
+  alta: "muted",
+};
+
+const BASE_DOCS: PatientDoc[] = [
+  { name: "Contrato terapêutico", done: true, detail: "Assinado digitalmente" },
+  { name: "Consentimento LGPD", done: true, detail: "Dados de saúde · registrado" },
+  { name: "Mensagens pelo WhatsApp", done: true, detail: "Autorizou lembretes" },
+  { name: "Ficha inicial (anamnese)", done: true, detail: "Preenchida antes da 1ª sessão" },
+];
+
+const PATIENTS: Patient[] = [
   {
-    id: "mc",
-    initials: "MC",
-    name: "Mariana Costa",
-    email: "mariana.costa@email.com",
-    phone: "(11) 98412-3301",
-    origin: "Site · Formulário",
-    topic: "Ansiedade e rotina",
-    modality: "Online",
-    updated: "Hoje, 10:15",
-    status: "Novo" as const,
-    tone: "info",
-    message:
-      "Olá, vi seu site e gostei muito da abordagem. Procuro atendimento online no período da noite para lidar com ansiedade no trabalho.",
-    suggestion:
-      "Enviar horários disponíveis de terça ou quinta após 19h via WhatsApp.",
+    id: "jp",
+    name: "Juliana Prado",
+    age: "31 anos",
+    status: "ativo",
+    attention: "Mensalidade de novembro em aberto há 8 dias",
+    modality: "Presencial",
+    phone: "(11) 99540-4410",
+    origin: "Instagram",
+    since: "jan/2025",
+    sessions: 41,
+    frequency: "Semanal · terça 15h",
+    next: "Hoje, 15:00",
+    payment: { label: "Em aberto", tone: "warn" },
+    plan: "Mensal · R$ 880",
+    focus: "Luto e reorganização da rotina",
+    emergency: "Marcos Prado (irmão)",
+    history: [
+      { when: "Hoje, 09:00", text: "Lembrete de 24h enviado · sem resposta", kind: "mensagem" },
+      { when: "1 dez", text: "Sessão 41 · evolução registrada", kind: "sessao" },
+      { when: "1 dez", text: "Cobrança de novembro enviada (Pix)", kind: "pagamento" },
+      { when: "24 nov", text: "Sessão 40 · evolução registrada", kind: "sessao" },
+    ],
+    docs: BASE_DOCS,
   },
   {
-    id: "rm",
-    initials: "RM",
-    name: "Rafael Mendes",
-    email: "rafael.mendes@email.com",
-    phone: "(11) 97220-8814",
-    origin: "WhatsApp",
-    topic: "Transição de carreira",
+    id: "gs",
+    name: "Gabriel Souza",
+    age: "26 anos",
+    status: "ativo",
+    attention: "2 faltas seguidas · sem resposta à remarcação",
     modality: "Online",
-    updated: "Hoje, 08:40",
-    status: "Em conversa" as const,
-    tone: "warn",
-    message:
-      "Estou mudando de área profissional e sentindo muita sobrecarga nas decisões. Gostaria de entender como funciona a primeira sessão.",
-    suggestion: "Retornar amanhã às 10h para confirmar o horário de sexta-feira.",
+    phone: "(11) 97781-2290",
+    origin: "Site · formulário",
+    since: "jun/2026",
+    sessions: 19,
+    frequency: "Semanal · segunda 18h",
+    next: "A remarcar",
+    payment: { label: "Em dia", tone: "ok" },
+    plan: "Por sessão · R$ 220",
+    focus: "Ansiedade e primeiro emprego",
+    emergency: "Rita Souza (mãe)",
+    history: [
+      { when: "Ontem, 18:00", text: "Faltou · cobrada pela regra de 24h", kind: "falta" },
+      { when: "Ontem, 18:20", text: "Link de remarcação enviado", kind: "mensagem" },
+      { when: "30 nov", text: "Faltou · avisou depois do horário", kind: "falta" },
+      { when: "23 nov", text: "Sessão 19 · evolução registrada", kind: "sessao" },
+    ],
+    docs: BASE_DOCS,
   },
   {
     id: "cd",
-    initials: "CD",
     name: "Camila Duarte",
-    email: "camila.duarte@email.com",
+    age: "29 anos",
+    status: "novo",
+    modality: "Presencial",
     phone: "(11) 99104-5520",
-    origin: "Indicação",
-    topic: "Avaliação inicial",
-    modality: "Presencial",
-    updated: "Ontem",
-    status: "Agendado" as const,
-    tone: "ok",
-    message:
-      "Fui indicada pela Ana Paula. Prefiro atendimento presencial no período da tarde.",
-    suggestion: "1ª sessão confirmada para quinta-feira às 14:00 (Sala 01).",
+    origin: "Indicação · Ana Paula",
+    since: "dez/2026",
+    sessions: 0,
+    frequency: "A combinar na 1ª sessão",
+    next: "Hoje, 14:00 · 1ª sessão",
+    payment: { label: "Pago (Pix)", tone: "ok" },
+    plan: "Por sessão · R$ 220",
+    focus: "Avaliação inicial · ansiedade no trabalho",
+    emergency: "Não informado",
+    history: [
+      { when: "Hoje, 09:12", text: "Confirmou a sessão pelo WhatsApp", kind: "mensagem" },
+      { when: "3 dez", text: "Preencheu a ficha inicial", kind: "documento" },
+      { when: "2 dez", text: "Escolheu o horário no seu link", kind: "cadastro" },
+      { when: "2 dez", text: "Chegou pelo funil · indicação da Ana Paula", kind: "cadastro" },
+    ],
+    docs: [
+      { name: "Contrato terapêutico", done: false, detail: "Assinar na 1ª sessão" },
+      { name: "Consentimento LGPD", done: true, detail: "Aceito no agendamento" },
+      { name: "Mensagens pelo WhatsApp", done: true, detail: "Autorizou lembretes" },
+      { name: "Ficha inicial (anamnese)", done: true, detail: "Preenchida em 3 dez" },
+    ],
   },
   {
-    id: "lf",
-    initials: "LF",
-    name: "Lucas Ferreira",
-    email: "lucas.ferreira@email.com",
-    phone: "(11) 96331-1908",
-    origin: "Blog · Artigo SEO",
-    topic: "Terapia de casal",
-    modality: "Presencial",
-    updated: "Há 2 dias",
-    status: "Novo" as const,
-    tone: "info",
-    message:
-      "Li o artigo sobre comunicação em relacionamentos no seu blog e gostaria de saber disponibilidade para terapia de casal.",
-    suggestion: "Enviar breve explicação sobre sessões de casal e valores.",
-  },
-  {
-    id: "bl",
-    initials: "BL",
-    name: "Beatriz Lima",
-    email: "beatriz.lima@email.com",
-    phone: "(11) 99540-4410",
-    origin: "Instagram · Bio",
-    topic: "Autoconhecimento",
+    id: "ap",
+    name: "Ana Paula Rocha",
+    age: "34 anos",
+    status: "ativo",
     modality: "Online",
-    updated: "Há 3 dias",
-    status: "Em conversa" as const,
-    tone: "warn",
-    message:
-      "Acompanho seu conteúdo no Instagram e quero começar terapia semanal online.",
-    suggestion: "Aguardando escolha entre segunda 18h ou quarta 19h.",
+    phone: "(11) 98412-3301",
+    origin: "Site · Google",
+    since: "mar/2024",
+    sessions: 82,
+    frequency: "Semanal · terça 8h",
+    next: "Ter 15 dez, 08:00",
+    payment: { label: "Em dia", tone: "ok" },
+    plan: "Mensal · R$ 880",
+    focus: "Ansiedade e limites no trabalho",
+    emergency: "Felipe Rocha (marido)",
+    history: [
+      { when: "Hoje, 08:00", text: "Sessão 82 · evolução registrada", kind: "sessao" },
+      { when: "1 dez", text: "Mensalidade de dezembro paga (Pix)", kind: "pagamento" },
+      { when: "1 dez", text: "Sessão 81 · evolução registrada", kind: "sessao" },
+      { when: "15 nov", text: "Indicou Camila Duarte", kind: "cadastro" },
+    ],
+    docs: BASE_DOCS,
+  },
+  {
+    id: "rs",
+    name: "Ricardo Silva",
+    age: "45 anos",
+    status: "ativo",
+    modality: "Presencial",
+    phone: "(11) 96220-1180",
+    origin: "Indicação médica",
+    since: "ago/2023",
+    sessions: 118,
+    frequency: "Semanal · terça 9h",
+    next: "Ter 15 dez, 09:00",
+    payment: { label: "Reembolso", tone: "info" },
+    plan: "Por sessão · recibo mensal",
+    focus: "Manutenção · depressão em remissão",
+    emergency: "Clara Silva (esposa)",
+    history: [
+      { when: "Hoje, 09:00", text: "Sessão 118 · evolução registrada", kind: "sessao" },
+      { when: "1 dez", text: "Recibo de novembro enviado para reembolso", kind: "documento" },
+      { when: "1 dez", text: "Sessão 117 · evolução registrada", kind: "sessao" },
+    ],
+    docs: BASE_DOCS,
+  },
+  {
+    id: "lp",
+    name: "Lucas e Paula Ferreira",
+    age: "Casal",
+    status: "ativo",
+    modality: "Online",
+    phone: "(11) 96331-1908",
+    origin: "Blog · artigo",
+    since: "set/2026",
+    sessions: 7,
+    frequency: "Quinzenal · terça 17h",
+    next: "Hoje, 17:00",
+    payment: { label: "Em dia", tone: "ok" },
+    plan: "Por sessão · R$ 320 (80 min)",
+    focus: "Comunicação e divisão de tarefas",
+    emergency: "—",
+    history: [
+      { when: "24 nov", text: "Sessão 7 · evolução registrada", kind: "sessao" },
+      { when: "24 nov", text: "Pagamento recebido (cartão)", kind: "pagamento" },
+      { when: "10 set", text: "Chegaram pelo artigo sobre comunicação no casal", kind: "cadastro" },
+    ],
+    docs: BASE_DOCS,
+  },
+  {
+    id: "mv",
+    name: "Marcos Vieira",
+    age: "52 anos",
+    status: "pausado",
+    modality: "Online",
+    phone: "(11) 98870-4471",
+    origin: "Indicação",
+    since: "fev/2025",
+    sessions: 33,
+    frequency: "Pausa combinada",
+    next: "Retorno previsto em fev",
+    payment: { label: "Sem cobrança", tone: "muted" },
+    plan: "Por sessão · R$ 220",
+    focus: "Transição para a aposentadoria",
+    emergency: "Lúcia Vieira (esposa)",
+    history: [
+      { when: "20 out", text: "Pausa combinada · viagem de 3 meses", kind: "cadastro" },
+      { when: "20 out", text: "Sessão 33 · evolução registrada", kind: "sessao" },
+    ],
+    docs: BASE_DOCS,
+  },
+  {
+    id: "ta",
+    name: "Teresa Alves",
+    age: "40 anos",
+    status: "alta",
+    modality: "Presencial",
+    phone: "(11) 99981-3310",
+    origin: "Site · Google",
+    since: "mai/2024",
+    sessions: 64,
+    frequency: "Encerrado",
+    next: "—",
+    payment: { label: "Quitado", tone: "muted" },
+    plan: "Mensal",
+    focus: "Pânico · objetivos alcançados",
+    emergency: "—",
+    history: [
+      { when: "16 set", text: "Alta combinada · relatório de encerramento", kind: "documento" },
+      { when: "16 set", text: "Sessão 64 · última sessão", kind: "sessao" },
+    ],
+    docs: BASE_DOCS,
   },
 ];
 
+const PATIENT_SEGMENTS = [
+  { id: "todos", label: "Todos" },
+  { id: "atencao", label: "Precisam de atenção" },
+  { id: "ativo", label: "Em acompanhamento" },
+  { id: "novo", label: "Novos" },
+  { id: "inativos", label: "Pausa e alta" },
+] as const;
+type PatientSegment = (typeof PATIENT_SEGMENTS)[number]["id"];
+
+function inSegment(p: Patient, segment: PatientSegment) {
+  if (segment === "todos") return true;
+  if (segment === "atencao") return Boolean(p.attention);
+  if (segment === "inativos") return p.status === "pausado" || p.status === "alta";
+  return p.status === segment;
+}
+
+function initialsOf(name: string) {
+  if (name.includes(" e ")) {
+    return name.split(" e ").map((part) => part.trim()[0]).join("");
+  }
+  const words = name.split(" ");
+  return `${words[0]![0]}${words[words.length - 1]![0]}`;
+}
+
 function ContatosInteractive() {
   const [query, setQuery] = useState("");
-  const [statusFilter, setStatusFilter] = useState<string>("Todos");
-  const [selectedId, setSelectedId] = useState("mc");
+  const [segment, setSegment] = useState<PatientSegment>("todos");
+  const [selectedId, setSelectedId] = useState("jp");
+  const [tab, setTab] = useState<"resumo" | "historico" | "documentos">("resumo");
 
-  const filtered = CONTACTS_DATA.filter((c) => {
-    const matchStatus = statusFilter === "Todos" || c.status === statusFilter;
-    const q = query.trim().toLowerCase();
-    const matchQuery =
-      !q ||
-      c.name.toLowerCase().includes(q) ||
-      c.origin.toLowerCase().includes(q) ||
-      c.topic.toLowerCase().includes(q);
-    return matchStatus && matchQuery;
-  });
-
-  const selected =
-    CONTACTS_DATA.find((c) => c.id === selectedId) ?? CONTACTS_DATA[0]!;
+  const q = query.trim().toLowerCase();
+  const filtered = PATIENTS.filter(
+    (p) =>
+      inSegment(p, segment) &&
+      (!q || [p.name, p.origin, p.focus].some((v) => v.toLowerCase().includes(q))),
+  );
+  const selected = PATIENTS.find((p) => p.id === selectedId) ?? PATIENTS[0];
+  const pendingDocs = selected.docs.filter((d) => !d.done).length;
+  const count = (s: PatientSegment) => PATIENTS.filter((p) => inSegment(p, s)).length;
 
   return (
-    <div className="beta-mock">
-      <div className="beta-mock-toolbar">
+    <div className="beta-mock pt">
+      <div className="ag-toolbar">
         <div>
-          <h3 className="beta-mock-title">Pacientes e interessados</h3>
-          <p className="beta-mock-sub">
-            Selecione qualquer registro para inspecionar origem, demanda e consentimento LGPD
-          </p>
+          <h3 className="ag-title">Pacientes</h3>
+          <p className="ag-sub">Quem você acompanha, com histórico, financeiro e documentos num só lugar.</p>
         </div>
-        <div className="beta-actions-row" data-tour="acoes">
-          <button
-            type="button"
-            className="portal-btn portal-btn-ghost portal-btn-sm"
-            disabled
-          >
-            Exportar CSV
-          </button>
-          <button
-            type="button"
-            className="portal-btn portal-btn-primary portal-btn-sm"
-            disabled
-          >
+        <div className="ag-toolbar-actions" data-tour="acoes">
+          <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>Exportar</button>
+          <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
             <IconPlus size={14} />
-            <span>Novo contato</span>
+            <span>Novo paciente</span>
           </button>
         </div>
       </div>
 
-      <div className="beta-kpis" data-tour="kpis">
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Contatos ativos</span>
-          <strong>48</strong>
-          <span className="beta-kpi-delta beta-delta-ok">+12 este mês</span>
+      <div className="md-kpis" data-tour="kpis">
+        <div className="md-kpi">
+          <span className="md-kpi-label">Em acompanhamento</span>
+          <strong>32</strong>
+          <span className="md-kpi-foot">24 semanais · 8 quinzenais</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Novos na semana</span>
-          <strong>9</strong>
-          <span className="beta-kpi-delta">6 vindos do site / blog</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Novos no mês</span>
+          <strong>5</strong>
+          <span className="md-kpi-foot md-ok">3 chegaram pelo site</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Tempo médio de resposta</span>
-          <strong>1h 20m</strong>
-          <span className="beta-kpi-delta beta-delta-ok">Dentro da meta</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Tempo médio de acompanhamento</span>
+          <strong>14 meses</strong>
+          <span className="md-kpi-foot">Alta média após 1 ano e meio</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Consentimento LGPD</span>
-          <strong>96%</strong>
-          <span className="beta-kpi-delta">Opt-in registrado</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Precisam de atenção</span>
+          <strong className="md-warn">{count("atencao")}</strong>
+          <span className="md-kpi-foot">Faltas seguidas ou pagamento em aberto</span>
         </div>
       </div>
 
-      <div className="beta-filter-bar" data-tour="filtros">
+      <div className="pt-filters" data-tour="filtros">
         <input
-          type="text"
+          type="search"
           className="beta-search-input"
-          placeholder="Buscar por nome, origem ou demanda…"
+          placeholder="Buscar por nome, origem ou foco do trabalho…"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          aria-label="Buscar contatos"
+          aria-label="Buscar pacientes"
         />
-        <div className="beta-pills">
-          {["Todos", "Novo", "Em conversa", "Agendado"].map((st) => (
+        <div className="pt-segments" role="tablist" aria-label="Filtrar pacientes">
+          {PATIENT_SEGMENTS.map((s) => (
             <button
-              key={st}
+              key={s.id}
               type="button"
-              onClick={() => setStatusFilter(st)}
-              className={`beta-pill beta-pill-btn ${
-                statusFilter === st ? "beta-pill-active" : ""
-              }`}
+              role="tab"
+              aria-selected={segment === s.id}
+              className="pt-segment"
+              data-attention={s.id === "atencao" ? "true" : undefined}
+              onClick={() => setSegment(s.id)}
             >
-              {st}
+              {s.label}
+              <span>{count(s.id)}</span>
             </button>
           ))}
         </div>
       </div>
 
-      <div className="beta-split">
-        <div className="beta-mock-table" data-tour="lista">
-          <div className="beta-mock-row beta-mock-row-head">
-            <span>Contato</span>
-            <span>Origem</span>
-            <span>Demanda</span>
-            <span>Atualização</span>
-            <span>Status</span>
+      <div className="pt-layout">
+        <section className="md-panel pt-list" data-tour="lista" aria-label="Lista de pacientes">
+          <div className="pt-row pt-row-head" aria-hidden="true">
+            <span>Paciente</span>
+            <span>Próxima sessão</span>
+            <span>Acompanhamento</span>
+            <span>Financeiro</span>
           </div>
           {filtered.length === 0 ? (
-            <div className="p-6 text-center text-sm text-[var(--portal-muted)]">
-              Nenhum contato fictício corresponde ao filtro atual.
-            </div>
+            <p className="pt-empty">Ninguém da demonstração corresponde a essa busca.</p>
           ) : (
-            filtered.map((c) => (
+            filtered.map((p) => (
               <button
-                key={c.id}
+                key={p.id}
                 type="button"
-                onClick={() => setSelectedId(c.id)}
-                className={`beta-mock-row beta-mock-row-btn ${
-                  c.id === selected.id ? "beta-row-selected" : ""
-                }`}
+                className="pt-row"
+                aria-pressed={p.id === selected.id}
+                data-dim={p.status === "pausado" || p.status === "alta" ? "true" : undefined}
+                onClick={() => {
+                  setSelectedId(p.id);
+                  setTab("resumo");
+                }}
               >
-                <div className="beta-person">
-                  <span className="beta-avatar">{c.initials}</span>
-                  <div className="min-w-0">
-                    <strong className="block truncate">{c.name}</strong>
-                    <span className="beta-subline">{c.phone}</span>
-                  </div>
-                </div>
-                <span className="text-[var(--portal-ink-soft)]">{c.origin}</span>
-                <div>
-                  <span>{c.topic}</span>
-                  <span className="beta-subline">{c.modality}</span>
-                </div>
-                <span className="beta-subline">{c.updated}</span>
-                <span className={`beta-status beta-status-${c.tone}`}>
-                  {c.status}
+                <span className="pt-person">
+                  <span className="md-avatar" aria-hidden="true">{initialsOf(p.name)}</span>
+                  <span className="pt-person-text">
+                    <strong>
+                      {p.name}
+                      {p.attention ? <i className="pt-flag" aria-label="Precisa de atenção" /> : null}
+                    </strong>
+                    <span>
+                      {p.status === "ativo" ? `${p.age} · ${p.modality}` : `${PATIENT_STATUS_LABEL[p.status]} · ${p.modality}`}
+                    </span>
+                  </span>
+                </span>
+                <span className="pt-cell" data-label="Próxima">{p.next}</span>
+                <span className="pt-cell" data-label="Desde">
+                  desde {p.since}
+                  <small>{p.sessions ? `${p.sessions} sessões` : "1ª sessão"}</small>
+                </span>
+                <span className="pt-cell">
+                  <span className={`beta-status beta-status-${p.payment.tone}`}>{p.payment.label}</span>
                 </span>
               </button>
             ))
           )}
-        </div>
+        </section>
 
-        <aside className="beta-detail-panel" data-tour="detalhe">
-          <div className="beta-detail-head">
-            <span className="beta-avatar beta-avatar-lg">
-              {selected.initials}
-            </span>
+        <section className="md-panel pt-detail" data-tour="detalhe" aria-live="polite">
+          <div className="pt-detail-head">
+            <span className="md-avatar md-avatar-lg" aria-hidden="true">{initialsOf(selected.name)}</span>
             <div className="min-w-0">
-              <strong className="block truncate">{selected.name}</strong>
-              <span className="beta-subline truncate">
-                {selected.phone} · {selected.email}
+              <strong className="md-session-name">{selected.name}</strong>
+              <span className="md-session-meta">{selected.age} · {selected.phone}</span>
+              <span className={`beta-status beta-status-${PATIENT_STATUS_TONE[selected.status]} pt-detail-status`}>
+                {PATIENT_STATUS_LABEL[selected.status]}
               </span>
             </div>
           </div>
-          <div className="beta-detail-tags">
-            <span className="beta-pill">{selected.origin}</span>
-            <span className="beta-pill">{selected.modality}</span>
-            <span className="beta-status beta-status-ok">
-              <IconShield size={12} />
-              <span>LGPD OK</span>
-            </span>
+
+          {selected.attention ? (
+            <p className="pt-alert">
+              <i aria-hidden="true" />
+              {selected.attention}
+            </p>
+          ) : null}
+
+          <div className="pt-tabs" role="tablist" data-tour="abas">
+            {([
+              ["resumo", "Resumo"],
+              ["historico", "Histórico"],
+              ["documentos", pendingDocs ? `Documentos · ${pendingDocs}` : "Documentos"],
+            ] as const).map(([id, label]) => (
+              <button key={id} type="button" role="tab" aria-selected={tab === id} onClick={() => setTab(id)}>
+                {label}
+              </button>
+            ))}
           </div>
-          <div className="beta-detail-block">
-            <span className="beta-detail-label">Mensagem recebida</span>
-            <p className="beta-detail-text">“{selected.message}”</p>
-          </div>
-          <div className="beta-detail-block">
-            <span className="beta-detail-label">Próxima ação sugerida</span>
-            <p className="beta-detail-text">{selected.suggestion}</p>
-          </div>
-          <div
-            className="beta-actions-row pt-1 border-t border-[var(--portal-line)]"
-            data-tour="acoes-detalhe"
-          >
-            <button
-              type="button"
-              className="portal-btn portal-btn-primary portal-btn-sm"
-              disabled
-            >
-              Mover para CRM
+
+          {tab === "resumo" ? (
+            <dl className="md-facts">
+              <div><dt>Foco do trabalho</dt><dd>{selected.focus}</dd></div>
+              <div><dt>Frequência</dt><dd>{selected.frequency}</dd></div>
+              <div><dt>Próxima sessão</dt><dd>{selected.next}</dd></div>
+              <div><dt>Acompanhamento</dt><dd>desde {selected.since} · {selected.sessions} sessões</dd></div>
+              <div><dt>Valor</dt><dd>{selected.plan}</dd></div>
+              <div><dt>Chegou por</dt><dd>{selected.origin}</dd></div>
+              <div><dt>Emergência</dt><dd>{selected.emergency}</dd></div>
+            </dl>
+          ) : tab === "historico" ? (
+            <ol className="pt-timeline">
+              {selected.history.map((e, index) => (
+                <li key={index} data-kind={e.kind}>
+                  <span>{e.when}</span>
+                  {e.text}
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <ul className="pt-docs">
+              {selected.docs.map((d) => (
+                <li key={d.name} data-done={d.done ? "true" : "false"}>
+                  <span className="pt-doc-icon" aria-hidden="true">
+                    {d.done ? <IconCheck size={13} /> : "!"}
+                  </span>
+                  <span>
+                    <strong>{d.name}</strong>
+                    <small>{d.detail}</small>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          <div className="md-session-actions" data-tour="acoes-detalhe">
+            <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
+              <IconFileText size={14} />
+              <span>Abrir prontuário</span>
             </button>
-            <button
-              type="button"
-              className="portal-btn portal-btn-ghost portal-btn-sm"
-              disabled
-            >
-              Agendar sessão
+            <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>
+              <IconCalendar size={14} />
+              <span>Agendar</span>
+            </button>
+            <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>
+              <IconMessageCircle size={14} />
+              <span>WhatsApp</span>
             </button>
           </div>
-        </aside>
+        </section>
       </div>
     </div>
   );
