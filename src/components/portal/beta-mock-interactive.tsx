@@ -800,201 +800,347 @@ function AgendamentoInteractive() {
 
 /* ==========================================================================
    4. WHATSAPP
+   Mensagens automáticas organizadas pela jornada do paciente. Cada fluxo
+   mostra quando sai, para quem, o modelo com os campos automáticos e o que
+   acontece com a resposta; ao lado, a conversa num celular.
    ========================================================================== */
-const WA_FLOWS = [
+type WaStage = "chegada" | "antes" | "depois";
+type WaMessage = { dir: "in" | "out"; text: string; time: string; auto?: boolean };
+type WaFlow = {
+  id: string;
+  stage: WaStage;
+  name: string;
+  trigger: string;
+  timing: string;
+  audience: string;
+  template: string;
+  buttons?: string[];
+  rules: string[];
+  sent: number;
+  result: string;
+  contact: string;
+  sample: Record<string, string>;
+  replies: WaMessage[];
+  sentAt: string;
+};
+
+const WA_STAGES: { id: WaStage; label: string }[] = [
+  { id: "chegada", label: "Primeiro contato" },
+  { id: "antes", label: "Antes da sessão" },
+  { id: "depois", label: "Depois da sessão" },
+];
+
+const WA_FLOWS: WaFlow[] = [
   {
     id: "welcome",
-    name: "Boas-vindas para novos interessados",
-    trigger: "Quando chega contato pelo site ou fora do horário",
-    sent: "34 envios no mês",
-    rate: "88% responderam",
-    contact: "Mariana Costa · Novo contato",
-    messages: [
-      { dir: "out", text: "Olá, Mariana! Recebi seu contato pelo site da Dra. Helena Nogueira. Como posso ajudar?", time: "19:42 · Automático" },
-      { dir: "in", text: "Oi! Quero saber horários disponíveis para terapia online à noite.", time: "19:45" },
-      { dir: "out", text: "Temos horários às terças e quintas às 19h. Posso reservar uma primeira conversa?", time: "19:45 · Automático" },
-    ],
-  },
-  {
-    id: "reminder24",
-    name: "Confirmação 24h antes da sessão",
-    trigger: "Disparado automaticamente 1 dia antes às 09h",
-    sent: "76 envios no mês",
-    rate: "92% confirmaram",
-    contact: "Camila Duarte · Lembrete 24h",
-    messages: [
-      { dir: "out", text: "Olá, Camila! Passando para lembrar da sua sessão com a Dra. Helena amanhã (quinta-feira) às 14:00, na modalidade presencial. Você confirma sua presença?", time: "09:00 · Automático" },
-      { dir: "in", text: "Oi! Confirmado sim, estarei aí às 14h. Obrigada pelo lembrete!", time: "09:14" },
-      { dir: "out", text: "Perfeito, presença confirmada na agenda. Até amanhã!", time: "09:14 · Automático" },
-    ],
-  },
-  {
-    id: "link2h",
-    name: "Link da sala online (2h antes)",
-    trigger: "Apenas para sessões na modalidade Online",
-    sent: "49 envios no mês",
-    rate: "100% entregues",
-    contact: "Ana Paula Rocha · Sessão Online",
-    messages: [
-      { dir: "out", text: "Olá, Ana Paula! Sua sessão online começa em 2 horas (às 09:00). Segue o link seguro da sala: meet.mindcare.com.br/sala-helena", time: "07:00 · Automático" },
-      { dir: "in", text: "Recebido, obrigada! Até já.", time: "07:12" },
+    stage: "chegada",
+    name: "Boas-vindas a quem chega",
+    trigger: "Contato novo pelo site ou pelo WhatsApp",
+    timing: "Na hora · fora do seu horário de atendimento",
+    audience: "Pessoas que ainda não são pacientes",
+    template:
+      "Olá, {nome}! Aqui é da equipe da {profissional}. Recebemos sua mensagem e ela retorna pessoalmente {retorno}. Se preferir, já pode escolher um horário: {link}",
+    rules: ["Se a pessoa escolher um horário → entra como pré-agendada na Agenda", "Sem resposta em 48h → aparece no Meu dia para você retomar"],
+    sent: 34,
+    result: "88% responderam",
+    contact: "Mariana Costa",
+    sample: { nome: "Mariana", profissional: "Dra. Helena", retorno: "amanhã de manhã", link: "drahelena.com.br/agendar" },
+    sentAt: "22:04",
+    replies: [
+      { dir: "in", text: "Oi! Obrigada pelo retorno rápido. Vou olhar os horários 😊", time: "22:06" },
     ],
   },
   {
     id: "followup",
-    name: "Reengajamento gentil (sem resposta em 48h)",
-    trigger: "Interessados sem retorno após envio de horários",
-    sent: "11 envios no mês",
-    rate: "36% retomaram",
-    contact: "Beatriz Lima · Follow-up 48h",
-    messages: [
-      { dir: "out", text: "Oi, Beatriz! Passando só para saber se conseguiu ver os horários que enviei. Se preferir outro período, me avise por aqui.", time: "11:00 · Automático" },
-      { dir: "in", text: "Oi! Desculpa a correria, quero fechar quarta às 19h sim!", time: "12:20" },
+    stage: "chegada",
+    name: "Lembrete gentil para quem sumiu",
+    trigger: "Recebeu os horários e não respondeu",
+    timing: "48h depois · uma única vez",
+    audience: "Pessoas que ainda não são pacientes",
+    template:
+      "Oi, {nome}! Passando só para saber se conseguiu ver os horários. Se nenhum servir, me conte o período que fica melhor para você.",
+    rules: ["Sai uma vez só, nunca insiste", "Se responder → volta para a sua caixa de conversas"],
+    sent: 11,
+    result: "36% retomaram",
+    contact: "Beatriz Lima",
+    sample: { nome: "Beatriz" },
+    sentAt: "11:00",
+    replies: [{ dir: "in", text: "Oi! Desculpa a correria, quero quarta às 19h sim!", time: "12:20" }],
+  },
+  {
+    id: "reminder24",
+    stage: "antes",
+    name: "Confirmação na véspera",
+    trigger: "Toda sessão marcada na Agenda",
+    timing: "24h antes · às 9h, se a sessão for de manhã",
+    audience: "Todos os pacientes",
+    template:
+      "Olá, {nome}! Lembrando da sua sessão com a {profissional} {quando}, {modalidade}. Você confirma?",
+    buttons: ["Confirmar", "Preciso remarcar"],
+    rules: ["“Confirmar” → a sessão fica confirmada na Agenda", "“Preciso remarcar” → envia o link com os horários livres", "Sem resposta em 4h → aparece no Meu dia"],
+    sent: 76,
+    result: "92% confirmaram",
+    contact: "Camila Duarte",
+    sample: { nome: "Camila", profissional: "Dra. Helena", quando: "amanhã (terça) às 14:00", modalidade: "presencial, no consultório" },
+    sentAt: "14:00",
+    replies: [
+      { dir: "in", text: "Confirmar", time: "14:12" },
+      { dir: "out", text: "Presença confirmada ✅ Até amanhã!", time: "14:12", auto: true },
     ],
+  },
+  {
+    id: "firstsession",
+    stage: "antes",
+    name: "Preparação da 1ª sessão",
+    trigger: "Primeira sessão agendada",
+    timing: "Logo após agendar",
+    audience: "Novos pacientes",
+    template:
+      "Que bom ter você por aqui, {nome}! Antes da nossa primeira conversa, preencha a ficha inicial (leva 5 minutos): {ficha}. Endereço: {endereco}.",
+    rules: ["Ficha preenchida → fica no prontuário antes da sessão", "Online → em vez do endereço, vai o link da sala"],
+    sent: 9,
+    result: "8 de 9 preencheram",
+    contact: "Clara Antunes",
+    sample: { nome: "Clara", ficha: "drahelena.com.br/ficha", endereco: "Rua Itapeva, 500 · sala 12" },
+    sentAt: "21:41",
+    replies: [{ dir: "in", text: "Preenchido! Até sexta 🙂", time: "21:58" }],
+  },
+  {
+    id: "link2h",
+    stage: "antes",
+    name: "Link da sala online",
+    trigger: "Sessões online",
+    timing: "2h antes",
+    audience: "Só quem é atendido online",
+    template: "Oi, {nome}! Sua sessão começa às {hora}. Este é o link seguro da sala: {sala}",
+    rules: ["Link individual por sessão", "Não é enviado para sessões presenciais"],
+    sent: 49,
+    result: "100% entregues",
+    contact: "Ana Paula Rocha",
+    sample: { nome: "Ana Paula", hora: "08:00", sala: "sala.drahelena.com.br/ap-0812" },
+    sentAt: "06:00",
+    replies: [{ dir: "in", text: "Recebido, obrigada!", time: "06:47" }],
+  },
+  {
+    id: "receipt",
+    stage: "depois",
+    name: "Recibo do mês",
+    trigger: "Pagamento registrado no Financeiro",
+    timing: "No dia 1º de cada mês",
+    audience: "Pacientes que pedem recibo",
+    template: "Olá, {nome}! Seu recibo de {mes} já está disponível: {recibo}. Obrigada pela confiança.",
+    rules: ["Recibo em PDF com seus dados e o registro profissional", "Fica salvo também no portal do paciente"],
+    sent: 18,
+    result: "18 recibos sem você gerar nenhum",
+    contact: "Ricardo Silva",
+    sample: { nome: "Ricardo", mes: "novembro", recibo: "drahelena.com.br/recibo/nov" },
+    sentAt: "08:00",
+    replies: [{ dir: "in", text: "Perfeito, vou mandar para o reembolso. Obrigado!", time: "08:31" }],
   },
 ];
 
+const WA_ACTIVE_DEFAULT: Record<string, boolean> = {
+  welcome: true,
+  followup: false,
+  reminder24: true,
+  firstsession: true,
+  link2h: true,
+  receipt: true,
+};
+
+function waFill(template: string, sample: Record<string, string>) {
+  return template.replace(/\{(\w+)\}/g, (_, key: string) => sample[key] ?? key);
+}
+
+/** Modelo com os campos automáticos em destaque. */
+function WaTemplate({ template }: { template: string }) {
+  const parts = template.split(/(\{\w+\})/g);
+  return (
+    <p className="wa-template">
+      {parts.map((part, index) =>
+        /^\{\w+\}$/.test(part) ? (
+          <span key={index} className="wa-var">{part.slice(1, -1)}</span>
+        ) : (
+          <Fragment key={index}>{part}</Fragment>
+        ),
+      )}
+    </p>
+  );
+}
+
 function WhatsappInteractive() {
-  const [activeMap, setActiveMap] = useState<Record<string, boolean>>({
-    welcome: true,
-    reminder24: true,
-    link2h: true,
-    followup: false,
-  });
-  const [selectedFlowId, setSelectedFlowId] = useState("reminder24");
-
-  const selectedFlow =
-    WA_FLOWS.find((f) => f.id === selectedFlowId) ?? WA_FLOWS[0]!;
-
-  function toggleFlow(id: string) {
-    setActiveMap((prev) => ({ ...prev, [id]: !prev[id] }));
-  }
+  const [active, setActive] = useState<Record<string, boolean>>(WA_ACTIVE_DEFAULT);
+  const [selectedId, setSelectedId] = useState("reminder24");
+  const flow = WA_FLOWS.find((f) => f.id === selectedId) ?? WA_FLOWS[2];
+  const isOn = Boolean(active[flow.id]);
+  const activeCount = WA_FLOWS.filter((f) => active[f.id]).length;
+  const sentTotal = WA_FLOWS.filter((f) => active[f.id]).reduce((sum, f) => sum + f.sent, 0);
 
   return (
-    <div className="beta-mock">
-      <div className="beta-mock-toolbar">
+    <div className="beta-mock wa">
+      <div className="ag-toolbar">
         <div>
-          <h3 className="beta-mock-title">Automação de WhatsApp Business</h3>
-          <p className="beta-mock-sub">
-            Clique em um fluxo para visualizar a jornada de conversa ou alterne o status demonstrativo
-          </p>
+          <h3 className="ag-title">Mensagens automáticas</h3>
+          <p className="ag-sub">O que se repete toda semana sai sozinho. Conversa clínica é sempre com você.</p>
         </div>
-        <div className="beta-actions-row">
-          <span className="beta-status beta-status-ok" data-tour="api">
-            <IconCheck size={12} />
-            <span>API Oficial (simulação)</span>
+        <div className="ag-toolbar-actions">
+          <span className="wa-connected" data-tour="api">
+            <i aria-hidden="true" />
+            WhatsApp oficial · (11) 99812-4410
           </span>
-          <button
-            type="button"
-            className="portal-btn portal-btn-primary portal-btn-sm"
-            disabled
-          >
+          <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
             <IconPlus size={14} />
             <span>Novo fluxo</span>
           </button>
         </div>
       </div>
 
-      <div className="beta-kpis" data-tour="kpis">
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Disparos no mês</span>
-          <strong>170</strong>
-          <span className="beta-kpi-delta">99,4% entregues</span>
+      <div className="md-kpis" data-tour="kpis">
+        <div className="md-kpi">
+          <span className="md-kpi-label">Mensagens no mês</span>
+          <strong>{sentTotal}</strong>
+          <span className="md-kpi-foot">99,4% entregues</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Confirmações automáticas</span>
-          <strong>70</strong>
-          <span className="beta-kpi-delta beta-delta-ok">Sem você digitar nada</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Sessões confirmadas</span>
+          <strong>{active.reminder24 ? 70 : 0}</strong>
+          <span className="md-kpi-foot md-ok">{active.reminder24 ? "Sem você digitar nada" : "Confirmação pausada"}</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Opt-in registrado</span>
-          <strong>100%</strong>
-          <span className="beta-kpi-delta">Conformidade LGPD</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">1ª resposta a quem chega</span>
+          <strong>{active.welcome ? "2 min" : "9 h"}</strong>
+          <span className="md-kpi-foot">{active.welcome ? "Antes: 9h em média" : "Boas-vindas pausada"}</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Fluxos ativos</span>
-          <strong>
-            {Object.values(activeMap).filter(Boolean).length} de {WA_FLOWS.length}
-          </strong>
-          <span className="beta-kpi-delta">Templates aprovados</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Fluxos ligados</span>
+          <strong>{activeCount} de {WA_FLOWS.length}</strong>
+          <span className="md-kpi-foot">Modelos aprovados pela Meta</span>
         </div>
       </div>
 
-      <div className="beta-split">
-        <div className="beta-cards-list" data-tour="fluxos">
-          {WA_FLOWS.map((flow) => {
-            const isOn = Boolean(activeMap[flow.id]);
-            return (
-              <div
-                key={flow.id}
-                onClick={() => setSelectedFlowId(flow.id)}
-                className={`beta-list-item beta-list-clickable ${
-                  selectedFlow.id === flow.id ? "beta-row-selected" : ""
-                }`}
-              >
-                <button
-                  type="button"
-                  className="beta-flow-select min-w-0 flex-1"
-                  aria-pressed={selectedFlow.id === flow.id}
-                  onClick={() => setSelectedFlowId(flow.id)}
-                >
-                  <span className="beta-inline-head">
-                    <strong>{flow.name}</strong>
-                    <span
-                      className={`beta-status ${
-                        isOn ? "beta-status-ok" : "beta-status-muted"
-                      }`}
-                    >
-                      {isOn ? "Ativo" : "Pausado"}
-                    </span>
-                  </span>
-                  <span className="beta-mock-sub mt-0.5 block">{flow.trigger}</span>
-                  <span className="beta-inline-meta">
-                    <span>{flow.sent}</span>
-                    <span>·</span>
-                    <span>{flow.rate}</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  aria-label={`Alternar ${flow.name}`}
-                  aria-pressed={isOn}
-                  data-tour={flow.id === WA_FLOWS[0]!.id ? "alternar" : undefined}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    toggleFlow(flow.id);
-                  }}
-                  className={`beta-toggle ${isOn ? "beta-toggle-on" : ""}`}
-                />
-              </div>
-            );
-          })}
-        </div>
-
-        <aside className="beta-chat-preview" data-tour="conversa">
-          <div className="beta-chat-head">
-            <span className="inline-grid h-9 w-9 place-items-center rounded-full bg-white/15">
-              <IconMessageCircle size={18} />
-            </span>
-            <div>
-              <strong>WhatsApp Business</strong>
-              <span className="beta-subline">{selectedFlow.contact}</span>
+      <div className="wa-layout">
+        <section className="md-panel wa-flows" data-tour="fluxos" aria-label="Fluxos">
+          {WA_STAGES.map((stage) => (
+            <div key={stage.id} className="wa-stage">
+              <span className="wa-stage-label">{stage.label}</span>
+              {WA_FLOWS.filter((f) => f.stage === stage.id).map((f) => {
+                const on = Boolean(active[f.id]);
+                return (
+                  <div key={f.id} className="wa-flow" data-selected={f.id === flow.id ? "true" : undefined} data-on={on ? "true" : "false"}>
+                    <button type="button" className="wa-flow-main" aria-pressed={f.id === flow.id} onClick={() => setSelectedId(f.id)}>
+                      <strong>{f.name}</strong>
+                      <span>{f.timing}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={`${on ? "Pausar" : "Ligar"}: ${f.name}`}
+                      aria-pressed={on}
+                      data-tour={f.id === "welcome" ? "alternar" : undefined}
+                      onClick={() => setActive((prev) => ({ ...prev, [f.id]: !prev[f.id] }))}
+                      className={`beta-toggle ${on ? "beta-toggle-on" : ""}`}
+                    />
+                  </div>
+                );
+              })}
             </div>
+          ))}
+        </section>
+
+        <section className="md-panel wa-detail" data-tour="regras" aria-live="polite">
+          <div className="ag-detail-head">
+            <strong className="md-session-name">{flow.name}</strong>
+            <span className={`beta-status beta-status-${isOn ? "ok" : "muted"}`}>{isOn ? "Ligado" : "Pausado"}</span>
           </div>
-          <div className="beta-chat-body">
-            {selectedFlow.messages.map((m, idx) => (
-              <div
-                key={idx}
-                className={`beta-bubble ${
-                  m.dir === "out" ? "beta-bubble-out" : "beta-bubble-in"
-                }`}
-              >
-                {m.text}
-                <span className="beta-bubble-time">
-                  {m.time} {m.dir === "out" ? "✓✓" : ""}
-                </span>
+          <dl className="md-facts">
+            <div><dt>Quando</dt><dd>{flow.trigger}</dd></div>
+            <div><dt>Envio</dt><dd>{flow.timing}</dd></div>
+            <div><dt>Para quem</dt><dd>{flow.audience}</dd></div>
+          </dl>
+          <div className="wa-block">
+            <span className="md-note-label">Mensagem</span>
+            <WaTemplate template={flow.template} />
+            {flow.buttons ? (
+              <span className="wa-buttons-hint">Botões: {flow.buttons.join(" · ")}</span>
+            ) : null}
+          </div>
+          <div className="wa-block">
+            <span className="md-note-label">Depois do envio</span>
+            <ul className="wa-rules">
+              {flow.rules.map((rule) => (
+                <li key={rule}>{rule}</li>
+              ))}
+            </ul>
+          </div>
+          <p className="wa-result">
+            <strong>{flow.sent}</strong> envios no mês · {flow.result}
+          </p>
+        </section>
+
+        <aside className="wa-phone" data-tour="conversa" aria-label={`Conversa de exemplo com ${flow.contact}`}>
+          <div className="wa-screen">
+            <div className="wa-status" aria-hidden="true">
+              <span className="wa-status-time">9:41</span>
+              <span className="wa-island" />
+              <span className="wa-status-icons">
+                <svg width="17" height="11" viewBox="0 0 17 11"><rect x="0" y="7" width="3" height="4" rx="1" /><rect x="4.5" y="5" width="3" height="6" rx="1" /><rect x="9" y="2.5" width="3" height="8.5" rx="1" /><rect x="13.5" y="0" width="3" height="11" rx="1" /></svg>
+                <svg width="15" height="11" viewBox="0 0 15 11"><path d="M7.5 2.2c2.1 0 4 .8 5.4 2.1l1.1-1.1A9.2 9.2 0 0 0 7.5.6 9.2 9.2 0 0 0 1 3.2l1.1 1.1a7.6 7.6 0 0 1 5.4-2.1Zm0 3.2c1.2 0 2.3.5 3.1 1.2l1.1-1.1a6 6 0 0 0-8.4 0l1.1 1.1c.8-.7 1.9-1.2 3.1-1.2Zm0 3.2c-.4 0-.8.2-1.1.4L7.5 10.1l1.1-1.1c-.3-.3-.7-.4-1.1-.4Z" /></svg>
+                <span className="wa-battery"><i /></span>
+              </span>
+            </div>
+            <div className="wa-phone-head">
+              <span className="wa-back" aria-hidden="true">
+                <svg width="11" height="18" viewBox="0 0 11 18"><path d="M9.5 1.5 2 9l7.5 7.5" fill="none" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+                <b>12</b>
+              </span>
+              <span className="wa-phone-avatar" aria-hidden="true">
+                {flow.contact.split(" ").map((w) => w[0]).slice(0, 2).join("")}
+              </span>
+              <div className="wa-phone-who">
+                <strong>{flow.contact}</strong>
+                <span>toque para ver os dados do contato</span>
               </div>
-            ))}
+              <span className="wa-head-icons" aria-hidden="true">
+                <svg width="22" height="15" viewBox="0 0 22 15"><rect x="1" y="1" width="14" height="13" rx="3.5" fill="none" strokeWidth="1.8" /><path d="M15 6.2 20.5 3v9L15 8.8" fill="none" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+                <svg width="17" height="17" viewBox="0 0 24 24"><path d="M6.6 2.8 9 2.5l1.9 4.6-2.4 1.6a12.2 12.2 0 0 0 6.8 6.8l1.6-2.4 4.6 1.9-.3 2.4a3 3 0 0 1-3 2.6C10 20 4 14 4 5.8a3 3 0 0 1 2.6-3Z" fill="none" strokeWidth="1.8" strokeLinejoin="round" /></svg>
+              </span>
+            </div>
+            <div className="wa-phone-body">
+              <span className="wa-day">Hoje</span>
+              <span className="wa-secure">🔒 As mensagens são protegidas com a criptografia de ponta a ponta.</span>
+              <div className="wa-bubble wa-out">
+                {waFill(flow.template, flow.sample)}
+                <span className="wa-time">{flow.sentAt} <em>✓✓</em></span>
+              </div>
+              {flow.buttons ? (
+                <div className="wa-quick">
+                  {flow.buttons.map((b) => (
+                    <span key={b}>{b}</span>
+                  ))}
+                </div>
+              ) : null}
+              {flow.replies.map((m, index) => (
+                <div key={index} className={`wa-bubble ${m.dir === "out" ? "wa-out" : "wa-in"}`}>
+                  {m.text}
+                  <span className="wa-time">
+                    {m.time}
+                    {m.dir === "out" ? <em> ✓✓</em> : null}
+                  </span>
+                </div>
+              ))}
+              {!isOn ? (
+                <div className="wa-paused">
+                  <strong>Fluxo pausado</strong>
+                  <span>Nada é enviado enquanto estiver desligado.</span>
+                </div>
+              ) : null}
+            </div>
+            <div className="wa-compose" aria-hidden="true">
+              <span className="wa-plus">+</span>
+              <span className="wa-input" />
+              <svg width="20" height="17" viewBox="0 0 24 20"><path d="M3 6a2 2 0 0 1 2-2h2.5L9 2h6l1.5 2H19a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z" fill="none" strokeWidth="1.8" strokeLinejoin="round" /><circle cx="12" cy="11" r="3.6" fill="none" strokeWidth="1.8" /></svg>
+              <svg width="14" height="19" viewBox="0 0 14 20"><rect x="3.5" y="1" width="7" height="12" rx="3.5" fill="none" strokeWidth="1.8" /><path d="M1 9.5a6 6 0 0 0 12 0M7 15.5V19" fill="none" strokeWidth="1.8" strokeLinecap="round" /></svg>
+            </div>
+            <span className="wa-home" aria-hidden="true" />
           </div>
         </aside>
       </div>
