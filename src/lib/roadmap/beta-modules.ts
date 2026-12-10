@@ -232,9 +232,9 @@ export const BETA_MODULES: BetaModule[] = [
     summary:
       "Sessões realizadas, pacotes, Pix, inadimplência e recibos organizados para o Receita Saúde, com nota fiscal para quem atende como empresa.",
     highlights: [
-      "Lançamentos vinculados às sessões da agenda",
-      "Visão mensal de previsto, recebido e em aberto",
-      "Recibos organizados para o Receita Saúde e nota fiscal (NFS-e)",
+      "Lançamentos vinculados às sessões da agenda, com despesas e resultado do mês",
+      "Cobranças em aberto com lembrete gentil e Pix",
+      "Recibos organizados para o Receita Saúde, reembolso e nota fiscal (NFS-e)",
     ],
   },
   {

@@ -10,7 +10,6 @@ import {
   IconMessageCircle,
   IconPlus,
   IconRefresh,
-  IconTrendingUp,
 } from "@/components/portal/icons";
 import type { BetaModuleSlug } from "@/lib/roadmap/beta-modules";
 
@@ -1561,154 +1560,260 @@ function WhatsappInteractive() {
 
 /* ==========================================================================
    5. FINANCEIRO
+   Mês de dezembro: recebido x previsto, em aberto, despesas e resultado;
+   evolução de 6 meses; cobranças em aberto com lembrete e baixa (que mexem
+   nos números); lançamentos com filtro; recibos e impostos.
    ========================================================================== */
-const FIN_ENTRIES = [
-  { patient: "Ana Paula Rocha", desc: "Pacote mensal (4 sessões)", due: "05/11", method: "Pix", amount: "R$ 880,00", status: "Pago", tone: "ok" },
-  { patient: "João Pedro Alves", desc: "Pacote mensal (4 sessões)", due: "10/11", method: "Pix", amount: "R$ 880,00", status: "Pago", tone: "ok" },
-  { patient: "Camila Duarte", desc: "Sessão avulsa (1ª consulta)", due: "19/11", method: "Cartão", amount: "R$ 240,00", status: "Previsto", tone: "info" },
-  { patient: "Juliana Prado", desc: "Sessão individual", due: "12/11", method: "Pix", amount: "R$ 220,00", status: "Em aberto", tone: "warn" },
-  { patient: "Ricardo Silva", desc: "Pacote mensal (4 sessões)", due: "15/11", method: "Pix", amount: "R$ 880,00", status: "Pago", tone: "ok" },
+type FinKind = "recebido" | "receber" | "aberto" | "despesa";
+type FinEntry = { id: string; date: string; who: string; ref: string; method: string; value: number; kind: FinKind };
+type FinCharge = { id: string; who: string; ref: string; value: number; late: string; reminded?: boolean; paid?: boolean };
+
+const FIN_BASE_RECEIVED = 6940;
+const FIN_EXPENSES = 1519;
+const FIN_EXPECTED = 10120;
+
+const FIN_ENTRIES: FinEntry[] = [
+  { id: "e1", date: "08/12", who: "Ricardo Silva", ref: "Sessão 118 · recibo para reembolso", method: "Pix", value: 220, kind: "recebido" },
+  { id: "e2", date: "08/12", who: "Bianca Torres", ref: "Sessão de hoje", method: "Cartão", value: 220, kind: "recebido" },
+  { id: "e3", date: "08/12", who: "Lucas e Paula Ferreira", ref: "Sessão de casal · hoje 17:00", method: "Pix", value: 320, kind: "receber" },
+  { id: "e4", date: "08/12", who: "Mariana Costa", ref: "1ª sessão · hoje 18:30", method: "Pix", value: 220, kind: "receber" },
+  { id: "e5", date: "07/12", who: "Clara Antunes", ref: "1ª sessão (sex 11) · pago antecipado", method: "Pix", value: 220, kind: "recebido" },
+  { id: "e6", date: "05/12", who: "Aluguel da sala", ref: "Meio período · dezembro", method: "Boleto", value: -900, kind: "despesa" },
+  { id: "e7", date: "03/12", who: "Supervisão clínica", ref: "Dezembro", method: "Pix", value: -350, kind: "despesa" },
+  { id: "e8", date: "02/12", who: "Contador", ref: "Honorários de novembro", method: "Pix", value: -180, kind: "despesa" },
+  { id: "e9", date: "01/12", who: "Ana Paula Rocha", ref: "Mensalidade de dezembro (4 sessões)", method: "Pix", value: 880, kind: "recebido" },
+  { id: "e10", date: "01/12", who: "Assinatura MindCare", ref: "Plano mensal", method: "Cartão", value: -89, kind: "despesa" },
 ];
 
-function FinanceiroInteractive() {
-  const [filter, setFilter] = useState("Todos");
-  const months = [
-    { label: "Jun", value: 72, amount: "R$ 6,8k" },
-    { label: "Jul", value: 78, amount: "R$ 7,4k" },
-    { label: "Ago", value: 84, amount: "R$ 7,9k" },
-    { label: "Set", value: 81, amount: "R$ 7,6k" },
-    { label: "Out", value: 92, amount: "R$ 8,7k" },
-    { label: "Nov", value: 96, amount: "R$ 9,2k" },
-  ];
+const FIN_CHARGES: FinCharge[] = [
+  { id: "c1", who: "Juliana Prado", ref: "Mensalidade de novembro", value: 880, late: "venceu há 8 dias" },
+  { id: "c2", who: "Bianca Torres", ref: "Sessão de 01/12", value: 220, late: "venceu há 7 dias" },
+  { id: "c3", who: "Gabriel Souza", ref: "Falta de 07/12 · regra de 24h", value: 220, late: "venceu ontem" },
+];
 
-  const rows = FIN_ENTRIES.filter((e) => filter === "Todos" || e.status === filter);
+const FIN_MONTHS = [
+  { label: "Jul", income: 7.4, expense: 1.4 },
+  { label: "Ago", income: 7.9, expense: 1.5 },
+  { label: "Set", income: 7.6, expense: 1.4 },
+  { label: "Out", income: 8.7, expense: 1.6 },
+  { label: "Nov", income: 9.2, expense: 1.5 },
+];
+
+const FIN_FILTERS: { id: "todos" | FinKind; label: string }[] = [
+  { id: "todos", label: "Todos" },
+  { id: "recebido", label: "Recebido" },
+  { id: "receber", label: "A receber" },
+  { id: "aberto", label: "Em aberto" },
+  { id: "despesa", label: "Despesas" },
+];
+
+const FIN_KIND_LABEL: Record<FinKind, { label: string; tone: string }> = {
+  recebido: { label: "Recebido", tone: "ok" },
+  receber: { label: "A receber", tone: "info" },
+  aberto: { label: "Em aberto", tone: "warn" },
+  despesa: { label: "Despesa", tone: "muted" },
+};
+
+function brl(value: number) {
+  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+}
+
+function FinanceiroInteractive() {
+  const [charges, setCharges] = useState<FinCharge[]>(FIN_CHARGES);
+  const [filter, setFilter] = useState<"todos" | FinKind>("todos");
+
+  const paidNow = charges.filter((c) => c.paid);
+  const open = charges.filter((c) => !c.paid);
+  const received = FIN_BASE_RECEIVED + paidNow.reduce((sum, c) => sum + c.value, 0);
+  const openTotal = open.reduce((sum, c) => sum + c.value, 0);
+  const result = received - FIN_EXPENSES;
+
+  const entries: FinEntry[] = [
+    ...paidNow.map((c) => ({ id: `p-${c.id}`, date: "Agora", who: c.who, ref: c.ref, method: "Pix", value: c.value, kind: "recebido" as const })),
+    ...open.map((c) => ({ id: `o-${c.id}`, date: "Vencido", who: c.who, ref: c.ref, method: "—", value: c.value, kind: "aberto" as const })),
+    ...FIN_ENTRIES,
+  ].filter((e) => filter === "todos" || e.kind === filter);
+
+  const maxIncome = 10.5;
+  const decIncome = received / 1000;
+
+  function update(id: string, patch: Partial<FinCharge>) {
+    setCharges((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+  }
 
   return (
-    <div className="beta-mock">
-      <div className="beta-mock-toolbar">
-        <div>
-          <h3 className="beta-mock-title">Painel financeiro · Novembro 2026</h3>
-          <p className="beta-mock-sub">
-            Lançamentos vinculados às sessões, pacotes mensais e preparo para recibos
-          </p>
-        </div>
-        <div className="beta-actions-row">
-          <div className="beta-pills" data-tour="filtros">
-            {["Todos", "Pago", "Previsto", "Em aberto"].map((st) => (
-              <button
-                key={st}
-                type="button"
-                onClick={() => setFilter(st)}
-                className={`beta-pill beta-pill-btn ${
-                  filter === st ? "beta-pill-active" : ""
-                }`}
-              >
-                {st}
-              </button>
-            ))}
+    <div className="beta-mock fi">
+      <div className="ag-toolbar">
+        <div className="ag-week-nav">
+          <button type="button" className="ag-icon-btn" aria-label="Mês anterior" disabled>‹</button>
+          <button type="button" className="ag-icon-btn" aria-label="Próximo mês" disabled>›</button>
+          <div>
+            <h3 className="ag-title">Dezembro de 2026</h3>
+            <p className="ag-sub">Cada sessão da agenda vira um lançamento</p>
           </div>
-          <button
-            type="button"
-            className="portal-btn portal-btn-ghost portal-btn-sm"
-            data-tour="exportar"
-            disabled
-          >
-            Preparar recibos
+        </div>
+        <div className="ag-toolbar-actions">
+          <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" data-tour="exportar" disabled>
+            Exportar para o contador
+          </button>
+          <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
+            <IconPlus size={14} />
+            <span>Lançamento</span>
           </button>
         </div>
       </div>
 
-      <div className="beta-kpis" data-tour="kpis">
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Previsto no mês</span>
-          <strong>R$ 9.240</strong>
-          <span className="beta-kpi-delta">42 sessões agendadas</span>
+      <div className="md-kpis" data-tour="kpis">
+        <div className="md-kpi">
+          <span className="md-kpi-label">Recebido</span>
+          <strong>{brl(received)}</strong>
+          <span className="md-kpi-bar" aria-hidden="true"><i style={{ width: `${(received / FIN_EXPECTED) * 100}%` }} /></span>
+          <span className="md-kpi-foot">{Math.round((received / FIN_EXPECTED) * 100)}% dos {brl(FIN_EXPECTED)} previstos</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Recebido</span>
-          <strong>R$ 7.480</strong>
-          <span className="beta-kpi-delta beta-delta-ok">81% do previsto</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Em aberto</span>
+          <strong className={openTotal ? "md-warn" : undefined}>{brl(openTotal)}</strong>
+          <span className="md-kpi-foot">{open.length ? `${open.length} cobrança${open.length > 1 ? "s" : ""} vencida${open.length > 1 ? "s" : ""}` : "Tudo em dia"}</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Em aberto</span>
-          <strong>R$ 1.760</strong>
-          <span className="beta-kpi-delta beta-delta-warn">3 cobranças pendentes</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Despesas</span>
+          <strong>{brl(FIN_EXPENSES)}</strong>
+          <span className="md-kpi-foot">Sala, supervisão, contador</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Ticket médio / sessão</span>
-          <strong>R$ 220</strong>
-          <span className="beta-kpi-delta">Pacotes: 68% da receita</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Resultado até agora</span>
+          <strong className="fi-result">{brl(result)}</strong>
+          <span className="md-kpi-foot md-ok">Novembro fechou em {brl(7700)}</span>
         </div>
       </div>
 
-      <div className="beta-chart-card" data-tour="grafico">
-        <div className="beta-inline-head">
-          <div className="flex items-center gap-2">
-            <IconTrendingUp size={16} className="text-[var(--mod-accent)]" />
-            <strong>Evolução de receita (últimos 6 meses)</strong>
+      <div className="fi-row">
+        <section className="md-panel" data-tour="grafico" aria-label="Últimos 6 meses">
+          <header className="md-panel-head">
+            <strong>Últimos 6 meses</strong>
+            <span className="fn-legend"><i className="fi-key-in" /> recebido <i className="fi-key-out" /> despesas <i className="fi-key-fc" /> previsto</span>
+          </header>
+          <div className="fi-chart">
+            {[...FIN_MONTHS, { label: "Dez", income: decIncome, expense: FIN_EXPENSES / 1000 }].map((m, index, all) => {
+              const current = index === all.length - 1;
+              return (
+                <div key={m.label} className="fi-month" data-current={current ? "true" : undefined}>
+                  <span className="fi-month-val">R$ {m.income.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}k</span>
+                  <div className="fi-bars">
+                    <span className="fi-bar-in" style={{ height: `${(m.income / maxIncome) * 100}%` }}>
+                      {current ? (
+                        <span className="fi-bar-fc" style={{ height: `${((FIN_EXPECTED / 1000 - m.income) / m.income) * 100}%` }} />
+                      ) : null}
+                    </span>
+                    <span className="fi-bar-out" style={{ height: `${(m.expense / maxIncome) * 100}%` }} />
+                  </div>
+                  <span className="fi-month-label">{m.label}</span>
+                </div>
+              );
+            })}
           </div>
-          <span className="beta-status beta-status-ok">+35% no semestre (ilustrativo)</span>
-        </div>
-        <div className="beta-bars">
-          {months.map((m) => (
-            <div key={m.label} className="beta-bar-col">
-              <span className="beta-bar-val">{m.amount}</span>
-              <div className="beta-bar-track">
-                <div className="beta-bar-fill" style={{ height: `${m.value}%` }} />
+          <div className="fi-methods">
+            <span className="md-note-label">Como você recebe</span>
+            <div className="fi-methods-bar" aria-hidden="true">
+              <i style={{ width: "72%" }} />
+              <i style={{ width: "19%" }} />
+              <i style={{ width: "9%" }} />
+            </div>
+            <span className="fi-methods-legend"><b>Pix 72%</b> · Cartão 19% · Transferência 9%</span>
+          </div>
+        </section>
+
+        <section className="md-panel fi-charges" data-tour="cobrancas" aria-live="polite">
+          <header className="md-panel-head">
+            <strong>Cobranças em aberto</strong>
+            <span className={`beta-status beta-status-${open.length ? "warn" : "ok"}`}>{open.length ? brl(openTotal) : "Tudo em dia"}</span>
+          </header>
+          <ul className="fi-charge-list">
+            {charges.map((c) => (
+              <li key={c.id} data-paid={c.paid ? "true" : undefined}>
+                <span className="md-avatar" aria-hidden="true">{initialsOf(c.who)}</span>
+                <span className="fi-charge-text">
+                  <strong>{c.who}</strong>
+                  <small>{c.ref}</small>
+                  <small className={c.paid ? "fi-ok" : c.reminded ? undefined : "fi-late"}>
+                    {c.paid ? "Pago agora · recibo gerado" : c.reminded ? "Lembrete enviado agora pelo WhatsApp" : c.late}
+                  </small>
+                </span>
+                <span className="fi-charge-side">
+                  <strong>{brl(c.value)}</strong>
+                  {c.paid ? null : (
+                    <span className="fi-charge-actions">
+                      <button type="button" className="beta-mini-action" disabled={c.reminded} onClick={() => update(c.id, { reminded: true })}>
+                        {c.reminded ? "Lembrado ✓" : "Lembrar"}
+                      </button>
+                      <button type="button" className="beta-mini-action" onClick={() => update(c.id, { paid: true })}>
+                        Recebi
+                      </button>
+                    </span>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="fi-hint">O lembrete sai com o Pix copia e cola e o link do portal do paciente.</p>
+        </section>
+      </div>
+
+      <div className="fi-row">
+        <section className="md-panel fi-ledger" aria-label="Lançamentos">
+          <header className="fi-ledger-head">
+            <strong>Lançamentos</strong>
+            <div className="pt-segments" role="tablist" aria-label="Filtrar lançamentos" data-tour="filtros">
+              {FIN_FILTERS.map((f) => (
+                <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} className="pt-segment" onClick={() => setFilter(f.id)}>
+                  {f.label}
+                </button>
+              ))}
+            </div>
+          </header>
+          <div className="fi-table" data-tour="lancamentos">
+            {entries.length === 0 ? <p className="pt-empty">Nada neste filtro.</p> : null}
+            {entries.map((e) => (
+              <div key={e.id} className="fi-line" data-kind={e.kind}>
+                <span className="fi-date">{e.date}</span>
+                <span className="fi-desc">
+                  <strong>{e.who}</strong>
+                  <small>{e.method === "—" ? e.ref : `${e.ref} · ${e.method}`}</small>
+                </span>
+                <span className={`beta-status beta-status-${FIN_KIND_LABEL[e.kind].tone}`}>{FIN_KIND_LABEL[e.kind].label}</span>
+                <strong className="fi-value">{e.value < 0 ? `− ${brl(-e.value)}` : brl(e.value)}</strong>
               </div>
-              <span className="beta-bar-label">{m.label}</span>
-            </div>
-          ))}
-        </div>
-      </div>
-
-      <div className="beta-fiscal-grid" data-tour="fiscal">
-        <div className="beta-list-item">
-          <div className="min-w-0 flex-1">
-            <div className="beta-inline-head">
-              <strong>Recibos para o Receita Saúde</strong>
-              <span className="beta-status beta-status-warn">2 pendentes</span>
-            </div>
-            <p className="beta-mock-sub mt-0.5">
-              Novembro: 14 de 16 recibos prontos, com CPF, valor e data de cada
-              sessão organizados para lançar.
-            </p>
+            ))}
           </div>
-        </div>
-        <div className="beta-list-item">
-          <div className="min-w-0 flex-1">
-            <div className="beta-inline-head">
-              <strong>Notas fiscais (NFS-e)</strong>
+          <p className="fi-more">Mostrando os lançamentos mais recentes · o mês inteiro tem 46</p>
+        </section>
+
+        <section className="md-panel fi-tax" data-tour="fiscal">
+          <header className="md-panel-head"><strong>Recibos e impostos</strong></header>
+          <div className="fi-tax-item">
+            <div className="fi-tax-top">
+              <strong>Receita Saúde · dezembro</strong>
+              <span>{18 + paidNow.length} de {21 + paidNow.length}</span>
+            </div>
+            <span className="md-kpi-bar" aria-hidden="true"><i style={{ width: `${((18 + paidNow.length) / (21 + paidNow.length)) * 100}%` }} /></span>
+            <small>Recibos com CPF, valor e data de cada sessão, prontos para lançar.</small>
+            <small className="fi-late">3 sessões sem o CPF de quem pagou · pedido pelo portal</small>
+          </div>
+          <div className="fi-tax-item">
+            <div className="fi-tax-top">
+              <strong>Recibos para reembolso</strong>
+              <span>9 pacientes</span>
+            </div>
+            <small>Saem sozinhos no dia 1º, com seu registro profissional.</small>
+          </div>
+          <div className="fi-tax-item">
+            <div className="fi-tax-top">
+              <strong>Nota fiscal (NFS-e)</strong>
               <span className="beta-status beta-status-muted">Para quem é PJ</span>
             </div>
-            <p className="beta-mock-sub mt-0.5">
-              Emissão pela prefeitura do seu município, a partir das sessões
-              pagas, por meio de um emissor parceiro.
-            </p>
+            <small>Emitida a partir das sessões pagas, pela prefeitura do seu município.</small>
           </div>
-        </div>
-      </div>
-
-      <div className="beta-mock-table" data-tour="lancamentos">
-        <div className="beta-mock-row beta-mock-row-head">
-          <span>Paciente</span>
-          <span>Referência</span>
-          <span>Vencimento</span>
-          <span>Valor</span>
-          <span>Status</span>
-        </div>
-        {rows.map((e) => (
-          <div key={`${e.patient}-${e.due}`} className="beta-mock-row">
-            <strong>{e.patient}</strong>
-            <div>
-              <span>{e.desc}</span>
-              <span className="beta-subline">{e.method}</span>
-            </div>
-            <span className="beta-subline tabular-nums">{e.due}</span>
-            <strong className="tabular-nums">{e.amount}</strong>
-            <span className={`beta-status beta-status-${e.tone}`}>{e.status}</span>
-          </div>
-        ))}
+        </section>
       </div>
     </div>
   );

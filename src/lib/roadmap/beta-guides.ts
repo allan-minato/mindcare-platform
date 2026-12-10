@@ -405,62 +405,62 @@ export const BETA_GUIDES: Record<BetaModuleSlug, BetaModuleGuide> = {
   },
 
   financeiro: {
-    timeSavedDetail: "no fechamento do mês e na organização de recibos",
-    lead: "Cada sessão da agenda vira um lançamento. Você enxerga o que está previsto, o que entrou e o que está em aberto, sem cruzar extrato com caderno.",
+    timeSavedDetail: "no fechamento do mês, nas cobranças e nos recibos",
+    lead: "Cada sessão da agenda vira um lançamento. Você vê o que entrou, o que está para entrar, quem está devendo e quanto sobrou depois das despesas, sem cruzar extrato com caderno.",
     routine: [
       {
         moment: "No fim do mês",
         before: "Conferir o extrato do banco sessão por sessão.",
-        after: "Ver previsto, recebido e em aberto lado a lado, já somados.",
+        after: "Ver recebido, em aberto, despesas e resultado já somados, comparando com os meses anteriores.",
       },
       {
         moment: "Quando um pagamento atrasa",
         before: "Perceber só semanas depois, e com constrangimento.",
-        after:
-          "O filtro “Em aberto” mostra a Juliana e você envia um lembrete gentil no mesmo dia.",
+        after: "A Juliana aparece em “Cobranças em aberto” e um toque envia um lembrete gentil com o Pix.",
       },
       {
         moment: "Na hora dos recibos e do imposto",
         before: "Montar recibo por recibo e procurar valores antigos.",
-        after:
-          "CPF, valor e data de cada sessão já organizados para o Receita Saúde ou para a nota fiscal.",
+        after: "CPF, valor e data de cada sessão já organizados para o Receita Saúde, para o reembolso ou para a nota fiscal.",
       },
     ],
     steps: [
       {
-        target: "filtros",
-        title: "Filtro por situação",
-        body: "Separe os lançamentos pagos, previstos e em aberto. A tabela de baixo responde na hora.",
-        example: "Experimente “Em aberto” para ver quem ainda não pagou.",
-      },
-      {
         target: "kpis",
         title: "O mês em quatro números",
-        body: "Quanto você deve receber, quanto já entrou, quanto falta e o valor médio por sessão.",
-        example:
-          "Se pacotes mensais são 68% da receita, vale oferecer pacote a quem faz sessões avulsas.",
+        body: "Quanto entrou em relação ao previsto, quanto está vencido, quanto saiu em despesas e o resultado até agora.",
       },
       {
         target: "grafico",
-        title: "Evolução da receita",
-        body: "Os últimos seis meses lado a lado, para perceber crescimento, meses mais fracos e planejar férias com tranquilidade.",
+        title: "Últimos 6 meses",
+        body: "Recebido e despesas de cada mês. Em dezembro, a parte tracejada é o que ainda deve entrar pelas sessões já agendadas.",
+      },
+      {
+        target: "cobrancas",
+        title: "Cobranças em aberto",
+        body: "Quem está com pagamento vencido, há quanto tempo e quanto. Daqui você envia um lembrete ou dá baixa quando o dinheiro cai.",
+        example: "Clique em “Recebi” na Juliana: o recebido sobe, o em aberto desce e o recibo é gerado.",
+      },
+      {
+        target: "filtros",
+        title: "Filtro dos lançamentos",
+        body: "Separe o que já entrou, o que está para entrar, o que está vencido e as despesas.",
       },
       {
         target: "lancamentos",
         title: "Lançamentos",
-        body: "Cada linha liga o paciente à sessão ou ao pacote, com vencimento, forma de pagamento, valor e situação.",
+        body: "Cada linha é uma sessão paga, uma mensalidade ou uma despesa, com data, forma de pagamento e situação.",
       },
       {
         target: "fiscal",
-        title: "Recibos e notas fiscais",
-        body: "Quem atende como pessoa física precisa lançar os recibos no Receita Saúde. O MindCare deixa CPF, valor e data de cada sessão organizados para isso. Quem atende como empresa emite nota fiscal (NFS-e).",
-        example:
-          "Dois recibos de novembro ainda faltam: o painel avisa antes do prazo.",
+        title: "Recibos e impostos",
+        body: "Recibos prontos para o Receita Saúde, recibos de reembolso que saem sozinhos no dia 1º e nota fiscal para quem atende como empresa.",
       },
       {
         target: "exportar",
-        title: "Preparar recibos",
-        body: "Reúne os recibos do período com os dados já preenchidos. Nesta prévia o botão fica desativado.",
+        title: "Exportar para o contador",
+        body: "Gera a planilha do mês com receitas, despesas e recibos, no formato que o contador pede.",
+        example: "Nesta prévia o botão fica desativado.",
       },
     ],
   },
