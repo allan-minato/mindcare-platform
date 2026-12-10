@@ -200,11 +200,11 @@ export const BETA_MODULES: BetaModule[] = [
     badge: "BETA",
     phase: "Etapa 1",
     summary:
-      "Quadro visual para acompanhar cada interessado do primeiro contato até o início do acompanhamento.",
+      "Cada interessado do primeiro contato até virar paciente, com quem espera sua resposta em destaque e de onde vêm os pacientes de verdade.",
     highlights: [
-      "Etapas claras: novo contato, em conversa, agendou, em atendimento",
-      "Lembretes de retorno para ninguém ficar sem resposta",
-      "Visão simples de quais canais trazem mais pacientes",
+      "Etapas claras: novo contato, em conversa, 1ª sessão marcada, virou paciente",
+      "Alerta para quem está sem retorno há mais de 24h",
+      "Conversão por etapa e por canal, com o motivo de quem não seguiu",
     ],
   },
   {

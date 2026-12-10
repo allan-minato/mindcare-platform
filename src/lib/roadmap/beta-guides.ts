@@ -209,59 +209,65 @@ export const BETA_GUIDES: Record<BetaModuleSlug, BetaModuleGuide> = {
 
   crm: {
     timeSavedDetail: "e evita interessados esquecidos no meio da conversa",
-    lead: "O CRM mostra em que ponto está cada pessoa que procurou você, do primeiro contato até o início do acompanhamento. Fica claro quem precisa de retorno hoje.",
+    lead: "O Funil mostra em que ponto está cada pessoa que procurou você, do primeiro contato até virar paciente, quem está esperando sua resposta e de onde vêm as pessoas que de fato começam.",
     routine: [
       {
-        moment: "Sexta à tarde",
-        before: "Tentar lembrar quem ficou sem resposta durante a semana.",
-        after:
-          "Olhar a coluna “Em conversa” e ver, em destaque, quem precisa de retorno.",
+        moment: "No intervalo da manhã",
+        before: "Tentar lembrar quem ficou sem resposta desde ontem.",
+        after: "Os cartões em laranja mostram quem espera você há mais de 24h, com o próximo passo sugerido.",
       },
       {
         moment: "Quando alguém pede “me chama amanhã”",
         before: "Anotar num papel ou num lembrete do celular que se perde.",
-        after:
-          "O cartão do Rafael mostra “Follow-up amanhã 10h” até você retomar a conversa.",
+        after: "O cartão do Rafael mostra “retorno combinado amanhã, 10h” até você retomar a conversa.",
       },
       {
         moment: "Ao planejar a divulgação",
-        before: "Divulgar no escuro, sem saber qual canal funciona.",
-        after:
-          "Ver que quem vem do site agenda mais rápido e investir no que dá resultado.",
+        before: "Divulgar no escuro, sem saber qual canal traz pacientes de verdade.",
+        after: "Ver que a indicação converte 60% e o Instagram 17%, e decidir onde investir seu tempo.",
       },
     ],
     steps: [
       {
         target: "kpis",
-        title: "Saúde do seu funil",
-        body: "Quantas pessoas estão em andamento, quantas chegam à primeira sessão, quanto tempo leva até agendar e quantas já estão em acompanhamento.",
-        example:
-          "Os números do primeiro e do último cartão mudam quando você move as pessoas no quadro.",
+        title: "O mês em quatro números",
+        body: "Quantas pessoas chegaram, quantas viraram pacientes, quanto tempo leva até a primeira sessão e quantas esperam sua resposta há mais de um dia.",
+      },
+      {
+        target: "conversao",
+        title: "Onde as pessoas ficam pelo caminho",
+        body: "Cada barra é uma etapa do mês, com a porcentagem que passou da etapa anterior. Mostra se o gargalo é responder, marcar ou manter.",
+      },
+      {
+        target: "origens",
+        title: "De onde vêm os pacientes",
+        body: "Para cada canal, quantas pessoas chegaram (barra clara) e quantas viraram pacientes (parte verde).",
+        example: "Indicação: 3 de 5 viraram pacientes. Blog: 3 chegaram, nenhum ainda começou.",
       },
       {
         target: "funil",
-        title: "Etapas do acompanhamento",
-        body: "Quatro colunas, da esquerda para a direita: novo contato, em conversa, primeira sessão agendada e em acompanhamento. Cada cartão é uma pessoa.",
+        title: "Quadro por etapa",
+        body: "Cada coluna é uma etapa e cada cartão é uma pessoa, com a demanda, o canal e há quanto tempo está ali. “Não seguiu” guarda o motivo, para você aprender com ele.",
       },
       {
         target: "cartao",
-        title: "Cartão do interessado",
-        body: "Mostra a origem, a preferência (online, presencial, horário) e o próximo passo. Em laranja aparecem os retornos urgentes.",
-        example:
-          "Mariana escreveu hoje e está marcada como “Responder hoje”.",
+        title: "Quem espera você",
+        body: "Cartões em laranja estão sem retorno há mais de 24h. É por eles que vale começar.",
+        example: "Thiago leu seu artigo sobre esgotamento e está esperando desde ontem.",
       },
       {
-        target: "avancar",
-        title: "Avançar etapa",
-        body: "Quando a conversa evolui, um clique leva o cartão para a próxima coluna. Na versão final você também poderá arrastar.",
-        example: "Experimente: clique em “Avançar etapa” e veja o cartão mudar de coluna.",
+        target: "detalhe",
+        title: "Ficha do interessado",
+        body: "A mensagem que a pessoa mandou, o histórico da conversa e o próximo passo sugerido. Daqui você move o cartão de etapa ou marca que não seguiu, com o motivo.",
+        example: "Experimente “Mover para Conversa” e veja os números de cima mudarem.",
       },
       {
         target: "acoes",
-        title: "Resetar e criar oportunidades",
-        body: "“Resetar funil” volta a demonstração ao início. “Nova oportunidade” vai servir para incluir alguém manualmente.",
+        title: "Recomeçar e cadastrar",
+        body: "“Recomeçar demonstração” volta o quadro ao início. “Novo interessado” serve para quem ligou ou chegou pessoalmente.",
       },
     ],
+
   },
 
   agendamento: {

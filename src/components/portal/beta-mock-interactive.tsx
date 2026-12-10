@@ -525,148 +525,352 @@ function ContatosInteractive() {
 }
 
 /* ==========================================================================
-   2. CRM
+   2. CRM → "Funil até a primeira sessão"
+   Conversão do mês por etapa, de onde vêm os interessados, quadro por etapa
+   com quem está sem retorno e a ficha do interessado escolhido (mensagem,
+   histórico, próximo passo e ações que movem o cartão).
    ========================================================================== */
-type CrmCard = {
+type FunnelLead = {
   id: string;
-  initials: string;
   name: string;
   origin: string;
-  mode: string;
-  next: string;
+  demand: string;
   stage: number;
-  urgent: boolean;
+  wait: string;
+  urgent?: boolean;
+  message: string;
+  history: string[];
+  suggestion: string;
+  lostReason?: string;
 };
 
-const INITIAL_CRM: CrmCard[] = [
-  { id: "1", initials: "MC", name: "Mariana Costa", origin: "Site", mode: "Online · Noite", next: "Responder hoje", stage: 0, urgent: true },
-  { id: "2", initials: "LF", name: "Lucas Ferreira", origin: "Blog SEO", mode: "Presencial · Casal", next: "Enviar valores", stage: 0, urgent: false },
-  { id: "3", initials: "RM", name: "Rafael Mendes", origin: "WhatsApp", mode: "Online · Manhã", next: "Follow-up amanhã 10h", stage: 1, urgent: true },
-  { id: "4", initials: "BL", name: "Beatriz Lima", origin: "Instagram", mode: "Online · Flexível", next: "Escolhendo horário", stage: 1, urgent: false },
-  { id: "5", initials: "CD", name: "Camila Duarte", origin: "Indicação", mode: "Presencial · Sala 01", next: "Qui, 14:00 · Confirmada", stage: 2, urgent: false },
-  { id: "6", initials: "GS", name: "Gabriel Souza", origin: "Site", mode: "Online", next: "Sex, 16:00 · Lembrete ativo", stage: 2, urgent: false },
-  { id: "7", initials: "AP", name: "Ana Paula Rocha", origin: "Site", mode: "Online · Semanal", next: "Pacote mensal ativo", stage: 3, urgent: false },
-  { id: "8", initials: "JP", name: "João Pedro Alves", origin: "Indicação", mode: "Presencial · Semanal", next: "Sessão #14 na terça", stage: 3, urgent: false },
+const FUNNEL_STAGES = [
+  { label: "Novo contato", short: "Novo" },
+  { label: "Em conversa", short: "Conversa" },
+  { label: "1ª sessão marcada", short: "Marcou" },
+  { label: "Virou paciente", short: "Paciente" },
+  { label: "Não seguiu", short: "Não seguiu" },
 ];
 
-const CRM_STAGES = [
-  "Novo contato",
-  "Em conversa",
-  "1ª sessão agendada",
-  "Em acompanhamento",
+const FUNNEL_LEADS: FunnelLead[] = [
+  {
+    id: "in", name: "Isabela Nunes", origin: "Site · Google", demand: "Ansiedade no trabalho · online à noite", stage: 0,
+    wait: "chegou há 3h",
+    message: "Oi! Encontrei seu site pelo Google. Procuro terapia online à noite, estou com muita ansiedade no trabalho.",
+    history: ["Hoje, 10:15 · mensagem pelo formulário do site", "Hoje, 10:15 · boas-vindas automáticas pelo WhatsApp"],
+    suggestion: "Enviar os horários livres de terça e quinta após 19h.",
+  },
+  {
+    id: "tr", name: "Thiago Ramos", origin: "Blog · artigo", demand: "Esgotamento · presencial", stage: 0,
+    wait: "sem retorno há 26h", urgent: true,
+    message: "Li seu artigo sobre burnout e me reconheci em tudo. Você atende presencialmente?",
+    history: ["Ontem, 11:20 · mensagem pelo blog", "Ontem, 11:20 · boas-vindas automáticas"],
+    suggestion: "Responder hoje: confirmar atendimento presencial e enviar o link de agendamento.",
+  },
+  {
+    id: "pm", name: "Paula Menezes", origin: "Instagram", demand: "Orientação parental · online", stage: 0,
+    wait: "chegou há 1h",
+    message: "Vi seu post sobre adolescência. Você faz orientação para pais?",
+    history: ["Hoje, 12:30 · direct do Instagram"],
+    suggestion: "Explicar como funciona a orientação parental e o valor.",
+  },
+  {
+    id: "fa", name: "Fernando Alves", origin: "Indicação · Dr. Paulo", demand: "Depressão · encaminhado pelo psiquiatra", stage: 1,
+    wait: "sem retorno há 28h", urgent: true,
+    message: "O Dr. Paulo me passou seu contato. Ele acha importante eu começar terapia junto com a medicação.",
+    history: ["Seg, 09:40 · ligou para o consultório", "Seg, 10:05 · você enviou os horários", "Seg, 12:10 · ele pediu um horário de manhã"],
+    suggestion: "Retornar hoje com horários de manhã: quarta 10h está livre.",
+  },
+  {
+    id: "rm", name: "Rafael Mendes", origin: "WhatsApp", demand: "Transição de carreira · online", stage: 1,
+    wait: "retorno combinado amanhã, 10h",
+    message: "Estou mudando de área e sentindo muita sobrecarga. Como funciona a primeira sessão?",
+    history: ["Sex, 18:02 · primeira mensagem", "Sex, 18:30 · você explicou a 1ª sessão", "Sáb, 09:10 · pediu para falar na quarta"],
+    suggestion: "Lembrete para retomar amanhã às 10h.",
+  },
+  {
+    id: "bl", name: "Beatriz Lima", origin: "Instagram", demand: "Autoconhecimento · online", stage: 1,
+    wait: "escolhendo horário há 2 dias",
+    message: "Acompanho seu conteúdo e quero começar terapia semanal online.",
+    history: ["Dom, 20:15 · direct do Instagram", "Seg, 08:30 · você enviou seg 18h ou qua 19h"],
+    suggestion: "O lembrete gentil sai amanhã sozinho, se ela não responder.",
+  },
+  {
+    id: "mc", name: "Mariana Costa", origin: "Site · Google", demand: "Ansiedade · online", stage: 2,
+    wait: "Hoje, 18:30 · aguarda sua aprovação",
+    message: "Quero saber horários para terapia online à noite.",
+    history: ["Seg, 19:42 · formulário do site", "Seg, 19:45 · escolheu hoje 18:30 pelo link"],
+    suggestion: "Aprovar o horário na Agenda: a confirmação sai sozinha.",
+  },
+  {
+    id: "ca", name: "Clara Antunes", origin: "Site · Google", demand: "Luto · presencial", stage: 2,
+    wait: "Sex 11, 14:00 · pago",
+    message: "Perdi minha mãe há pouco tempo e sinto que preciso de ajuda.",
+    history: ["Ontem, 21:30 · encontrou o site pelo Google", "Ontem, 21:40 · agendou pelo link", "Ontem, 21:41 · pagamento antecipado"],
+    suggestion: "Nada a fazer: ficha inicial e lembretes saem sozinhos.",
+  },
+  {
+    id: "cd", name: "Camila Duarte", origin: "Indicação · Ana Paula", demand: "Ansiedade no trabalho · presencial", stage: 3,
+    wait: "1ª sessão hoje, 14:00",
+    message: "Fui indicada pela Ana Paula. Prefiro presencial à tarde.",
+    history: ["2 dez · mensagem pelo WhatsApp", "2 dez · agendou pelo link", "3 dez · preencheu a ficha inicial"],
+    suggestion: "Já está em Pacientes, com a ficha completa.",
+  },
+  {
+    id: "lm", name: "Larissa Melo", origin: "Site · Google", demand: "Relacionamentos · presencial", stage: 3,
+    wait: "3 sessões feitas",
+    message: "Gostaria de começar terapia, de preferência às quartas.",
+    history: ["12 nov · formulário do site", "14 nov · 1ª sessão", "Semanal às quartas, 14h"],
+    suggestion: "Já está em Pacientes.",
+  },
+  {
+    id: "rd", name: "Roberto Dias", origin: "Site · Google", demand: "Ansiedade · online", stage: 4,
+    wait: "encerrado em 28 nov", lostReason: "Valor acima do orçamento",
+    message: "Qual o valor da sessão? Vocês têm valor social?",
+    history: ["25 nov · formulário do site", "25 nov · você enviou valores", "28 nov · disse que ia procurar outra opção"],
+    suggestion: "Na versão final, dá para indicar a lista de atendimento social.",
+  },
 ];
+
+const FUNNEL_MONTH = [
+  { label: "Chegaram", value: 23 },
+  { label: "Conversaram", value: 17 },
+  { label: "Marcaram a 1ª sessão", value: 11 },
+  { label: "Viraram pacientes", value: 9 },
+];
+
+const FUNNEL_ORIGINS = [
+  { label: "Site e Google", leads: 9, patients: 5 },
+  { label: "Indicação", leads: 5, patients: 3 },
+  { label: "Instagram", leads: 6, patients: 1 },
+  { label: "Blog", leads: 3, patients: 0 },
+];
+
+const FUNNEL_NEXT_STEP = [
+  "Responder com os horários livres e o link de agendamento.",
+  "Combinar o horário da 1ª sessão.",
+  "Nada a fazer: confirmação, ficha inicial e lembretes saem sozinhos.",
+  "Já está em Pacientes, com a ficha criada.",
+  "Fica registrado para você entender por que as pessoas não seguem.",
+];
+
+const LOST_REASONS = ["Valor acima do orçamento", "Horário não encaixou", "Precisava de convênio", "Parou de responder"];
 
 function CrmInteractive() {
-  const [cards, setCards] = useState<CrmCard[]>(INITIAL_CRM);
+  const [leads, setLeads] = useState<FunnelLead[]>(FUNNEL_LEADS);
+  const [selectedId, setSelectedId] = useState("tr");
+  const selected = leads.find((l) => l.id === selectedId) ?? leads[0]!;
+  const overdue = leads.filter((l) => l.urgent && l.stage < 2).length;
+  const maxOrigin = Math.max(...FUNNEL_ORIGINS.map((o) => o.leads));
 
-  function advanceCard(id: string) {
-    setCards((prev) =>
-      prev.map((c) =>
-        c.id === id ? { ...c, stage: (c.stage + 1) % CRM_STAGES.length } : c,
+  function moveTo(id: string, stage: number, lostReason?: string) {
+    setLeads((prev) =>
+      prev.map((l) =>
+        l.id === id
+          ? {
+              ...l,
+              stage,
+              urgent: false,
+              lostReason,
+              wait: stage === 4 ? "encerrado agora" : stage === 3 ? "agora em Pacientes" : "atualizado agora",
+              suggestion: FUNNEL_NEXT_STEP[stage]!,
+              history: [
+                ...l.history,
+                stage === 4
+                  ? `Agora · não seguiu (${lostReason})`
+                  : `Agora · movido para “${FUNNEL_STAGES[stage]!.label}”`,
+              ],
+            }
+          : l,
       ),
     );
   }
 
   return (
-    <div className="beta-mock">
-      <div className="beta-mock-toolbar">
+    <div className="beta-mock fn">
+      <div className="ag-toolbar">
         <div>
-          <h3 className="beta-mock-title">Funil de acompanhamento clínico</h3>
-          <p className="beta-mock-sub">
-            Experimente clicar em “Avançar etapa” em qualquer cartão para simular a jornada do paciente
-          </p>
+          <h3 className="ag-title">Funil até a primeira sessão</h3>
+          <p className="ag-sub">Dezembro · de quem chega até quem vira paciente</p>
         </div>
-        <div className="beta-actions-row" data-tour="acoes">
+        <div className="ag-toolbar-actions" data-tour="acoes">
           <button
             type="button"
             className="portal-btn portal-btn-ghost portal-btn-sm"
-            onClick={() => setCards(INITIAL_CRM)}
+            onClick={() => {
+              setLeads(FUNNEL_LEADS);
+              setSelectedId("tr");
+            }}
           >
             <IconRefresh size={14} />
-            <span>Resetar funil</span>
+            <span>Recomeçar demonstração</span>
           </button>
-          <button
-            type="button"
-            className="portal-btn portal-btn-primary portal-btn-sm"
-            disabled
-          >
+          <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
             <IconPlus size={14} />
-            <span>Nova oportunidade</span>
+            <span>Novo interessado</span>
           </button>
         </div>
       </div>
 
-      <div className="beta-kpis" data-tour="kpis">
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Em andamento no funil</span>
-          <strong>{cards.length}</strong>
-          <span className="beta-kpi-delta">Atualizado conforme você move</span>
+      <div className="md-kpis" data-tour="kpis">
+        <div className="md-kpi">
+          <span className="md-kpi-label">Chegaram no mês</span>
+          <strong>23</strong>
+          <span className="md-kpi-foot">+5 que em novembro</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Conversão p/ 1ª sessão</span>
-          <strong>42%</strong>
-          <span className="beta-kpi-delta beta-delta-ok">+6% vs mês anterior</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Viraram pacientes</span>
+          <strong>39%</strong>
+          <span className="md-kpi-bar" aria-hidden="true"><i style={{ width: "39%" }} /></span>
+          <span className="md-kpi-foot">9 de 23 interessados</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Tempo médio até agendar</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Até a 1ª sessão</span>
           <strong>2,4 dias</strong>
-          <span className="beta-kpi-delta">Canal Site converte mais rápido</span>
+          <span className="md-kpi-foot md-ok">Quem agenda pelo link: 1 dia</span>
         </div>
-        <div className="beta-kpi">
-          <span className="beta-mock-sub">Em acompanhamento</span>
-          <strong>{cards.filter((c) => c.stage === 3).length}</strong>
-          <span className="beta-kpi-delta beta-delta-ok">Pacientes ativos</span>
+        <div className="md-kpi">
+          <span className="md-kpi-label">Sem retorno há +24h</span>
+          <strong className={overdue ? "md-warn" : undefined}>{overdue}</strong>
+          <span className="md-kpi-foot">{overdue ? "Responder hoje" : "Ninguém esperando você"}</span>
         </div>
       </div>
 
-      <div className="beta-kanban" data-tour="funil">
-        {CRM_STAGES.map((stageName, stageIdx) => {
-          const stageCards = cards.filter((c) => c.stage === stageIdx);
-          return (
-            <div key={stageName} className="beta-kanban-col">
-              <div className="beta-kanban-head">
-                <strong>{stageName}</strong>
-                <span className="beta-count-pill">{stageCards.length}</span>
-              </div>
-              <div className="beta-kanban-cards">
-                {stageCards.map((card) => (
-                  <div
-                    key={card.id}
-                    className="beta-kanban-card"
-                    data-tour={card.id === cards[0]?.id ? "cartao" : undefined}
-                  >
-                    <div className="beta-person">
-                      <span className="beta-avatar">{card.initials}</span>
-                      <div className="min-w-0">
-                        <strong className="block truncate">{card.name}</strong>
-                        <span className="beta-subline">{card.mode}</span>
-                      </div>
-                    </div>
-                    <div className="beta-card-meta">
-                      <span className="beta-pill">{card.origin}</span>
-                      <span
-                        className={`beta-subline ${
-                          card.urgent ? "beta-text-warn" : ""
-                        }`}
-                      >
-                        {card.next}
-                      </span>
-                    </div>
-                    <button
-                      type="button"
-                      className="beta-mini-action"
-                      data-tour={card.id === cards[0]?.id ? "avancar" : undefined}
-                      onClick={() => advanceCard(card.id)}
-                    >
-                      {stageIdx < 3 ? "Avançar etapa →" : "Voltar ao início ↺"}
-                    </button>
-                  </div>
-                ))}
-              </div>
-            </div>
-          );
-        })}
+      <div className="fn-insights">
+        <section className="md-panel" data-tour="conversao" aria-label="Conversão do mês">
+          <header className="md-panel-head"><strong>Conversão do mês</strong></header>
+          <ol className="fn-steps">
+            {FUNNEL_MONTH.map((step, index) => {
+              const prev = FUNNEL_MONTH[index - 1];
+              return (
+                <li key={step.label}>
+                  <span className="fn-step-bar" style={{ width: `${(step.value / FUNNEL_MONTH[0]!.value) * 100}%` }}>
+                    <strong>{step.value}</strong>
+                  </span>
+                  <span className="fn-step-label">
+                    {step.label}
+                    {prev ? <em>{Math.round((step.value / prev.value) * 100)}% da etapa anterior</em> : null}
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+        <section className="md-panel" data-tour="origens" aria-label="De onde vêm">
+          <header className="md-panel-head">
+            <strong>De onde vêm</strong>
+            <span className="fn-legend"><i data-k="leads" /> interessados <i data-k="pat" /> viraram pacientes</span>
+          </header>
+          <ul className="fn-origins">
+            {FUNNEL_ORIGINS.map((o) => (
+              <li key={o.label}>
+                <span className="fn-origin-label">{o.label}</span>
+                <span className="fn-origin-track">
+                  <span className="fn-origin-leads" style={{ width: `${(o.leads / maxOrigin) * 100}%` }}>
+                    <span className="fn-origin-pat" style={{ width: `${(o.patients / o.leads) * 100}%` }} />
+                  </span>
+                </span>
+                <span className="fn-origin-num">
+                  {o.patients} de {o.leads}
+                  <small>{Math.round((o.patients / o.leads) * 100)}%</small>
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="fn-tip">Indicação converte mais; o Instagram traz volume, mas pouca gente marca.</p>
+        </section>
       </div>
+
+      <div className="fn-board-wrap">
+        <div className="fn-board" data-tour="funil">
+          {FUNNEL_STAGES.map((stage, stageIndex) => {
+            const items = leads.filter((l) => l.stage === stageIndex);
+            return (
+              <section key={stage.label} className="fn-col" data-stage={stageIndex} aria-label={stage.label}>
+                <header>
+                  <strong>{stage.label}</strong>
+                  <span>{items.length}</span>
+                </header>
+                {items.map((l) => (
+                  <button
+                    key={l.id}
+                    type="button"
+                    className="fn-card"
+                    aria-pressed={l.id === selected.id}
+                    data-urgent={l.urgent ? "true" : undefined}
+                    data-tour={l.id === "tr" ? "cartao" : undefined}
+                    onClick={() => setSelectedId(l.id)}
+                  >
+                    <span className="fn-card-top">
+                      <strong>{l.name}</strong>
+                    </span>
+                    <span className="fn-card-demand">{l.demand}</span>
+                    <span className="fn-card-foot">
+                      <span className="fn-origin-chip">{l.origin.split(" · ")[0]}</span>
+                      <span className="fn-wait">{l.stage === 4 && l.lostReason ? l.lostReason : l.wait}</span>
+                    </span>
+                  </button>
+                ))}
+                {items.length === 0 ? <p className="fn-col-empty">Ninguém aqui</p> : null}
+              </section>
+            );
+          })}
+        </div>
+      </div>
+
+      <section className="md-panel fn-detail" data-tour="detalhe" aria-live="polite">
+        <div className="fn-detail-main">
+          <div className="pt-detail-head">
+            <span className="md-avatar" aria-hidden="true">{initialsOf(selected.name)}</span>
+            <div className="min-w-0">
+              <strong className="md-session-name">{selected.name}</strong>
+              <span className="md-session-meta">{selected.origin} · {selected.demand}</span>
+            </div>
+            <span className="fn-stage-pill" data-stage={selected.stage}>{FUNNEL_STAGES[selected.stage]!.label}</span>
+          </div>
+          <blockquote className="fn-message">“{selected.message}”</blockquote>
+          <div className="fn-next" data-urgent={selected.urgent ? "true" : undefined}>
+            <span className="md-note-label">Próximo passo</span>
+            <p>{selected.stage === 4 && selected.lostReason ? `Motivo: ${selected.lostReason}. ` : ""}{selected.suggestion}</p>
+          </div>
+        </div>
+        <div className="fn-detail-side">
+          <span className="md-note-label">Histórico</span>
+          <ol className="ag-history">
+            {selected.history.map((h, index) => (
+              <li key={h} data-last={index === selected.history.length - 1 ? "true" : undefined}>{h}</li>
+            ))}
+          </ol>
+          <div className="md-session-actions">
+            {selected.stage < 3 ? (
+              <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" onClick={() => moveTo(selected.id, selected.stage + 1)}>
+                Mover para “{FUNNEL_STAGES[selected.stage + 1]!.short}” →
+              </button>
+            ) : selected.stage === 4 ? (
+              <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" onClick={() => moveTo(selected.id, 1)}>
+                Reabrir conversa
+              </button>
+            ) : null}
+            {selected.stage < 3 ? (
+              <select
+                className="fn-lost"
+                aria-label="Marcar como não seguiu"
+                value=""
+                onChange={(e) => e.target.value && moveTo(selected.id, 4, e.target.value)}
+              >
+                <option value="">Não seguiu…</option>
+                {LOST_REASONS.map((r) => (
+                  <option key={r} value={r}>{r}</option>
+                ))}
+              </select>
+            ) : null}
+            <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>
+              <IconMessageCircle size={14} />
+              <span>Responder</span>
+            </button>
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
