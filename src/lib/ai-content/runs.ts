@@ -4,19 +4,23 @@ import { randomUUID } from "crypto";
 
 import {
   MAX_GENERATION_RUNS_PER_SITE_PER_DAY,
+  SITE_AI_DOCUMENTS_BUCKET,
   aiDocumentTypes,
+  type AiDocumentType,
 } from "@/lib/ai-content/constants";
+import { extractDocumentText } from "@/lib/ai-content/extract";
 import {
   documentsReadyForGenerate,
   listActiveAiDocuments,
   promptTextFromDocument,
 } from "@/lib/ai-content/documents";
-import { generateCanonicalPackage } from "@/lib/ai-content/openai";
+import { generateCanonicalPackage, type PromptDocument } from "@/lib/ai-content/openai";
 import {
   generationScopeSchema,
   type GenerationScope,
 } from "@/lib/ai-content/canonical-schema";
 import type {
+  SiteAiDocument,
   AiGenerationAction,
   ContentGenerationRun,
   FieldDecision,
@@ -153,6 +157,57 @@ export type StartGenerationParams = {
   currentContent?: unknown;
 };
 
+/** Baixa o arquivo original do documento (null se não der). */
+async function downloadDocument(doc: SiteAiDocument): Promise<Uint8Array | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.storage
+    .from(SITE_AI_DOCUMENTS_BUCKET)
+    .download(doc.storage_path);
+  if (error || !data) return null;
+  return new Uint8Array(await data.arrayBuffer());
+}
+
+async function richPromptDocuments(
+  docs: Partial<Record<AiDocumentType, SiteAiDocument>>,
+  fallback: PromptDocument[],
+): Promise<PromptDocument[]> {
+  const supabase = await createClient();
+  const results = await Promise.all(
+    fallback.map(async (item): Promise<PromptDocument> => {
+      const doc = docs[item.type];
+      if (!doc) return item;
+      try {
+        const bytes = await downloadDocument(doc);
+        if (!bytes) return item;
+        const pdfBytes = bytes.slice();
+        const extracted = await extractDocumentText(bytes, doc.original_filename ?? "");
+        const text = extracted.ok ? extracted.promptText : item.text;
+        // Guarda a leitura nova: os ajustes de seção também passam a usá-la.
+        if (extracted.ok && extracted.text !== doc.extracted_text) {
+          await supabase
+            .from("site_ai_documents")
+            .update({
+              extracted_text: extracted.text,
+              extracted_char_count: extracted.charCount,
+              extraction_truncated: extracted.truncated,
+            })
+            .eq("id", doc.id);
+        }
+        return {
+          type: item.type,
+          text,
+          pdfBase64:
+            extracted.format === "pdf" ? Buffer.from(pdfBytes).toString("base64") : undefined,
+        };
+      } catch (error) {
+        console.error("[ai-content] re-read document failed:", error);
+        return item;
+      }
+    }),
+  );
+  return results;
+}
+
 export async function startGenerationRun(
   params: StartGenerationParams,
 ): Promise<
@@ -182,15 +237,15 @@ export async function startGenerationRun(
     .map((type) => docs[type]?.id)
     .filter((id): id is string => Boolean(id));
 
-  const promptDocs = aiDocumentTypes
-    .map((type) => {
-      const doc = docs[type];
-      if (!doc?.extracted_text) return null;
-      return { type, text: promptTextFromDocument(doc) };
-    })
-    .filter((item): item is { type: (typeof aiDocumentTypes)[number]; text: string } =>
-      Boolean(item),
-    );
+  const textDocs: PromptDocument[] = aiDocumentTypes.flatMap((type) => {
+    const doc = docs[type];
+    if (!doc?.extracted_text) return [];
+    return [{ type, text: promptTextFromDocument(doc) }];
+  });
+  // Site completo (uma vez por site): relê os arquivos com a leitura
+  // estruturada e manda o PDF original junto. Ajustes de seção/campo, que
+  // acontecem a cada clique, usam só o texto já guardado (custo baixo).
+  const promptDocs = needsDocuments ? await richPromptDocuments(docs, textDocs) : textDocs;
 
   if (
     params.action === "improve" &&

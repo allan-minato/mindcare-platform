@@ -3,6 +3,7 @@ import "server-only";
 import { createHash, randomUUID } from "crypto";
 
 import {
+  MAX_DOC_CHARS_IN_PROMPT,
   AI_DOCUMENT_FORMATS,
   AI_DOCUMENT_TYPE_LABELS,
   aiDocumentFormatFromName,
@@ -208,8 +209,8 @@ export async function deleteAiDocument(params: {
 
 export function promptTextFromDocument(doc: SiteAiDocument): string {
   const text = doc.extracted_text ?? "";
-  if (text.length <= 28_000) {
+  if (text.length <= MAX_DOC_CHARS_IN_PROMPT) {
     return text;
   }
-  return `${text.slice(0, 28_000)}\n\n[…texto truncado…]`;
+  return `${text.slice(0, MAX_DOC_CHARS_IN_PROMPT)}\n\n[…texto truncado…]`;
 }

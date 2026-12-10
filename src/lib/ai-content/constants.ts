@@ -43,7 +43,7 @@ export function aiDocumentFormatFromName(name: string): AiDocumentFormat | null 
 }
 export const MIN_EXTRACTED_CHARS = 200;
 /** Orçamento aproximado de caracteres por documento no prompt (~tokens/4). */
-export const MAX_DOC_CHARS_IN_PROMPT = 28_000;
+export const MAX_DOC_CHARS_IN_PROMPT = 60_000;
 export const OPENAI_CONTENT_MODEL = "gpt-4.1";
 export const MAX_GENERATION_RUNS_PER_SITE_PER_DAY = 8;
 

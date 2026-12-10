@@ -26,11 +26,15 @@ function normalizeExtractedText(raw: string) {
     .trim();
 }
 
+/** Marcador de página do PDF (não conta como texto lido). */
+const PAGE_MARKER = /^--- Página \d+ ---$/gm;
+
 function toResult(raw: string, kind = "PDF"): ExtractPdfResult {
   const text = normalizeExtractedText(raw);
   const charCount = text.length;
+  const contentChars = text.replace(PAGE_MARKER, "").replace(/\s+/g, " ").trim().length;
 
-  if (charCount < MIN_EXTRACTED_CHARS) {
+  if (contentChars < MIN_EXTRACTED_CHARS) {
     return {
       ok: false,
       error:
@@ -52,6 +56,80 @@ function toResult(raw: string, kind = "PDF"): ExtractPdfResult {
     truncated,
     promptText,
   };
+}
+
+type PdfTextItem = { str?: string; transform?: number[]; height?: number; hasEOL?: boolean };
+type PdfLine = { text: string; size: number; y: number };
+
+const BULLET = /^[•●▪◦‣∙·■□➢➤►–-]\s*/;
+
+/** Agrupa os pedaços de texto de uma página em linhas (mesma altura na página). */
+function pdfPageLines(items: PdfTextItem[]): PdfLine[] {
+  const lines: PdfLine[] = [];
+  let current: PdfLine | null = null;
+  for (const item of items) {
+    const str = item.str ?? "";
+    const y = item.transform?.[5] ?? 0;
+    const size = Math.abs(item.height || item.transform?.[3] || 0);
+    if (current && Math.abs(current.y - y) > Math.max(2, current.size * 0.5)) {
+      lines.push(current);
+      current = null;
+    }
+    if (!current) current = { text: "", size: 0, y };
+    current.text += str;
+    if (str.trim()) current.size = Math.max(current.size, size);
+    if (item.hasEOL) {
+      lines.push(current);
+      current = null;
+    }
+  }
+  if (current) lines.push(current);
+  return lines
+    .map((line) => ({ ...line, text: line.text.replace(/\s+/g, " ").trim() }))
+    .filter((line) => line.text);
+}
+
+/**
+ * Lê o PDF página a página, mantendo a estrutura em markdown: marcador de
+ * página, títulos (fonte bem maior que o corpo), listas e parágrafos.
+ */
+async function extractPdfStructured(bytes: Uint8Array): Promise<string> {
+  const pdf = await getDocumentProxy(bytes);
+  const pages: PdfLine[][] = [];
+  for (let number = 1; number <= pdf.numPages; number += 1) {
+    const page = await pdf.getPage(number);
+    const content = await page.getTextContent();
+    pages.push(pdfPageLines(content.items as PdfTextItem[]));
+  }
+
+  // Tamanho do corpo do texto: a mediana ponderada pela quantidade de letras.
+  const sizes = pages
+    .flat()
+    .filter((line) => line.size > 0)
+    .flatMap((line) => Array<number>(Math.min(line.text.length, 400)).fill(line.size))
+    .sort((a, b) => a - b);
+  const body = sizes.length ? sizes[Math.floor(sizes.length / 2)] : 0;
+
+  const out: string[] = [];
+  pages.forEach((lines, index) => {
+    out.push(`--- Página ${index + 1} ---`);
+    let previous: PdfLine | null = null;
+    for (const line of lines) {
+      const ratio = body > 0 ? line.size / body : 1;
+      const short = line.text.length <= 120;
+      // Espaço grande entre linhas: novo parágrafo.
+      if (previous && Math.abs(previous.y - line.y) > Math.max(previous.size, line.size) * 1.8) {
+        out.push("");
+      }
+      if (short && ratio >= 1.7) out.push("", `# ${line.text}`, "");
+      else if (short && ratio >= 1.25) out.push("", `## ${line.text}`, "");
+      else if (BULLET.test(line.text)) out.push(`- ${line.text.replace(BULLET, "")}`);
+      else out.push(line.text);
+      previous = line;
+    }
+    out.push("");
+  });
+  return out.join("\n");
 }
 
 async function extractWithUnpdf(bytes: Uint8Array): Promise<string> {
@@ -101,8 +179,21 @@ export async function extractPdfText(
 
   const errors: string[] = [];
 
+  // Cada leitor recebe a própria cópia (o pdfjs pode "desligar" o buffer).
   try {
-    const text = await extractWithUnpdf(bytes);
+    const text = await extractPdfStructured(bytes.slice());
+    const result = toResult(text);
+    if (result.ok) {
+      return result;
+    }
+    errors.push(result.error);
+  } catch (error) {
+    console.error("[ai-content] structured pdf extraction failed:", error);
+    errors.push(`estruturado: ${error instanceof Error ? error.message : "erro desconhecido"}`);
+  }
+
+  try {
+    const text = await extractWithUnpdf(bytes.slice());
     const result = toResult(text);
     if (result.ok) {
       return result;
@@ -118,7 +209,7 @@ export async function extractPdfText(
   }
 
   try {
-    const text = await extractWithPdfParse(bytes);
+    const text = await extractWithPdfParse(bytes.slice());
     const result = toResult(text);
     if (result.ok) {
       return result;
@@ -151,10 +242,84 @@ export function sniffDocumentFormat(bytes: Uint8Array): AiDocumentFormat | "zip"
   return null;
 }
 
+function decodeEntities(text: string) {
+  return text
+    .replace(/&nbsp;/g, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">")
+    .replace(/&quot;/g, '"')
+    .replace(/&#39;/g, "'")
+    .replace(/&#(\d+);/g, (_, code: string) => String.fromCharCode(Number(code)))
+    .replace(/&amp;/g, "&");
+}
+
+function stripTags(html: string) {
+  return decodeEntities(html.replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, ""))
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** HTML simples do mammoth (títulos, parágrafos, listas, tabelas) em markdown. */
+export function wordHtmlToMarkdown(html: string): string {
+  let md = html.replace(/<img[^>]*>/gi, "");
+  md = md.replace(/<table[^>]*>([\s\S]*?)<\/table>/gi, (_, table: string) => {
+    const rows = [...table.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((row) =>
+      [...row[1].matchAll(/<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi)].map((cell) =>
+        stripTags(cell[1]).replace(/\|/g, "/"),
+      ),
+    );
+    if (rows.length === 0) return "";
+    const width = Math.max(...rows.map((row) => row.length));
+    const line = (cells: string[]) =>
+      `| ${Array.from({ length: width }, (_, i) => cells[i] ?? "").join(" | ")} |`;
+    return `\n\n${[line(rows[0]), line(Array(width).fill("---")), ...rows.slice(1).map(line)].join("\n")}\n\n`;
+  });
+  md = md.replace(/<h([1-6])[^>]*>([\s\S]*?)<\/h\1>/gi, (_, level: string, inner: string) =>
+    `\n\n${"#".repeat(Number(level))} ${stripTags(inner)}\n\n`,
+  );
+  // Muitos documentos não usam os estilos de título do Word: o título é um
+  // parágrafo inteiro em negrito. O nível vem do jeito de escrever.
+  let firstHeading = true;
+  md = md.replace(
+    /<p[^>]*>\s*<(strong|b)>((?:(?!<\/?p[\s>])[\s\S])*?)<\/\1>\s*<\/p>/gi,
+    (whole: string, _tag: string, inner: string) => {
+      const text = stripTags(inner);
+      if (!text || text.length > 120 || /[:.;,]$/.test(text)) return whole;
+      const upper = text === text.toLocaleUpperCase("pt-BR") && /[A-ZÀ-Ú]/.test(text);
+      let level = 4;
+      if (firstHeading) level = 1;
+      else if (upper && /^(BLOCO|PARTE|SEÇÃO|CAPÍTULO|MÓDULO)\b/.test(text)) level = 2;
+      else if (/^\d+\.\d+(\.\d+)?\s/.test(text)) level = 3;
+      else if (upper) level = 3;
+      firstHeading = false;
+      return `\n\n${"#".repeat(level)} ${text}\n\n`;
+    },
+  );
+  md = md.replace(/<li[^>]*>([\s\S]*?)<\/li>/gi, (_, inner: string) => `\n- ${stripTags(inner)}`);
+  md = md.replace(/<(strong|b)>([\s\S]*?)<\/\1>/gi, (_, _tag: string, inner: string) => {
+    const text = stripTags(inner);
+    return text ? `**${text}**` : "";
+  });
+  md = md.replace(/<\/p>|<\/[uo]l>/gi, "\n\n").replace(/<br\s*\/?>/gi, "\n");
+  md = decodeEntities(md.replace(/<[^>]+>/g, ""));
+  return md
+    .split("\n")
+    .map((line) => line.replace(/[ \t]+/g, " ").trim())
+    .join("\n");
+}
+
 async function extractDocx(bytes: Uint8Array): Promise<ExtractPdfResult> {
   try {
     const mammoth = await import("mammoth");
-    const result = await mammoth.extractRawText({ buffer: Buffer.from(bytes) });
+    const buffer = Buffer.from(bytes);
+    try {
+      const html = await mammoth.convertToHtml({ buffer });
+      const structured = toResult(wordHtmlToMarkdown(html.value ?? ""), "Word");
+      if (structured.ok) return structured;
+    } catch (error) {
+      console.error("[ai-content] docx structured extraction failed:", error);
+    }
+    const result = await mammoth.extractRawText({ buffer });
     return toResult(result.value ?? "", "Word");
   } catch (error) {
     console.error("[ai-content] docx extraction failed:", error);
