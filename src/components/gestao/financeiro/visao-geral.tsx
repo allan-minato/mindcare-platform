@@ -154,23 +154,21 @@ function ForecastCard({ L }: { L: LedgerApi }) {
 /* --------------------------------------------------------------------------
    Da agenda para o financeiro
    -------------------------------------------------------------------------- */
+/** Prévia: a Agenda ainda está em "Em breve", então nada aqui é automático nem cobra ninguém. */
 function AgendaCard() {
-  const [charged, setCharged] = useState<string[]>([]);
   const a = FI_AGENDA_NOV;
-  const owed = a.noShows.filter((n) => !charged.includes(n.id)).reduce((s, n) => s + n.value, 0);
+  const owed = a.noShows.reduce((s, n) => s + n.value, 0);
   return (
-    <section className="fx-panel fx-agenda" aria-label="Da agenda para o financeiro">
+    <section className="fx-panel fx-agenda" data-preview="true" aria-label="Da agenda para o financeiro (em breve)">
       <header className="fx-panel-head">
         <Obj3D kind="calendar" size="sm" />
         <div>
           <h3>Da agenda para o financeiro</h3>
-          <p>Cada sessão realizada já entra como receita.</p>
+          <p>Quando a Agenda chegar, cada sessão realizada entra sozinha como receita.</p>
         </div>
-        <span className="fx-tag fx-tag-live">
-          <i /> Automático
-        </span>
+        <span className="fx-tag fx-tag-soon">Em breve</span>
       </header>
-      <div className="fx-agenda-stats">
+      <div className="fx-agenda-stats" aria-label="Prévia com números de exemplo">
         <div>
           <strong>{a.done}</strong>
           <span>sessões realizadas</span>
@@ -181,32 +179,13 @@ function AgendaCard() {
           <span>a receber</span>
           <b>{brl(a.toReceive.reduce((s, r) => s + r.value, 0))}</b>
         </div>
-        <div data-warn={owed > 0 ? "true" : undefined}>
+        <div>
           <strong>{a.noShows.length}</strong>
           <span>faltas sem aviso</span>
           <b>{brl(owed)}</b>
         </div>
       </div>
-      <ul className="fx-noshows">
-        {a.noShows.map((n) => {
-          const done = charged.includes(n.id);
-          return (
-            <li key={n.id}>
-              <span>
-                {n.patient}
-                <small>faltou em {n.date}</small>
-              </span>
-              <button
-                type="button"
-                className={done ? "fx-btn-done" : "fx-btn-ghost"}
-                onClick={() => setCharged((list) => (done ? list.filter((x) => x !== n.id) : [...list, n.id]))}
-              >
-                {done ? "✓ Cobrança enviada" : `Cobrar ${brl(n.value)}`}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+      <p className="fx-agenda-note">Prévia com números de exemplo. Até lá, lance as sessões pelo botão Lançar.</p>
     </section>
   );
 }
@@ -319,10 +298,6 @@ function alertsFor(L: LedgerApi, model: Model): Alert[] {
     tone: yearT.cats.carreira > budget * 0.85 ? "warn" : "info",
     text: `Carreira: ${brl(yearT.cats.carreira)} de ${brl(budget)} do orçamento de ${ymYear(period.ym)} (${fiPct(yearT.cats.carreira, budget)}%).`,
   });
-  if (L.mode === "exemplo") {
-    const owed = FI_AGENDA_NOV.noShows.reduce((s, x) => s + x.value, 0);
-    list.push({ tone: "warn", text: `${FI_AGENDA_NOV.noShows.length} faltas sem aviso somam ${brl(owed)} a cobrar.` });
-  }
   return list;
 }
 

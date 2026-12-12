@@ -1,5 +1,5 @@
 import type { LedgerApi } from "@/components/gestao/financeiro/ledger-store";
-import { FI_AGENDA_NOV, FI_PATIENTS } from "@/lib/gestao/financeiro-data";
+import { FI_PATIENTS } from "@/lib/gestao/financeiro-data";
 import { monthName, ymOf } from "@/lib/gestao/financeiro-ledger";
 
 /* ==========================================================================
@@ -15,10 +15,6 @@ export type Pending = {
   href: string;
   cta: string;
 };
-
-function brl(value: number) {
-  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
-}
 
 function names(list: string[]) {
   return list.length <= 2 ? list.join(" e ") : `${list.slice(0, 2).join(", ")} e mais ${list.length - 2}`;
@@ -63,17 +59,6 @@ export function pendingFor(L: LedgerApi): Pending[] {
       detail: `De ${month}: ${names(toIssue)}.`,
       href: "/app/financeiro?aba=impostos",
       cta: "Emitir",
-    });
-  }
-
-  if (L.mode === "exemplo") {
-    const owed = FI_AGENDA_NOV.noShows.reduce((s, x) => s + x.value, 0);
-    list.push({
-      id: "faltas",
-      title: `Cobrar ${FI_AGENDA_NOV.noShows.length} faltas sem aviso`,
-      detail: `Somam ${brl(owed)} em ${month}.`,
-      href: "/app/financeiro",
-      cta: "Ver",
     });
   }
 

@@ -23654,3 +23654,33 @@ a.home2-card:hover .o3d-float > * { animation-duration: 1.6s; }
 @media (prefers-reduced-motion: reduce) {
   .home2-site-btn-write, .home2-site-btn-write::after, .home2-write3d-page { animation: none; }
 }
+
+/* Calendário 3D refeito: centrado na caixa de 64px, duas argolas simétricas,
+   folha que vira para cima a partir da dobra das argolas. */
+.o3d-cal { left: 12px; top: 10px; width: 40px; height: 40px; perspective: 140px; perspective-origin: 50% 0; }
+.o3d-cal-rings { display: none !important; }
+.o3d-cal-page {
+  left: 0; top: 4px; width: 40px; height: 36px; border-radius: 7px; display: grid !important; place-items: center;
+  background: linear-gradient(180deg, #2f7a5c 0 10px, #fbfaf6 10px);
+  box-shadow: inset 0 -3px 0 #e6e1d7, 0 6px 10px -6px rgba(0, 0, 0, 0.4);
+}
+.o3d-cal-page b { position: static !important; margin-top: 9px; font-size: 15px; font-weight: 900; line-height: 1; color: #1d2621; }
+.o3d-cal-flip { transform-origin: 50% 0; backface-visibility: hidden; animation: o3d-cal-flip 3.4s cubic-bezier(0.55, 0, 0.35, 1) infinite; }
+@keyframes o3d-cal-flip {
+  0%, 50% { transform: rotateX(0deg); opacity: 1; }
+  80% { transform: rotateX(100deg); opacity: 0; }
+  81%, 92% { transform: rotateX(0deg); opacity: 0; }
+  100% { transform: rotateX(0deg); opacity: 1; }
+}
+.o3d-cal-ring { top: 0; width: 5px; height: 9px; z-index: 3; border-radius: 3px; background: linear-gradient(90deg, #6f7872, #c9cfca 45%, #7d8680); box-shadow: 0 1px 1px rgba(0, 0, 0, 0.25); }
+.o3d-cal-ring-l { left: 10px; }
+.o3d-cal-ring-r { right: 10px; }
+
+/* Cartão "Da agenda para o financeiro" como prévia (Agenda em breve) */
+.fx-tag-soon { background: rgba(185, 138, 60, 0.14); color: #8a6424; }
+.fx-agenda[data-preview="true"] .fx-agenda-stats > div { background: repeating-linear-gradient(135deg, rgba(29, 38, 33, 0.035) 0 8px, transparent 8px 16px), rgba(29, 38, 33, 0.03); }
+.fx-agenda[data-preview="true"] .fx-agenda-stats strong, .fx-agenda[data-preview="true"] .fx-agenda-stats b { color: var(--fx-soft); }
+.fx-agenda-note { margin: 0; font-size: 0.76rem; color: var(--fx-soft); }
+.fx-agenda .fx-panel-head { flex-wrap: nowrap; }
+.fx-agenda .fx-panel-head > div { flex: 1 1 auto; min-width: 0; }
+@media (max-width: 720px) { .fx-agenda .fx-panel-head { flex-wrap: wrap; } .fx-agenda .fx-panel-head > div { flex-basis: calc(100% - 4.5rem); } }

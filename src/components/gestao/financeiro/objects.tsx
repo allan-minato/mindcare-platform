@@ -107,13 +107,14 @@ const SHAPES: Record<ObjKind, ReactNode> = {
   ),
   calendar: (
     <span className="o3d-cal">
-      <i className="o3d-cal-rings" />
       <i className="o3d-cal-page o3d-cal-under">
         <b>11</b>
       </i>
       <i className="o3d-cal-page o3d-cal-flip">
         <b>10</b>
       </i>
+      <i className="o3d-cal-ring o3d-cal-ring-l" />
+      <i className="o3d-cal-ring o3d-cal-ring-r" />
     </span>
   ),
   bell: (
