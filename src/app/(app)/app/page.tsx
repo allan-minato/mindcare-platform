@@ -11,8 +11,8 @@ import { PortalPage } from "@/components/portal";
 import { HomeFinCard, HomeHello, HomeSoon, HomeTodo } from "@/components/portal/home-today";
 import {
   IconArrowRight,
+  IconEdit,
   IconExternalLink,
-  IconLayout,
   IconSparkles,
 } from "@/components/portal/icons";
 import { SiteThumb } from "@/components/site-editor/site-thumb";
@@ -177,40 +177,59 @@ export default async function PortalHomePage() {
               </span>
             </span>
             <div className="home2-site-body">
-              <Link href="/app/meu-site" className="home2-site-thumb" aria-label="Abrir Meu site">
+              <Link href={siteRoot} className="home2-site-thumb" aria-label="Editar o site">
                 <SiteThumb
                   templateKey={site.template_key}
                   theme={site.theme}
                   name={site.professional_name}
                   photoUrl={primary?.professional_photo_url || professional?.photo_url || null}
                 />
+                <span className="home2-site-thumb-hover" aria-hidden="true">
+                  <IconEdit size={14} />
+                  Editar
+                </span>
               </Link>
               <div className="home2-site-info">
                 <strong>{site.name}</strong>
                 {isLive && publicUrl ? (
-                  <a href={publicUrl} target="_blank" rel="noreferrer" className="home2-site-url">
-                    {publicHost}
+                  <a href={publicUrl} target="_blank" rel="noreferrer" className="home2-site-url" title={publicHost ?? undefined}>
+                    <span>{publicHost}</span>
                     <IconExternalLink size={12} />
                   </a>
                 ) : (
-                  <span className="home2-site-url">{publicHost}</span>
+                  <span className="home2-site-url" title={publicHost ?? undefined}>
+                    <span>{publicHost}</span>
+                  </span>
                 )}
-                <p className="home2-site-stat">
+                <p className="home2-site-stat" data-live={isLive ? "true" : "false"}>
                   <IconSparkles size={13} />
                   <span>
-                    {isLive ? "Seu site está no ar e pode receber contatos." : "Quando o site for ao ar, os contatos aparecem aqui."}
+                    {isLive ? "No ar e pronto para receber contatos." : "Os contatos aparecem aqui quando o site for ao ar."}
                   </span>
                 </p>
               </div>
             </div>
             <span className="home2-site-actions">
-              <Link href={siteRoot} className="portal-btn portal-btn-ghost portal-btn-sm">
-                <IconLayout size={14} />
+              <Link href={`${siteRoot}/blog/new`} className="home2-site-btn home2-site-btn-primary home2-site-btn-write">
+                <span className="home2-write3d" aria-hidden="true">
+                  <span className="home2-write3d-page">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span className="home2-write3d-plus">+</span>
+                </span>
+                <span>Novo artigo</span>
+              </Link>
+              <Link href={siteRoot} className="home2-site-btn">
+                <IconEdit size={15} />
                 <span>Editar site</span>
               </Link>
-              <Link href={`${siteRoot}/blog/new`} className="portal-btn portal-btn-ghost portal-btn-sm">
-                Escrever artigo
-              </Link>
+              {isLive && publicUrl ? (
+                <a href={publicUrl} target="_blank" rel="noreferrer" className="home2-site-btn home2-site-btn-icon" aria-label="Abrir o site no ar" title="Abrir o site no ar">
+                  <IconExternalLink size={15} />
+                </a>
+              ) : null}
             </span>
           </section>
         ) : (
