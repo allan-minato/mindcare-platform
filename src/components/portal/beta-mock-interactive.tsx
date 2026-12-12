@@ -2,16 +2,18 @@
 
 import Link from "next/link";
 
-import { Fragment, useState, useSyncExternalStore } from "react";
+import { Fragment, useState, useSyncExternalStore, type CSSProperties } from "react";
 
 import { Obj3D } from "@/components/gestao/financeiro/objects";
 
 import {
+  IconBuilding,
   IconCalendar,
   IconCheck,
   IconFileText,
   IconLock,
   IconMessageCircle,
+  IconMonitor,
   IconPlus,
   IconShield,
   IconRefresh,
@@ -2995,6 +2997,7 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
                       <li className="md-now" aria-label={`Agora, ${DEMO_NOW}`}>
                         <span className="md-time">{DEMO_NOW}</span>
                         <span className="md-now-line" aria-hidden="true" />
+                        <span className="md-now-tag">Agora · próxima em 25 min</span>
                       </li>
                     </>
                   ) : null}
@@ -3010,10 +3013,14 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
                       <span className="md-time">{s.time}</span>
                       <span className="md-rail" aria-hidden="true"><i /></span>
                       <span className="md-slot-card">
+                        <span className="md-slot-mode" aria-hidden="true">
+                          {s.mode === "Online" ? <IconMonitor size={14} /> : <IconBuilding size={14} />}
+                        </span>
                         <span className="md-slot-main">
                           <strong>{s.name}</strong>
                           <span>{s.kind} · {s.mode} · até {s.end}</span>
                         </span>
+                        {s.state === "next" ? <span className="md-slot-soon">em 25 min</span> : null}
                         <span className={`beta-status beta-status-${s.tone}`}>{s.status}</span>
                       </span>
                     </button>
@@ -3031,14 +3038,16 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
             data-tour="proxima"
             aria-live="polite"
           >
-            <span className="md-session-label">{cardLabel}</span>
-            <div className="md-session-who">
-              <span className="md-avatar" aria-hidden="true">{selected.initials}</span>
+            <div className="md-session-top">
+              <span className="md-session-label">{cardLabel}</span>
+              <div className="md-session-who">
+              <span className="md-avatar md-avatar-ring" aria-hidden="true">{selected.initials}</span>
               <div className="min-w-0">
                 <strong className="md-session-name">{selected.name}</strong>
                 <span className="md-session-meta">
                   {selected.time}–{selected.end} · {selected.mode} · {selected.kind}
                 </span>
+              </div>
               </div>
             </div>
             <dl className="md-facts">
@@ -3073,10 +3082,19 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
               <Obj3D kind="tasks" size="sm" />
               <strong>Pendências</strong>
               <span className="md-progress" aria-label={`${doneCount} de ${DAY_TASKS.length} resolvidas`}>
-                <span className="md-progress-bar"><i style={{ width: `${(doneCount / DAY_TASKS.length) * 100}%` }} /></span>
+                <span className="md-progress-ring" style={{ "--p": doneCount / DAY_TASKS.length } as CSSProperties} aria-hidden="true" />
                 {doneCount}/{DAY_TASKS.length}
               </span>
             </header>
+            {left === 0 ? (
+              <p className="md-all-done">
+                <Obj3D kind="target" size="sm" />
+                <span>
+                  <strong>Dia em ordem</strong>
+                  Todas as pendências de hoje foram resolvidas.
+                </span>
+              </p>
+            ) : null}
             <ul className="md-tasks">
               {DAY_TASKS.map((task, idx) => {
                 const isDone = Boolean(done[task.id]);
@@ -3085,6 +3103,7 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
                     key={task.id}
                     className="md-task"
                     data-done={isDone ? "true" : "false"}
+                    data-urgent={task.urgent && !isDone ? "true" : undefined}
                     data-tour={idx === 0 ? "tarefa" : undefined}
                   >
                     <button
