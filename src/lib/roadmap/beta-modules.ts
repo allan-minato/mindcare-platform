@@ -230,11 +230,11 @@ export const BETA_MODULES: BetaModule[] = [
     badge: "BETA",
     phase: "Etapa 3",
     summary:
-      "Sessões realizadas, pacotes, Pix, inadimplência e recibos organizados para o Receita Saúde, com nota fiscal para quem atende como empresa.",
+      "Painel do consultório com faturamento bruto e líquido e as despesas com funcionários, manutenção da clínica e investimento na carreira, além de cobranças, Pix e recibos para o Receita Saúde.",
     highlights: [
-      "Lançamentos vinculados às sessões da agenda, com despesas e resultado do mês",
-      "Cobranças em aberto com lembrete gentil e Pix",
-      "Recibos organizados para o Receita Saúde, reembolso e nota fiscal (NFS-e)",
+      "Faturamento bruto e líquido com o caminho de um até o outro",
+      "Despesas separadas em funcionários, manutenção e carreira",
+      "Cobranças em aberto, lançamentos e recibos do mês",
     ],
   },
   {

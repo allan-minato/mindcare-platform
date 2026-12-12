@@ -1619,7 +1619,321 @@ function brl(value: number) {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 }
 
+/* Painel do consultório: meses fechados de 2026, com bruto, líquido e as
+   três famílias de despesa que as profissionais pediram (funcionários,
+   manutenção da clínica e investimento na carreira). Tudo determinístico. */
+type FiCat = "impostos" | "funcionarios" | "manutencao" | "carreira";
+type FiPeriod = "mes" | "tri" | "ano";
+
+const FI_MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov"];
+const FI_GROSS = [10200, 10600, 11400, 11100, 11800, 11500, 11900, 12400, 12100, 13200, 13800];
+const FI_TAX_RATE = 0.075;
+
+const fiEvery = (v: number) => FI_MONTH_LABELS.map(() => v);
+const fiOnly = (values: Record<number, number>) => FI_MONTH_LABELS.map((_, i) => values[i] ?? 0);
+
+const FI_ITEMS: { cat: Exclude<FiCat, "impostos">; label: string; note: string; values: number[] }[] = [
+  { cat: "funcionarios", label: "Secretária (meio período)", note: "Salário mensal", values: fiEvery(1900) },
+  { cat: "funcionarios", label: "Encargos e benefícios", note: "INSS, FGTS e vale-transporte", values: fiEvery(380) },
+  { cat: "funcionarios", label: "13º salário", note: "1ª parcela em novembro", values: fiOnly({ 10: 950 }) },
+  { cat: "manutencao", label: "Aluguel da sala", note: "Contrato até 2027", values: fiEvery(1800) },
+  { cat: "manutencao", label: "Condomínio e IPTU", note: "Mensal", values: fiEvery(420) },
+  { cat: "manutencao", label: "Limpeza", note: "Duas vezes por semana", values: fiEvery(320) },
+  { cat: "manutencao", label: "Luz, água e internet", note: "Mensal", values: fiEvery(260) },
+  { cat: "manutencao", label: "Sistemas (MindCare e outros)", note: "Assinaturas", values: fiEvery(140) },
+  { cat: "manutencao", label: "Reparos e equipamentos", note: "Ar-condicionado em março, pintura em agosto", values: fiOnly({ 2: 600, 7: 450 }) },
+  { cat: "carreira", label: "Supervisão clínica", note: "Quinzenal", values: fiEvery(350) },
+  { cat: "carreira", label: "Cursos e formações", note: "Formação em TCC, parcelada", values: fiOnly({ 1: 1200, 2: 600, 3: 600, 4: 600, 5: 600, 6: 600, 10: 600 }) },
+  { cat: "carreira", label: "Congressos e eventos", note: "Congresso de setembro", values: fiOnly({ 8: 1450 }) },
+  { cat: "carreira", label: "Livros e assinaturas", note: "Material técnico", values: fiOnly({ 4: 120, 9: 380 }) },
+];
+
+const FI_CATS: { id: FiCat; label: string; short: string; color: string }[] = [
+  { id: "impostos", label: "Impostos e taxas", short: "Impostos", color: "#b9b2a6" },
+  { id: "funcionarios", label: "Despesas com funcionários", short: "Funcionários", color: "#c98a5a" },
+  { id: "manutencao", label: "Manutenção da clínica", short: "Manutenção", color: "#7d8fa6" },
+  { id: "carreira", label: "Investimento na carreira", short: "Carreira", color: "#9a7bb0" },
+];
+
+const FI_PERIODS: { id: FiPeriod; label: string; months: number[]; prev: number[] | null; name: string; prevName: string }[] = [
+  { id: "mes", label: "Novembro", months: [10], prev: [9], name: "novembro", prevName: "outubro" },
+  { id: "tri", label: "Últimos 3 meses", months: [8, 9, 10], prev: [5, 6, 7], name: "set a nov", prevName: "jun a ago" },
+  { id: "ano", label: "2026 até agora", months: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], prev: null, name: "jan a nov", prevName: "" },
+];
+
+function fiMonth(i: number) {
+  const gross = FI_GROSS[i];
+  const cats: Record<FiCat, number> = { impostos: Math.round(gross * FI_TAX_RATE), funcionarios: 0, manutencao: 0, carreira: 0 };
+  for (const item of FI_ITEMS) cats[item.cat] += item.values[i];
+  const net = gross - cats.impostos - cats.funcionarios - cats.manutencao - cats.carreira;
+  return { gross, cats, net };
+}
+
+function fiTotals(months: number[]) {
+  const sum = { gross: 0, net: 0, cats: { impostos: 0, funcionarios: 0, manutencao: 0, carreira: 0 } as Record<FiCat, number> };
+  for (const i of months) {
+    const m = fiMonth(i);
+    sum.gross += m.gross;
+    sum.net += m.net;
+    for (const c of FI_CATS) sum.cats[c.id] += m.cats[c.id];
+  }
+  return sum;
+}
+
+function fiPct(part: number, whole: number) {
+  return whole ? Math.round((part / whole) * 100) : 0;
+}
+
+function FiDelta({ now, before, inverse }: { now: number; before: number | null; inverse?: boolean }) {
+  if (before == null || before === 0) return null;
+  const change = Math.round(((now - before) / before) * 100);
+  if (change === 0) return <span className="fi-delta">igual ao período anterior</span>;
+  const good = inverse ? change < 0 : change > 0;
+  return (
+    <span className={`fi-delta ${good ? "md-ok" : "md-warn"}`}>
+      {change > 0 ? "▲" : "▼"} {Math.abs(change)}% vs período anterior
+    </span>
+  );
+}
+
+function FinanceiroPainel() {
+  const [periodId, setPeriodId] = useState<FiPeriod>("mes");
+  const [focus, setFocus] = useState<FiCat | "liquido">("carreira");
+
+  const period = FI_PERIODS.find((p) => p.id === periodId)!;
+  const t = fiTotals(period.months);
+  const prev = period.prev ? fiTotals(period.prev) : null;
+  const monthsCount = period.months.length;
+
+  const kpis: { id: FiCat | "bruto" | "liquido"; label: string; value: number; foot: string; before: number | null; inverse?: boolean }[] = [
+    { id: "bruto", label: "Faturamento bruto", value: t.gross, foot: monthsCount > 1 ? `Média de ${brl(t.gross / monthsCount)} por mês` : "Tudo o que as sessões geraram", before: prev?.gross ?? null },
+    { id: "liquido", label: "Faturamento líquido", value: t.net, foot: `Margem de ${fiPct(t.net, t.gross)}% · o que fica para você`, before: prev?.net ?? null },
+    { id: "funcionarios", label: "Funcionários", value: t.cats.funcionarios, foot: `${fiPct(t.cats.funcionarios, t.gross)}% do bruto`, before: prev?.cats.funcionarios ?? null, inverse: true },
+    { id: "manutencao", label: "Manutenção da clínica", value: t.cats.manutencao, foot: `${fiPct(t.cats.manutencao, t.gross)}% do bruto`, before: prev?.cats.manutencao ?? null, inverse: true },
+    { id: "carreira", label: "Investimento na carreira", value: t.cats.carreira, foot: `${fiPct(t.cats.carreira, t.gross)}% do bruto`, before: prev?.cats.carreira ?? null },
+  ];
+
+  const split = [
+    ...FI_CATS.map((c) => ({ id: c.id as FiCat | "liquido", label: c.short, color: c.color, value: t.cats[c.id] })),
+    { id: "liquido" as const, label: "Líquido", color: "var(--mod-accent)", value: t.net },
+  ];
+
+  const focusCat = FI_CATS.find((c) => c.id === focus);
+  const focusItems =
+    focus === "impostos"
+      ? [
+          { label: "Carnê-leão (estimado)", note: "Sobre o recebido de pessoa física", value: Math.round(t.cats.impostos * 0.8) },
+          { label: "Taxas de cartão e Pix", note: "Maquininha e banco", value: t.cats.impostos - Math.round(t.cats.impostos * 0.8) },
+        ]
+      : focus === "liquido"
+        ? []
+        : FI_ITEMS.filter((it) => it.cat === focus)
+            .map((it) => ({ label: it.label, note: it.note, value: period.months.reduce((sum, i) => sum + it.values[i], 0) }))
+            .filter((it) => it.value > 0)
+            .sort((a, b) => b.value - a.value);
+  const focusTotal = focusItems.reduce((sum, it) => sum + it.value, 0);
+
+  const chart = FI_MONTH_LABELS.map((label, i) => ({ label, i, ...fiMonth(i) }));
+  const maxGross = Math.max(...FI_GROSS);
+
+  const biggest = [...FI_CATS].filter((c) => c.id !== "impostos").sort((a, b) => t.cats[b.id] - t.cats[a.id])[0];
+  const yearCareer = fiTotals(FI_PERIODS[2].months).cats.carreira;
+  const reading = [
+    `A maior despesa do período é ${biggest.short.toLowerCase()}: ${brl(t.cats[biggest.id])}, ou ${fiPct(t.cats[biggest.id], t.gross)}% do que entrou.`,
+    prev
+      ? t.net >= prev.net
+        ? `O líquido subiu ${brl(t.net - prev.net)} em relação a ${period.prevName}, mesmo com as despesas do período.`
+        : `O líquido caiu ${brl(prev.net - t.net)} em relação a ${period.prevName}. ${periodId === "mes" ? "Pesou a 1ª parcela do 13º da secretária." : "Vale olhar as despesas que cresceram."}`
+      : `De janeiro a novembro sobraram ${brl(t.net)}, média de ${brl(t.net / monthsCount)} por mês.`,
+    `Em 2026 você já investiu ${brl(yearCareer)} na carreira, entre supervisão, a formação em TCC e o congresso.`,
+  ];
+
+  return (
+    <div className="fi-dash">
+      <div className="ag-toolbar">
+        <div>
+          <h3 className="ag-title">Painel do consultório</h3>
+          <p className="ag-sub">Meses fechados · {period.name} de 2026</p>
+        </div>
+        <div className="pt-segments" role="tablist" aria-label="Período" data-tour="periodo">
+          {FI_PERIODS.map((p) => (
+            <button key={p.id} type="button" role="tab" aria-selected={periodId === p.id} className="pt-segment" onClick={() => setPeriodId(p.id)}>
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="fi-dash-kpis" data-tour="indicadores">
+        {kpis.map((k) => {
+          const cat = FI_CATS.find((c) => c.id === k.id);
+          const clickable = k.id !== "bruto";
+          const inner = (
+            <>
+              <span className="md-kpi-label">
+                {cat ? <i className="fi-dot" style={{ background: cat.color }} aria-hidden="true" /> : null}
+                {k.label}
+              </span>
+              <strong className={k.id === "liquido" ? "fi-result" : undefined}>{brl(k.value)}</strong>
+              <span className="md-kpi-foot">{k.foot}</span>
+              <FiDelta now={k.value} before={k.before} inverse={k.inverse} />
+            </>
+          );
+          return clickable ? (
+            <button
+              key={k.id}
+              type="button"
+              className="md-kpi fi-dash-kpi"
+              data-active={focus === k.id ? "true" : undefined}
+              onClick={() => setFocus(k.id as FiCat | "liquido")}
+            >
+              {inner}
+            </button>
+          ) : (
+            <div key={k.id} className="md-kpi fi-dash-kpi">{inner}</div>
+          );
+        })}
+      </div>
+
+      <div className="fi-row">
+        <section className="md-panel" data-tour="distribuicao" aria-label="Para onde vai o faturamento">
+          <header className="md-panel-head">
+            <strong>Para onde vai cada R$ 100 que entra</strong>
+            <span className="fi-dash-muted">{period.name}</span>
+          </header>
+          <div className="fi-split" role="list">
+            {split.map((sp) => (
+              <button
+                key={sp.id}
+                type="button"
+                role="listitem"
+                className="fi-split-seg"
+                data-active={focus === sp.id ? "true" : undefined}
+                style={{ flexGrow: sp.value, background: sp.color }}
+                onClick={() => setFocus(sp.id)}
+                aria-label={`${sp.label}: ${fiPct(sp.value, t.gross)} reais de cada 100`}
+              />
+            ))}
+          </div>
+          <ul className="fi-split-legend">
+            {split.map((sp) => (
+              <li key={sp.id}>
+                <button type="button" data-active={focus === sp.id ? "true" : undefined} onClick={() => setFocus(sp.id)}>
+                  <i style={{ background: sp.color }} aria-hidden="true" />
+                  <span>{sp.label}</span>
+                  <b>R$ {fiPct(sp.value, t.gross)}</b>
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div className="fi-flow" aria-label="Do bruto ao líquido">
+            <div className="fi-flow-line">
+              <span>Faturamento bruto</span>
+              <strong>{brl(t.gross)}</strong>
+            </div>
+            {FI_CATS.map((c) => (
+              <div key={c.id} className="fi-flow-line fi-flow-minus">
+                <span><i className="fi-dot" style={{ background: c.color }} aria-hidden="true" />{c.label}</span>
+                <strong>− {brl(t.cats[c.id])}</strong>
+              </div>
+            ))}
+            <div className="fi-flow-line fi-flow-total">
+              <span>Faturamento líquido</span>
+              <strong className="fi-result">{brl(t.net)}</strong>
+            </div>
+          </div>
+        </section>
+
+        <section className="md-panel fi-focus" data-tour="detalhe" aria-live="polite">
+          <header className="md-panel-head">
+            <strong>{focus === "liquido" ? "Leitura do período" : focusCat?.label}</strong>
+            {focus === "liquido" ? null : <span className="fi-dash-muted">{brl(focusTotal)} · {fiPct(focusTotal, t.gross)}% do bruto</span>}
+          </header>
+          {focus === "liquido" ? (
+            <ul className="fi-reading">
+              {reading.map((r) => <li key={r}>{r}</li>)}
+            </ul>
+          ) : (
+            <ul className="fi-focus-list">
+              {focusItems.map((it) => (
+                <li key={it.label}>
+                  <span className="fi-focus-text">
+                    <strong>{it.label}</strong>
+                    <small>{it.note}</small>
+                  </span>
+                  <span className="fi-focus-side">
+                    <strong>{brl(it.value)}</strong>
+                    <span className="fi-focus-bar" aria-hidden="true">
+                      <i style={{ width: `${(it.value / focusTotal) * 100}%`, background: focusCat?.color }} />
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="fi-hint">
+            {focus === "carreira"
+              ? "Separar a carreira das despesas mostra quanto você investe em você, e não só quanto gasta."
+              : focus === "liquido"
+                ? "Toque em um indicador ou numa cor da barra para ver o detalhe de cada grupo."
+                : "Cada despesa entra uma vez com a categoria certa e aparece aqui somada."}
+          </p>
+        </section>
+      </div>
+
+      <section className="md-panel" data-tour="mes-a-mes" aria-label="Mês a mês">
+        <header className="md-panel-head">
+          <strong>Mês a mês em 2026</strong>
+          <span className="fn-legend">
+            {split.map((sp) => (
+              <span key={sp.id} className="fi-legend-item"><i style={{ background: sp.color }} /> {sp.label.toLowerCase()}</span>
+            ))}
+          </span>
+        </header>
+        <div className="fi-stack-chart">
+          {chart.map((m) => {
+            const inPeriod = period.months.includes(m.i);
+            const parts = [...FI_CATS.map((c) => ({ id: c.id, color: c.color, value: m.cats[c.id] })), { id: "liquido", color: "var(--mod-accent)", value: m.net }];
+            return (
+              <div key={m.label} className="fi-stack-col" data-dim={inPeriod ? undefined : "true"} title={`${m.label}: bruto ${brl(m.gross)} · líquido ${brl(m.net)}`}>
+                <span className="fi-month-val">{brl(m.net)}</span>
+                <div className="fi-stack" style={{ height: `${(m.gross / maxGross) * 100}%` }}>
+                  {parts.map((pt) => (
+                    <i key={pt.id} style={{ flexGrow: pt.value, background: pt.color }} />
+                  ))}
+                </div>
+                <span className="fi-month-label">{m.label}</span>
+              </div>
+            );
+          })}
+        </div>
+        <p className="fi-more">O número sobre cada barra é o líquido do mês. Dezembro entra quando o mês fechar.</p>
+      </section>
+    </div>
+  );
+}
+
+type FiView = "painel" | "movimento";
+
 function FinanceiroInteractive() {
+  const [view, setView] = useState<FiView>("painel");
+  return (
+    <div className="beta-mock fi">
+      <div className="pt-segments fi-views" role="tablist" aria-label="Visão do financeiro" data-tour="visoes">
+        <button type="button" role="tab" aria-selected={view === "painel"} className="pt-segment" onClick={() => setView("painel")}>
+          Painel do consultório
+        </button>
+        <button type="button" role="tab" aria-selected={view === "movimento"} className="pt-segment" onClick={() => setView("movimento")}>
+          Movimento de dezembro
+        </button>
+      </div>
+      {view === "painel" ? <FinanceiroPainel /> : <FinanceiroMovimento />}
+    </div>
+  );
+}
+
+function FinanceiroMovimento() {
   const [charges, setCharges] = useState<FinCharge[]>(FIN_CHARGES);
   const [filter, setFilter] = useState<"todos" | FinKind>("todos");
 
@@ -1643,7 +1957,7 @@ function FinanceiroInteractive() {
   }
 
   return (
-    <div className="beta-mock fi">
+    <div className="fi">
       <div className="ag-toolbar">
         <div className="ag-week-nav">
           <button type="button" className="ag-icon-btn" aria-label="Mês anterior" disabled>‹</button>
