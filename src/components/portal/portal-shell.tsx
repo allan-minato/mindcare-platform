@@ -136,6 +136,7 @@ const APP_SECTION_LABELS: Record<string, string> = {
   financeiro: "Financeiro",
   prontuario: "Prontuário",
   "meu-site": "Meu site",
+  aplicativo: "App no celular",
 };
 
 function getInitials(name: string): string {
@@ -1212,6 +1213,7 @@ export function buildAppNavGroups(siteId?: string | null, siteLive = false, finP
       label: "Conta",
       items: [
         { href: "/app/profile", label: "Meu perfil", icon: IconUser, refined: true, match: isUnder("/app/profile") },
+        { href: "/app/aplicativo", label: "App no celular", icon: IconSmartphone, refined: true, badge: "Prévia", match: isUnder("/app/aplicativo") },
       ],
     },
   ];
