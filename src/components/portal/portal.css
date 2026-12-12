@@ -4008,13 +4008,14 @@ a.home2-site-url:hover { color: var(--portal-ink); }
 }
 
 /* Gestão do consultório no portal (modo demonstração) */
-.gestao-page { display: grid; gap: 1rem; }
+.gestao-page { display: grid; gap: 1rem; align-content: start; }
 .gestao-page .portal-page-header { margin-bottom: 0; }
 .gestao-demo-note {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
   justify-self: start;
+  align-self: start;
   margin: 0;
   padding: 0.35rem 0.75rem;
   border-radius: 999px;
