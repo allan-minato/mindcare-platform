@@ -4,12 +4,9 @@ import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type ReactNode } from "react";
 
 import { Obj3D, type ObjKind } from "@/components/gestao/financeiro/objects";
-import {
-  FI_CATS,
-  FI_MONTH_LABELS,
-  fiMonth,
-  type FiCat,
-} from "@/lib/gestao/financeiro-data";
+import type { ChartMonth } from "@/components/gestao/financeiro/state";
+import { FI_CATS, type FiCat } from "@/lib/gestao/financeiro-data";
+import { ymOf, type EntryKind, type ExpenseKind, type LedgerEntry } from "@/lib/gestao/financeiro-ledger";
 
 /* ==========================================================================
    Financeiro do consultório (demonstração)
@@ -18,9 +15,9 @@ import {
    Tudo determinístico; o "Lançar" só altera o estado da tela.
    ========================================================================== */
 
-export type ExpenseCat = Exclude<FiCat, "impostos">;
-export type EntryKind = "receita" | ExpenseCat;
-export type Entry = { id: string; date: string; label: string; kind: EntryKind; value: number };
+export type ExpenseCat = ExpenseKind;
+export type { EntryKind };
+export type Entry = LedgerEntry;
 
 /* Cores para fundo escuro e claro (mais vivas que as da demonstração BETA). */
 export const COLORS: Record<FiCat | "liquido", string> = {
@@ -44,14 +41,6 @@ export const KIND_LABEL: Record<EntryKind, string> = {
   carreira: "Carreira",
 };
 
-export const RECENT: Entry[] = [
-  { id: "r1", date: "28/11", label: "Sessões da semana · 8 pacientes", kind: "receita", value: 2400 },
-  { id: "r2", date: "27/11", label: "Secretária · 1ª parcela do 13º", kind: "funcionarios", value: 950 },
-  { id: "r3", date: "25/11", label: "Sessões da semana · 7 pacientes", kind: "receita", value: 2100 },
-  { id: "r4", date: "20/11", label: "Formação em TCC · parcela 7 de 10", kind: "carreira", value: 600 },
-  { id: "r5", date: "10/11", label: "Aluguel da sala", kind: "manutencao", value: 1800 },
-  { id: "r6", date: "05/11", label: "Secretária · salário de outubro", kind: "funcionarios", value: 1900 },
-];
 
 export function brl(value: number) {
   return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
@@ -98,7 +87,8 @@ export function CountUp({ value, className }: { value: number; className?: strin
 }
 
 export function Delta({ now, before, inverse }: { now: number; before: number | null; inverse?: boolean }) {
-  if (before == null || before === 0) return <span className="fx-delta">acumulado do ano</span>;
+  if (before == null) return <span className="fx-delta">acumulado do ano</span>;
+  if (before === 0) return <span className="fx-delta">{now ? "sem base para comparar" : "\u00a0"}</span>;
   const change = Math.round(((now - before) / before) * 100);
   if (change === 0) return <span className="fx-delta">igual ao período anterior</span>;
   const good = inverse ? change < 0 : change > 0;
@@ -156,23 +146,25 @@ export function Prism({
 /* --------------------------------------------------------------------------
    Gráfico 3D: bruto e líquido mês a mês
    -------------------------------------------------------------------------- */
-export function MonthsChart3D({ highlight, extras }: { highlight: number[]; extras: { gross: number; net: number } }) {
+export function MonthsChart3D({
+  months,
+  highlight,
+  onPick,
+}: {
+  months: ChartMonth[];
+  highlight: number[];
+  onPick?: (ym: string) => void;
+}) {
   const [hover, setHover] = useState<number | null>(null);
   const W = 600;
   const H = 230;
   const base = 190;
-  const slot = (W - 40) / FI_MONTH_LABELS.length;
+  const slot = (W - 40) / Math.max(months.length, 6);
   const barW = slot * 0.5;
-  const months = FI_MONTH_LABELS.map((label, i) => {
-    const m = fiMonth(i);
-    return i === FI_MONTH_LABELS.length - 1
-      ? { label, i, gross: m.gross + extras.gross, net: m.net + extras.net }
-      : { label, i, gross: m.gross, net: m.net };
-  });
-  const max = Math.max(...months.map((m) => m.gross)) * 1.08;
-  const scale = (v: number) => (v / max) * (base - 30);
-  const active = hover ?? highlight[highlight.length - 1]!;
-  const shown = months[active]!;
+  const max = Math.max(1, ...months.map((m) => m.gross)) * 1.08;
+  const scale = (v: number) => (Math.max(0, v) / max) * (base - 30);
+  const active = hover ?? highlight[highlight.length - 1] ?? months.length - 1;
+  const shown = months[active] ?? { label: "", gross: 0, net: 0 };
 
   return (
     <div className="fx-chart3d">
@@ -185,7 +177,7 @@ export function MonthsChart3D({ highlight, extras }: { highlight: number[]; extr
           <i style={{ background: "rgba(255,255,255,0.55)" }} /> Bruto {brl(shown.gross)}
         </span>
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Faturamento bruto e líquido de janeiro a novembro, em barras 3D">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Faturamento bruto e líquido mês a mês, em barras 3D">
         <polygon
           points={`10,${base} ${10 + DEPTH_X * 2},${base + DEPTH_Y * 2} ${W - 6},${base + DEPTH_Y * 2} ${W - 6 - DEPTH_X * 2},${base}`}
           className="fx-floor"
@@ -203,11 +195,13 @@ export function MonthsChart3D({ highlight, extras }: { highlight: number[]; extr
               key={m.label}
               onPointerEnter={() => setHover(idx)}
               onPointerLeave={() => setHover(null)}
+              onClick={() => onPick?.(m.ym)}
               className="fx-month"
+              style={onPick ? { cursor: "pointer" } : undefined}
             >
               <rect x={20 + slot * idx} y="0" width={slot} height={H} fill="transparent" />
-              <Prism x={x} base={base} w={barW} h={hNet} color={COLORS.liquido} delay={idx * 45} dim={dim} />
-              <Prism x={x} base={base - hNet} w={barW} h={hRest} color="#4a6b5d" delay={idx * 45 + 120} dim={dim} />
+              <Prism x={x} base={base} w={barW} h={Math.max(hNet, 1)} color={COLORS.liquido} delay={idx * 45} dim={dim} />
+              <Prism x={x} base={base - hNet} w={barW} h={Math.max(hRest, 0)} color="#4a6b5d" delay={idx * 45 + 120} dim={dim} />
               <text x={x + barW / 2} y={H - 8} className="fx-axis" data-on={active === idx ? "true" : undefined}>
                 {m.label}
               </text>
@@ -247,8 +241,8 @@ export function Waterfall3D({ gross, cats, net }: { gross: number; cats: Record<
       />
       {steps.map((s, i) => {
         const x = 15 + slot * i + (slot - w) / 2 - DEPTH_X / 2;
-        const base = floor - scale(s.start);
-        const h = scale(s.value);
+        const base = floor - Math.max(0, scale(s.start));
+        const h = Math.max(0, Math.min(scale(s.value), floor - top));
         const next = steps[i + 1];
         return (
           <g key={s.id}>
@@ -295,12 +289,15 @@ export function Donut3D({
     { id: "liquido" as const, label: "Fica com você", value: net },
     ...FI_CATS.map((c) => ({ id: c.id, label: c.short, value: cats[c.id] })),
   ];
+  // Com prejuízo ou mês vazio, a rosca usa só as partes positivas.
+  const total = Math.max(1, parts.reduce((s, p) => s + Math.max(0, p.value), 0));
+  const denom = gross > 0 && net >= 0 ? gross : total;
   let acc = 0;
   const stops = parts
     .map((p) => {
-      const from = (acc / gross) * 100;
-      acc += p.value;
-      const to = (acc / gross) * 100;
+      const from = (acc / total) * 100;
+      acc += Math.max(0, p.value);
+      const to = (acc / total) * 100;
       const color = p.id === focus ? COLORS[p.id] : shade(COLORS[p.id], 0.92);
       return `${color} ${from}% ${to}%`;
     })
@@ -311,16 +308,16 @@ export function Donut3D({
     <div className="fx-donut-wrap">
       <div className="fx-donut-scene" aria-hidden="true">
         <div className="fx-donut" style={{ "--fx-grad": `conic-gradient(${stops})` } as CSSProperties}>
-          {Array.from({ length: 16 }, (_, i) => (
+          {Array.from({ length: 8 }, (_, i) => (
             <span
               key={i}
               className="fx-donut-layer"
-              style={{ "--z": 16 - i, "--b": i === 15 ? 1 : 0.5 + i * 0.015 } as CSSProperties}
+              style={{ "--z": 16 - i * 2, "--b": i === 7 ? 1 : 0.5 + i * 0.03 } as CSSProperties}
             />
           ))}
         </div>
         <div className="fx-donut-center">
-          <strong>R$ {Math.round((current.value / gross) * 100)}</strong>
+          <strong>R$ {Math.round((Math.max(0, current.value) / denom) * 100)}</strong>
           <span>de cada R$ 100</span>
         </div>
       </div>
@@ -330,7 +327,7 @@ export function Donut3D({
             <button type="button" data-on={p.id === focus ? "true" : undefined} onClick={() => onFocus(p.id)}>
               <i style={{ background: COLORS[p.id] }} />
               <span>{p.label}</span>
-              <b>R$ {Math.round((p.value / gross) * 100)}</b>
+              <b>R$ {Math.round((Math.max(0, p.value) / denom) * 100)}</b>
             </button>
           </li>
         ))}
@@ -362,7 +359,7 @@ export function MarginRing({ pct }: { pct: number }) {
           r={r}
           className="fx-ring-bar"
           stroke={`url(#${id}-g)`}
-          strokeDasharray={`${(pct / 100) * c} ${c}`}
+          strokeDasharray={`${(Math.max(0, Math.min(100, pct)) / 100) * c} ${c}`}
           transform="rotate(-90 70 70)"
         />
       </svg>
@@ -442,24 +439,39 @@ function parseAmount(raw: string) {
   return digits ? Number(digits) : 0;
 }
 
+export type EntryDraft = Omit<Entry, "id"> & { id?: string };
+
+const signed = (e: { kind: EntryKind; value: number }) => (e.kind === "receita" ? e.value : -e.value);
+
 export function LaunchSheet({
-  net,
+  initial,
+  defaultDate,
+  netFor,
   onClose,
-  onAdd,
+  onSave,
+  onDelete,
 }: {
-  /** Líquido de novembro hoje, para mostrar o efeito do lançamento. */
-  net: number;
+  /** Lançamento a editar (sem ele, é um novo). */
+  initial?: Entry;
+  defaultDate: string;
+  /** Líquido do mês hoje, para mostrar o efeito do lançamento. */
+  netFor: (ym: string) => number;
   onClose: () => void;
-  onAdd: (e: Entry) => void;
+  onSave: (e: EntryDraft) => void;
+  onDelete?: () => void;
 }) {
-  const [kind, setKind] = useState<EntryKind>("receita");
-  const [label, setLabel] = useState("");
-  const [value, setValue] = useState("");
+  const [kind, setKind] = useState<EntryKind>(initial?.kind ?? "receita");
+  const [label, setLabel] = useState(initial?.label ?? "");
+  const [value, setValue] = useState(initial ? String(initial.value) : "");
+  const [date, setDate] = useState(initial?.date ?? defaultDate);
   const [error, setError] = useState<string | null>(null);
   const amount = parseAmount(value);
   const isIn = kind === "receita";
   const hints = LAUNCH_HINTS[kind];
+  const ym = ymOf(date || defaultDate);
+  const net = netFor(ym) - (initial && ymOf(initial.date) === ym ? signed(initial) : 0);
   const after = net + (isIn ? amount : -amount);
+  const monthLabel = new Date(`${ym}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long" });
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -476,7 +488,8 @@ export function LaunchSheet({
     e.preventDefault();
     if (!amount) return setError("Quanto foi? Digite o valor ou toque num dos atalhos.");
     if (!label.trim()) return setError("Dê um nome curto, como \u201cAluguel da sala\u201d.");
-    onAdd({ id: `n${label}${amount}${kind}`, date: "Agora", label: label.trim(), kind, value: amount });
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError("Escolha a data do lançamento.");
+    onSave({ id: initial?.id, date, label: label.trim(), kind, value: amount });
   };
 
   return createPortal(
@@ -491,8 +504,8 @@ export function LaunchSheet({
         <header className="fx-launch-head">
           <Obj3D kind={hints.obj} />
           <div>
-            <strong>Novo lançamento</strong>
-            <span>Entra nos números de novembro</span>
+            <strong>{initial ? "Editar lançamento" : "Novo lançamento"}</strong>
+            <span>Entra nos números de {monthLabel}</span>
           </div>
           <button type="button" className="fx-launch-close" onClick={onClose} aria-label="Fechar">
             ×
@@ -563,6 +576,7 @@ export function LaunchSheet({
           </span>
         </label>
 
+        <div className="fx-desc-row">
         <label className="fx-desc">
           <span className="fx-amount-label">Descrição</span>
           <input
@@ -589,9 +603,21 @@ export function LaunchSheet({
             ))}
           </span>
         </label>
+        <label className="fx-date">
+          <span className="fx-amount-label">Data</span>
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => {
+              setDate(e.target.value);
+              setError(null);
+            }}
+          />
+        </label>
+        </div>
 
         <div className="fx-impact" data-up={after >= net ? "true" : "false"} aria-live="polite">
-          <span>Ficou com você em novembro</span>
+          <span>Ficou com você em {monthLabel}</span>
           <strong>
             {brl(net)}
             <i aria-hidden="true">→</i>
@@ -602,9 +628,15 @@ export function LaunchSheet({
         {error ? <p className="fx-sheet-error">{error}</p> : null}
 
         <button type="submit" className="fx-launch-submit">
-          {amount ? `Lançar ${isIn ? "entrada" : "saída"} de ${brl(amount)}` : "Lançar"}
+          {initial ? "Salvar alterações" : amount ? `Lançar ${isIn ? "entrada" : "saída"} de ${brl(amount)}` : "Lançar"}
         </button>
-        <p className="fx-sheet-note">Demonstração: aparece na tela, mas nada é gravado.</p>
+        {initial && onDelete ? (
+          <button type="button" className="fx-launch-delete" onClick={onDelete}>
+            Excluir este lançamento
+          </button>
+        ) : (
+          <p className="fx-sheet-note">Fica salvo neste navegador.</p>
+        )}
       </form>
     </div>,
     document.body,

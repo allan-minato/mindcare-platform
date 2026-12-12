@@ -2,17 +2,11 @@
 
 import { useState, type CSSProperties, type FormEvent } from "react";
 
+import type { LedgerApi } from "@/components/gestao/financeiro/ledger-store";
 import { Obj3D } from "@/components/gestao/financeiro/objects";
 import { COLORS, DEPTH_X, Prism, brl, type ExpenseCat } from "@/components/gestao/financeiro/ui";
-import {
-  FI_CAREER_BUDGET,
-  FI_EMPLOYEE,
-  FI_FORMATION,
-  FI_ITEMS,
-  FI_RECURRING,
-  FI_SHARED_ROOM,
-  fiMonth,
-} from "@/lib/gestao/financeiro-data";
+import { FI_EMPLOYEE, FI_FORMATION, FI_SHARED_ROOM } from "@/lib/gestao/financeiro-data";
+import { itemsBy, monthName, monthTotals, periodMonths, ymYear, type FixedExpense } from "@/lib/gestao/financeiro-ledger";
 
 const CAT_LABEL: Record<ExpenseCat, string> = {
   funcionarios: "Funcionário",
@@ -20,32 +14,29 @@ const CAT_LABEL: Record<ExpenseCat, string> = {
   carreira: "Carreira",
 };
 
-type Recurring = { id: string; label: string; cat: ExpenseCat; value: number; day: number; on: boolean };
-
 /* --------------------------------------------------------------------------
    Despesas fixas: cadastra uma vez e entram sozinhas todo mês
    -------------------------------------------------------------------------- */
-function FixedExpenses() {
-  const [items, setItems] = useState<Recurring[]>(() =>
-    FI_RECURRING.map((r, i) => ({ id: `r${i}`, label: r.label, cat: r.cat, value: r.value, day: r.day, on: true })),
-  );
-  const [adding, setAdding] = useState(false);
+function FixedExpenses({ L }: { L: LedgerApi }) {
+  const items = L.data.fixed;
+  const [adding, setAdding] = useState(items.length === 0);
+  const [removing, setRemoving] = useState<string | null>(null);
   const [form, setForm] = useState({ label: "", value: "", day: "10", cat: "manutencao" as ExpenseCat });
   const [error, setError] = useState<string | null>(null);
 
-  const active = items.filter((i) => i.on);
+  const active = items.filter((i) => i.active);
   const total = active.reduce((s, i) => s + i.value, 0);
-  const byDay = new Map<number, Recurring[]>();
+  const byDay = new Map<number, FixedExpense[]>();
   for (const it of active) byDay.set(it.day, [...(byDay.get(it.day) ?? []), it]);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const value = Math.round(Number(form.value.replace(/\./g, "").replace(",", ".")));
+    const value = Number(form.value.split(",")[0]!.replace(/\D/g, ""));
     const day = Number(form.day);
     if (!form.label.trim()) return setError("Escreva o nome da despesa.");
     if (!value || value <= 0) return setError("Informe um valor maior que zero.");
     if (!day || day < 1 || day > 31) return setError("O dia precisa estar entre 1 e 31.");
-    setItems((list) => [...list, { id: `n${list.length}`, label: form.label.trim(), cat: form.cat, value, day, on: true }]);
+    L.addFixed({ label: form.label.trim(), kind: form.cat, value, day });
     setForm({ label: "", value: "", day: "10", cat: "manutencao" });
     setAdding(false);
     setError(null);
@@ -57,7 +48,7 @@ function FixedExpenses() {
         <Obj3D kind="calendar" />
         <div>
           <h3>Despesas fixas do mês</h3>
-          <p>Cadastre uma vez: elas entram sozinhas no dia certo, todo mês.</p>
+          <p>Cadastre uma vez: entram sozinhas nos lançamentos, no dia certo, todo mês.</p>
         </div>
         <div className="fx-fixed-total">
           <span>Total por mês</span>
@@ -74,7 +65,7 @@ function FixedExpenses() {
               {here ? (
                 <span className="fx-strip-dots">
                   {here.map((h) => (
-                    <i key={h.id} style={{ background: COLORS[h.cat] }} />
+                    <i key={h.id} style={{ background: COLORS[h.kind] }} />
                   ))}
                 </span>
               ) : null}
@@ -83,32 +74,58 @@ function FixedExpenses() {
         })}
       </div>
 
+      {items.length === 0 ? (
+        <p className="fx-ledger-empty">Nenhuma despesa fixa ainda. Comece pelo aluguel, pela secretária e pelas contas da sala.</p>
+      ) : null}
       <ul className="fx-fixed-list">
         {items
           .slice()
           .sort((a, b) => a.day - b.day)
           .map((it) => (
-            <li key={it.id} data-off={it.on ? undefined : "true"}>
+            <li key={it.id} data-off={it.active ? undefined : "true"}>
               <span className="fx-day">
                 dia <b>{it.day}</b>
               </span>
               <span className="fx-fixed-label">
                 {it.label}
                 <small>
-                  <i style={{ background: COLORS[it.cat] }} /> {CAT_LABEL[it.cat]}
+                  <i style={{ background: COLORS[it.kind] }} /> {CAT_LABEL[it.kind]}
+                  {it.active ? null : " · pausada"}
                 </small>
               </span>
               <b>{brl(it.value)}</b>
-              <button
-                type="button"
-                className="fx-switch"
-                role="switch"
-                aria-checked={it.on}
-                aria-label={`${it.on ? "Pausar" : "Retomar"} ${it.label}`}
-                onClick={() => setItems((list) => list.map((x) => (x.id === it.id ? { ...x, on: !x.on } : x)))}
-              >
-                <i />
-              </button>
+              {removing === it.id ? (
+                <span className="fx-fixed-confirm">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      L.removeFixed(it.id);
+                      setRemoving(null);
+                    }}
+                  >
+                    Excluir
+                  </button>
+                  <button type="button" onClick={() => setRemoving(null)}>
+                    Manter
+                  </button>
+                </span>
+              ) : (
+                <span className="fx-fixed-tools">
+                  <button
+                    type="button"
+                    className="fx-switch"
+                    role="switch"
+                    aria-checked={it.active}
+                    aria-label={`${it.active ? "Pausar" : "Retomar"} ${it.label}`}
+                    onClick={() => L.toggleFixed(it.id)}
+                  >
+                    <i />
+                  </button>
+                  <button type="button" className="fx-icon-btn" onClick={() => setRemoving(it.id)} aria-label={`Excluir ${it.label}`} title="Excluir">
+                    ×
+                  </button>
+                </span>
+              )}
             </li>
           ))}
       </ul>
@@ -229,16 +246,13 @@ function EmployeeCard() {
 /* --------------------------------------------------------------------------
    Carreira: orçamento do ano, por tipo, e parcelas da formação
    -------------------------------------------------------------------------- */
-function CareerCard() {
-  const [budget, setBudget] = useState(FI_CAREER_BUDGET);
-  const months = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-  const types = FI_ITEMS.filter((it) => it.cat === "carreira").map((it) => ({
-    label: it.label,
-    value: months.reduce((s, m) => s + it.values[m]!, 0),
-  }));
+function CareerCard({ L }: { L: LedgerApi }) {
+  const budget = L.data.careerBudget;
+  const year = ymYear(L.todayYm);
+  const types = itemsBy(L.entries, periodMonths(L.todayYm, "ano"), "carreira").slice(0, 6);
   const spent = types.reduce((s, t) => s + t.value, 0);
   const pct = Math.min(100, Math.round((spent / budget) * 100));
-  const max = Math.max(...types.map((t) => t.value));
+  const max = Math.max(1, ...types.map((t) => t.value));
   const W = 320;
   const base = 120;
   const slot = (W - 20) / types.length;
@@ -249,7 +263,7 @@ function CareerCard() {
       <header className="fx-panel-head">
         <Obj3D kind="cap" />
         <div>
-          <h3>Investimento na carreira em 2026</h3>
+          <h3>Investimento na carreira em {year}</h3>
           <p>
             {brl(spent)} de {brl(budget)} planejados
           </p>
@@ -262,7 +276,7 @@ function CareerCard() {
             max={24000}
             step={500}
             value={budget}
-            onChange={(e) => setBudget(Number(e.target.value))}
+            onChange={(e) => L.setCareerBudget(Number(e.target.value))}
             aria-label="Orçamento de carreira do ano"
           />
         </label>
@@ -271,8 +285,10 @@ function CareerCard() {
         <i />
       </div>
       <p className="fx-hint">
-        {pct}% usado · {spent > budget ? `${brl(spent - budget)} acima do planejado` : `ainda cabem ${brl(budget - spent)} em 2026`}
+        {pct}% usado · {spent > budget ? `${brl(spent - budget)} acima do planejado` : `ainda cabem ${brl(budget - spent)} em ${year}`}
       </p>
+      {types.length === 0 ? <p className="fx-ledger-empty">Cursos, supervisão e congressos lançados como Carreira aparecem aqui.</p> : null}
+      {types.length ? (
       <svg viewBox={`0 0 ${W} 150`} role="img" aria-label="Carreira por tipo de investimento">
         {types.map((t, i) => {
           const w = slot * 0.5;
@@ -291,17 +307,22 @@ function CareerCard() {
           );
         })}
       </svg>
-      <h4 className="fx-subhead">
-        {f.name} · {f.paid} de {f.total} parcelas pagas
-      </h4>
-      <div className="fx-installments" aria-label={`${f.paid} de ${f.total} parcelas pagas`}>
-        {Array.from({ length: f.total }, (_, i) => (
-          <i key={i} data-paid={i < f.paid ? "true" : undefined} style={{ animationDelay: `${i * 60}ms` }} />
-        ))}
-      </div>
-      <p className="fx-hint">
-        Faltam {brl((f.total - f.paid) * f.installment)} em {f.total - f.paid} parcelas (dezembro, janeiro e fevereiro).
-      </p>
+      ) : null}
+      {L.mode === "exemplo" ? (
+        <>
+          <h4 className="fx-subhead">
+            {f.name} · {f.paid} de {f.total} parcelas pagas
+          </h4>
+          <div className="fx-installments" aria-label={`${f.paid} de ${f.total} parcelas pagas`}>
+            {Array.from({ length: f.total }, (_, i) => (
+              <i key={i} data-paid={i < f.paid ? "true" : undefined} style={{ animationDelay: `${i * 60}ms` }} />
+            ))}
+          </div>
+          <p className="fx-hint">
+            Faltam {brl((f.total - f.paid) * f.installment)} em {f.total - f.paid} parcelas (dezembro, janeiro e fevereiro).
+          </p>
+        </>
+      ) : null}
     </section>
   );
 }
@@ -309,14 +330,16 @@ function CareerCard() {
 /* --------------------------------------------------------------------------
    Sala compartilhada: rateio das contas com outra profissional
    -------------------------------------------------------------------------- */
-function SharedRoomCard() {
-  const [on, setOn] = useState(true);
+function SharedRoomCard({ L }: { L: LedgerApi }) {
+  const [on, setOn] = useState(L.mode === "exemplo");
   const [mine, setMine] = useState(50);
-  const room = FI_SHARED_ROOM;
+  const partner = L.mode === "exemplo" ? FI_SHARED_ROOM.partner : "A outra profissional";
+  const costs = L.data.fixed.filter((f) => f.active && f.kind === "manutencao").map((f) => ({ label: f.label, value: f.value }));
+  const room = { partner, costs };
   const total = room.costs.reduce((s, c) => s + c.value, 0);
   const myPart = Math.round((total * mine) / 100);
   const saving = total - myPart;
-  const nov = fiMonth(10);
+  const nov = monthTotals(L.entries, L.todayYm);
   return (
     <section className="fx-panel fx-share" aria-label="Sala compartilhada">
       <header className="fx-panel-head">
@@ -336,7 +359,9 @@ function SharedRoomCard() {
           <i />
         </button>
       </header>
-      {on ? (
+      {on && costs.length === 0 ? (
+        <p className="fx-hint">Cadastre o aluguel e as contas da sala como despesas fixas (Manutenção) para calcular o rateio.</p>
+      ) : on ? (
         <>
           <div className="fx-share-people">
             <span>
@@ -371,7 +396,7 @@ function SharedRoomCard() {
               <strong>{brl(saving)}</strong>
             </div>
             <div>
-              <span>Líquido de novembro dividindo</span>
+              <span>Líquido de {monthName(L.todayYm)} dividindo</span>
               <strong>{brl(nov.net + saving)}</strong>
             </div>
           </div>
@@ -386,15 +411,19 @@ function SharedRoomCard() {
   );
 }
 
-export function DespesasTab() {
+export function DespesasTab({ L }: { L: LedgerApi }) {
   return (
     <>
-      <FixedExpenses />
-      <div className="fx-row">
-        <EmployeeCard />
-        <CareerCard />
-      </div>
-      <SharedRoomCard />
+      <FixedExpenses L={L} />
+      {L.mode === "exemplo" ? (
+        <div className="fx-row">
+          <EmployeeCard />
+          <CareerCard L={L} />
+        </div>
+      ) : (
+        <CareerCard L={L} />
+      )}
+      <SharedRoomCard L={L} />
     </>
   );
 }
