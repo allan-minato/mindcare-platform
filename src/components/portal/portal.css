@@ -23009,3 +23009,20 @@ a.home2-card:hover .o3d-float > * { animation-duration: 1.6s; }
   .md-slot-card .beta-status { margin-left: 0; }
   .md-session .md-facts > div { grid-template-columns: 7.5rem minmax(0, 1fr); align-items: baseline; }
 }
+
+/* Itens "Em breve" no menu: visíveis, mas sem navegar */
+.mc-nav-item[data-soon="true"] { cursor: default; opacity: 0.55; }
+.mc-nav-item[data-soon="true"]:hover { background: transparent; }
+.mc-nav-item[data-soon="true"] .mc-nav-ico::before { display: none; }
+.mc-nav-item[data-soon="true"]:hover .mc-nav-ico svg { animation: none; transform: none; }
+.mc-nav-soon {
+  margin-left: auto;
+  flex: none;
+  padding: 0.1rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: rgba(223, 232, 227, 0.75);
+  border: 1px dashed rgba(223, 232, 227, 0.3);
+}

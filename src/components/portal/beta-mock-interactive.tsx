@@ -534,10 +534,6 @@ function ContatosInteractive() {
 
           <div className="md-session-actions" data-tour="acoes-detalhe">
             <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
-              <IconFileText size={14} />
-              <span>Abrir prontuário</span>
-            </button>
-            <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>
               <IconCalendar size={14} />
               <span>Agendar</span>
             </button>
@@ -3067,9 +3063,15 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
               {selected.record ? <span className="md-note-flag">{selected.record}</span> : null}
             </div>
             <div className="md-session-actions">
-              <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
-                {selected.mode === "Online" && selected.state !== "done" ? "Entrar na sala" : "Abrir prontuário"}
-              </button>
+              {selected.mode === "Online" && selected.state !== "done" ? (
+                <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled>
+                  Entrar na sala
+                </button>
+              ) : (
+                <Link href="/app/pacientes" className="portal-btn portal-btn-primary portal-btn-sm">
+                  Ver paciente
+                </Link>
+              )}
               <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>
                 <IconMessageCircle size={14} />
                 <span>WhatsApp</span>

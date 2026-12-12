@@ -1,16 +1,7 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { PortalPage, PortalPageHeader } from "@/components/portal";
-import { GestaoDemoNotice, GestaoSurface } from "@/components/portal/gestao-view";
-
-export const metadata: Metadata = { title: "Prontuário · MindCare" };
-
+/* O prontuário ainda não abriu: aparece no menu como "Em breve" e o
+   endereço volta para o Início. A demonstração continua nas BETA. */
 export default function Page() {
-  return (
-    <PortalPage wide className="gestao-page">
-      <PortalPageHeader compact title="Prontuário" lead="Evoluções assinadas, resumo antes da sessão e escalas." />
-      <GestaoDemoNotice />
-      <GestaoSurface tabs={[{ slug: "prontuario", label: "Prontuário" }]} />
-    </PortalPage>
-  );
+  redirect("/app");
 }

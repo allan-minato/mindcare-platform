@@ -77,6 +77,8 @@ export type ShellNavItem = {
   urgent?: boolean;
   /** Situação do site no item "Visão do site": no ar ou ainda em preparo. */
   siteState?: "live" | "preparing";
+  /** Área que ainda não abriu: aparece no menu, mas não navega. */
+  soon?: boolean;
 };
 
 export type ShellNavGroup = {
@@ -284,7 +286,7 @@ export function PortalShell({
   // Build full command palette list
   const allCommands = useMemo<ShellCommandItem[]>(() => {
     const navCmds: ShellCommandItem[] = navGroups.flatMap((group) =>
-      group.items.map((item) => ({
+      group.items.filter((item) => !item.soon).map((item) => ({
         id: `nav-${item.href}`,
         group: group.label,
         label: item.label,
@@ -462,6 +464,25 @@ export function PortalShell({
                     const Icon = item.icon;
                     const active = item.match(pathname);
                     navIndex += 1;
+                    if (item.soon) {
+                      return (
+                        <span
+                          key={item.href}
+                          className="mc-nav-item"
+                          data-soon="true"
+                          data-refined={item.refined ? "true" : undefined}
+                          style={item.refined ? ({ "--i": navIndex } as CSSProperties) : undefined}
+                          aria-disabled="true"
+                          title="Chega em breve"
+                        >
+                          <span className="mc-nav-ico" aria-hidden="true">
+                            <Icon size={18} />
+                          </span>
+                          <span className="mc-nav-item-label">{item.label}</span>
+                          <span className="mc-nav-soon">Em breve</span>
+                        </span>
+                      );
+                    }
                     return (
                       <Link
                         key={item.href}
@@ -1145,7 +1166,6 @@ export function buildAppNavGroups(siteId?: string | null, siteLive = false): She
         { href: "/app/agenda", label: "Agenda", icon: IconCalendar, refined: true, match: isUnder("/app/agenda"), count: APP_DEMO_COUNTS.agenda },
         { href: "/app/pacientes", label: "Pacientes", icon: IconUsers, refined: true, match: isUnder("/app/pacientes"), count: APP_DEMO_COUNTS.pacientes },
         { href: "/app/mensagens", label: "Mensagens", icon: IconMessageCircle, refined: true, match: isUnder("/app/mensagens") },
-        { href: "/app/prontuario", label: "Prontuário", icon: IconClipboard, refined: true, match: isUnder("/app/prontuario") },
       ],
     },
     {
@@ -1158,6 +1178,12 @@ export function buildAppNavGroups(siteId?: string | null, siteLive = false): She
               { href: `${siteRoot}/seo`, label: "Aparecer no Google", icon: IconSearch, refined: true, match: isUnder(`${siteRoot}/seo`) },
             ]
           : []),
+      ],
+    },
+    {
+      label: "Em breve",
+      items: [
+        { href: "/app/prontuario", label: "Prontuário", icon: IconClipboard, refined: true, soon: true, match: () => false },
       ],
     },
     {
@@ -1185,7 +1211,6 @@ export function buildAppNewActions(siteId?: string | null): ShellCommandItem[] {
     { id: "new-entry", group: "Criar", label: "Lançar receita ou despesa", subtitle: "No financeiro", href: "/app/financeiro", icon: IconWallet },
     { id: "new-session", group: "Criar", label: "Nova sessão", subtitle: "Na agenda", href: "/app/agenda", icon: IconCalendar },
     { id: "new-patient", group: "Criar", label: "Novo paciente", subtitle: "Ficha e contato", href: "/app/pacientes", icon: IconUsers },
-    { id: "new-note", group: "Criar", label: "Registrar evolução", subtitle: "No prontuário", href: "/app/prontuario", icon: IconClipboard },
     ...(siteId
       ? [{ id: "new-post", group: "Criar", label: "Escrever artigo", subtitle: "No blog do site", href: `/app/sites/${siteId}/blog/new`, icon: IconBookOpen }]
       : []),
