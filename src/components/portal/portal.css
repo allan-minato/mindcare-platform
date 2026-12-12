@@ -5748,7 +5748,7 @@ a.home2-site-url:hover { color: var(--portal-ink); }
 .fi-views { justify-self: start; }
 .fi-dash { display: grid; gap: 1.1rem; }
 .fi-dash-muted { font-size: 0.76rem; color: var(--portal-muted); }
-.fi-dash-kpis { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); }
+.fi-dash-kpis { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(9.5rem, 1fr)); }
 .fi-dash-kpi { text-align: left; font: inherit; color: inherit; align-content: start; }
 button.fi-dash-kpi { cursor: pointer; transition: border-color 0.15s ease, box-shadow 0.15s ease; }
 button.fi-dash-kpi:hover { border-color: var(--mod-border); }

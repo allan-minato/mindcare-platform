@@ -1119,18 +1119,18 @@ export function buildAppNavGroups(siteId?: string | null): ShellNavGroup[] {
   const siteRoot = siteId ? `/app/sites/${siteId}` : null;
   return [
     {
-      label: "Seu dia",
+      label: "Consultório",
       items: [
         { href: "/app", label: "Início", icon: IconHome, refined: true, match: (p) => p === "/app" || p === "/app/" },
-        { href: "/app/agenda", label: "Agenda", icon: IconCalendar, refined: true, match: isUnder("/app/agenda"), count: APP_DEMO_COUNTS.agenda },
-        { href: "/app/pacientes", label: "Pacientes", icon: IconUsers, refined: true, match: isUnder("/app/pacientes"), count: APP_DEMO_COUNTS.pacientes },
-        { href: "/app/mensagens", label: "Mensagens", icon: IconMessageCircle, refined: true, match: isUnder("/app/mensagens") },
+        { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, refined: true, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro, urgent: true },
       ],
     },
     {
-      label: "Consultório",
+      label: "Atendimento",
       items: [
-        { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, refined: true, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro, urgent: true },
+        { href: "/app/agenda", label: "Agenda", icon: IconCalendar, refined: true, match: isUnder("/app/agenda"), count: APP_DEMO_COUNTS.agenda },
+        { href: "/app/pacientes", label: "Pacientes", icon: IconUsers, refined: true, match: isUnder("/app/pacientes"), count: APP_DEMO_COUNTS.pacientes },
+        { href: "/app/mensagens", label: "Mensagens", icon: IconMessageCircle, refined: true, match: isUnder("/app/mensagens") },
         { href: "/app/prontuario", label: "Prontuário", icon: IconClipboard, refined: true, match: isUnder("/app/prontuario") },
       ],
     },
@@ -1159,18 +1159,18 @@ export function buildAppNavGroups(siteId?: string | null): ShellNavGroup[] {
 export function buildAppTabBar(): ShellNavItem[] {
   return [
     { href: "/app", label: "Início", icon: IconHome, match: (p) => p === "/app" || p === "/app/" },
+    { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro, urgent: true },
     { href: "/app/agenda", label: "Agenda", icon: IconCalendar, match: isUnder("/app/agenda"), count: APP_DEMO_COUNTS.agenda },
     { href: "/app/pacientes", label: "Pacientes", icon: IconUsers, match: isUnder("/app/pacientes"), count: APP_DEMO_COUNTS.pacientes },
-    { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro },
   ];
 }
 
 /** O que dá para criar de qualquer tela (botão "+ Novo" e busca). */
 export function buildAppNewActions(siteId?: string | null): ShellCommandItem[] {
   return [
+    { id: "new-entry", group: "Criar", label: "Lançar receita ou despesa", subtitle: "No financeiro", href: "/app/financeiro", icon: IconWallet },
     { id: "new-session", group: "Criar", label: "Nova sessão", subtitle: "Na agenda", href: "/app/agenda", icon: IconCalendar },
     { id: "new-patient", group: "Criar", label: "Novo paciente", subtitle: "Ficha e contato", href: "/app/pacientes", icon: IconUsers },
-    { id: "new-entry", group: "Criar", label: "Lançar receita ou despesa", subtitle: "No financeiro", href: "/app/financeiro", icon: IconWallet },
     { id: "new-note", group: "Criar", label: "Registrar evolução", subtitle: "No prontuário", href: "/app/prontuario", icon: IconClipboard },
     ...(siteId
       ? [{ id: "new-post", group: "Criar", label: "Escrever artigo", subtitle: "No blog do site", href: `/app/sites/${siteId}/blog/new`, icon: IconBookOpen }]
