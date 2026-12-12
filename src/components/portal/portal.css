@@ -23532,3 +23532,41 @@ a.home2-card:hover .o3d-float > * { animation-duration: 1.6s; }
   .fx-ledger-compact li { grid-template-columns: auto minmax(0, 1fr) auto; }
 }
 @media (max-width: 720px) { .fx-dash { padding-bottom: 4.5rem; } }
+
+/* ==========================================================================
+   Início: "Para resolver", meta e previsão no cartão do Financeiro,
+   "Em breve" no fim da página
+   ========================================================================== */
+@media (min-width: 1000px) { .home3-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .home3-row > .home2-site { grid-column: 1 / -1; } }
+@media (min-width: 1280px) { .home3-row { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr) minmax(0, 1.1fr); } .home3-row > .home2-site { grid-column: auto; } }
+.home3-todo-count {
+  margin-left: auto; min-width: 1.45rem; height: 1.45rem; padding: 0 0.4rem; border-radius: 999px; display: grid; place-items: center;
+  font-size: 0.74rem; font-weight: 800; color: #fff; background: #c9693f;
+}
+.home3-todo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.45rem; }
+.home3-todo-item {
+  display: flex; align-items: center; gap: 0.7rem; padding: 0.7rem 0.8rem; border-radius: 14px; text-decoration: none; color: var(--portal-ink);
+  background: color-mix(in srgb, var(--portal-ink) 3.5%, transparent); border: 1px solid transparent;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+.home3-todo-item:hover { border-color: var(--portal-line-hover); background: color-mix(in srgb, var(--portal-ink) 5.5%, transparent); transform: translateX(2px); }
+.home3-todo-dot { flex: none; width: 0.6rem; height: 0.6rem; border-radius: 50%; background: #d9a441; box-shadow: 0 0 0 4px color-mix(in srgb, #d9a441 20%, transparent); }
+.home3-todo-item[data-id="confirmar"] .home3-todo-dot, .home3-todo-item[data-id="faltas"] .home3-todo-dot { background: #c9693f; box-shadow: 0 0 0 4px color-mix(in srgb, #c9693f 18%, transparent); }
+.home3-todo-item[data-id="receitas"] .home3-todo-dot { background: #2f9a6b; box-shadow: 0 0 0 4px color-mix(in srgb, #2f9a6b 18%, transparent); }
+.home3-todo-text { display: grid; gap: 0.1rem; min-width: 0; flex: 1; }
+.home3-todo-text strong { font-size: 0.88rem; }
+.home3-todo-text small { font-size: 0.76rem; color: var(--portal-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home3-todo-cta { flex: none; display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.78rem; font-weight: 700; color: #1f6b4a; }
+.home3-todo-empty { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 0.88rem; color: #1f6b4a; }
+.home3-goal { display: grid; gap: 0.35rem; }
+.home3-goal-head { display: flex; justify-content: space-between; align-items: baseline; }
+.home3-goal-head small { font-size: 0.74rem; color: var(--portal-muted); }
+.home3-goal-head b { font-size: 0.82rem; color: #1f6b4a; }
+.home3-goal-bar { height: 0.45rem; border-radius: 999px; background: color-mix(in srgb, var(--portal-ink) 8%, transparent); overflow: hidden; }
+.home3-goal-bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #2f9a6b, #5fc496); }
+.home3-forecast { font-size: 0.78rem; color: var(--portal-muted); }
+.home3-forecast b { color: var(--portal-ink); }
+.home2 > .home3-soon { padding: 0.9rem 0.2rem 0; border-top: 1px solid var(--portal-line); }
+.home2 > .home3-soon .home3-soon-label { color: var(--portal-muted); }
+.home2 > .home3-soon li { color: var(--portal-muted); background: transparent; border-color: var(--portal-line); }
+@media (max-width: 720px) { .home3-todo-cta { font-size: 0; gap: 0; } }

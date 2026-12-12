@@ -4,13 +4,15 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 
 import { useLedger } from "@/components/gestao/financeiro/ledger-store";
+import { pendingFor } from "@/components/gestao/financeiro/pending";
+import { forecastNext } from "@/components/gestao/financeiro/state";
 import { Obj3D } from "@/components/gestao/financeiro/objects";
-import { IconArrowRight, IconCalendar, IconClipboard, IconMessageCircle, IconUsers } from "@/components/portal/icons";
+import { IconArrowRight, IconCalendar, IconCheckCircle, IconClipboard, IconMessageCircle, IconUsers } from "@/components/portal/icons";
 import { addMonths, monthName, monthShort, monthTotals } from "@/lib/gestao/financeiro-ledger";
 
 /* ==========================================================================
-   Início enxuto: saudação, o mês no financeiro (lido do livro-caixa do
-   navegador) e o que ainda está para chegar.
+   Início enxuto: saudação, o que resolver hoje, o mês no financeiro (lido
+   do livro-caixa do navegador) e o que ainda está para chegar.
    ========================================================================== */
 
 const noopSubscribe = () => () => {};
@@ -36,7 +38,7 @@ const SOON = [
   { label: "Prontuário", icon: IconClipboard },
 ];
 
-export function HomeHello({ firstName, storageKey, hasSite }: { firstName: string; storageKey: string; hasSite: boolean }) {
+export function HomeHello({ firstName, storageKey }: { firstName: string; storageKey: string }) {
   const date = useSyncExternalStore(noopSubscribe, todayLabel, () => "Hoje");
   const hello = useSyncExternalStore(noopSubscribe, greetingWord, () => "Olá");
   const L = useLedger(storageKey);
@@ -62,23 +64,65 @@ export function HomeHello({ firstName, storageKey, hasSite }: { firstName: strin
         <Link href="/app/financeiro?lancar=1" className="home3-btn home3-btn-primary">
           ＋ Lançar receita ou despesa
         </Link>
-        <Link href="/app/meu-site" className="home3-btn">
-          {hasSite ? "Ver meu site" : "Montar meu site"}
-          <IconArrowRight size={14} />
-        </Link>
       </div>
-      <div className="home3-soon" aria-label="Chegando em breve">
-        <span className="home3-soon-label">Em breve no MindCare</span>
-        <ul>
-          {SOON.map(({ label, icon: Icon }) => (
-            <li key={label}>
-              <Icon size={13} />
-              {label}
+    </section>
+  );
+}
+
+/** Para resolver: as mesmas pendências do número ao lado do Financeiro no menu. */
+export function HomeTodo({ storageKey }: { storageKey: string }) {
+  const L = useLedger(storageKey);
+  const list = pendingFor(L);
+
+  return (
+    <section className="home2-card home3-todo" aria-label="Para resolver">
+      <span className="home2-card-head">
+        <span className="home2-card-label">Para resolver</span>
+        {list.length ? <span className="home3-todo-count">{list.length}</span> : null}
+      </span>
+      {list.length ? (
+        <ul className="home3-todo-list">
+          {list.map((item) => (
+            <li key={item.id}>
+              <Link href={item.href} className="home3-todo-item" data-id={item.id}>
+                <span className="home3-todo-dot" aria-hidden="true" />
+                <span className="home3-todo-text">
+                  <strong>{item.title}</strong>
+                  <small>{item.detail}</small>
+                </span>
+                <span className="home3-todo-cta">
+                  {item.cta}
+                  <IconArrowRight size={13} />
+                </span>
+              </Link>
             </li>
           ))}
         </ul>
-      </div>
+      ) : (
+        <p className="home3-todo-empty">
+          <IconCheckCircle size={18} />
+          Tudo em dia por aqui.
+        </p>
+      )}
+      {L.mode === "exemplo" ? <span className="home2-card-foot">Pendências do consultório de exemplo.</span> : null}
     </section>
+  );
+}
+
+/** O que ainda vai chegar: uma linha discreta no fim da página. */
+export function HomeSoon() {
+  return (
+    <div className="home3-soon" aria-label="Chegando em breve">
+      <span className="home3-soon-label">Em breve no MindCare</span>
+      <ul>
+        {SOON.map(({ label, icon: Icon }) => (
+          <li key={label}>
+            <Icon size={13} />
+            {label}
+          </li>
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -89,6 +133,9 @@ export function HomeFinCard({ storageKey }: { storageKey: string }) {
   const now = monthTotals(L.entries, L.todayYm);
   const maxNet = Math.max(1, ...bars.map((b) => b.net));
   const month = monthName(L.todayYm);
+  const goal = L.data.goal;
+  const goalPct = goal > 0 ? Math.max(0, Math.round((now.net / goal) * 100)) : 0;
+  const next = forecastNext(L.entries, L.data.fixed, L.todayYm, L.mode);
 
   return (
     <Link href="/app/financeiro" className="home2-card home2-fin">
@@ -120,7 +167,22 @@ export function HomeFinCard({ storageKey }: { storageKey: string }) {
           </span>
         ))}
       </span>
-      <span className="home2-card-foot">O que ficou com você nos últimos meses · abrir o Financeiro</span>
+      {goal > 0 ? (
+        <span className="home3-goal">
+          <span className="home3-goal-head">
+            <small>Meta de {brl(goal)} por mês</small>
+            <b>{goalPct}%</b>
+          </span>
+          <span className="home3-goal-bar" aria-hidden="true">
+            <i style={{ width: `${Math.min(100, goalPct)}%` }} />
+          </span>
+        </span>
+      ) : null}
+      {next.hasBase ? (
+        <span className="home3-forecast">
+          Previsão de {monthName(next.ym)}: cerca de <b>{brl(next.net)}</b> com você
+        </span>
+      ) : null}
     </Link>
   );
 }

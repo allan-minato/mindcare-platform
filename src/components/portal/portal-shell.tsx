@@ -1173,18 +1173,17 @@ export function buildAdminQuickCommands(
 }
 
 /** Contadores de exemplo do modo demonstração da gestão. */
-const APP_DEMO_COUNTS = { financeiro: 3 };
-
 const isUnder = (base: string) => (p: string) => p === base || p.startsWith(`${base}/`);
 
-export function buildAppNavGroups(siteId?: string | null, siteLive = false): ShellNavGroup[] {
+/** `finPending`: pendências do financeiro (o mesmo número do cartão "Para resolver"). */
+export function buildAppNavGroups(siteId?: string | null, siteLive = false, finPending = 0): ShellNavGroup[] {
   const siteRoot = siteId ? `/app/sites/${siteId}` : null;
   return [
     {
       label: "Consultório",
       items: [
         { href: "/app", label: "Início", icon: IconHome, refined: true, match: (p) => p === "/app" || p === "/app/" },
-        { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, refined: true, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro, urgent: true },
+        { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, refined: true, match: isUnder("/app/financeiro"), count: finPending, urgent: true },
       ],
     },
     {
@@ -1219,11 +1218,11 @@ export function buildAppNavGroups(siteId?: string | null, siteLive = false): She
 }
 
 /** Barra de abas do celular: as quatro telas mais usadas + "Mais". */
-export function buildAppTabBar(siteId?: string | null): ShellNavItem[] {
+export function buildAppTabBar(siteId?: string | null, finPending = 0): ShellNavItem[] {
   const siteRoot = siteId ? `/app/sites/${siteId}` : null;
   return [
     { href: "/app", label: "Início", icon: IconHome, match: (p) => p === "/app" || p === "/app/" },
-    { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro, urgent: true },
+    { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, match: isUnder("/app/financeiro"), count: finPending, urgent: true },
     { href: "/app/meu-site", label: "Meu site", icon: IconGlobe, match: (p) => isUnder("/app/meu-site")(p) || (siteRoot ? p === siteRoot || isUnder(`${siteRoot}/seo`)(p) : false) },
     siteRoot
       ? { href: `${siteRoot}/blog`, label: "Blog", icon: IconBookOpen, match: isUnder(`${siteRoot}/blog`) }

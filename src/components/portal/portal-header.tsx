@@ -2,6 +2,9 @@
 
 import type { ReactNode } from "react";
 
+import { useLedger } from "@/components/gestao/financeiro/ledger-store";
+import { pendingFor } from "@/components/gestao/financeiro/pending";
+
 import {
   buildAppNavGroups,
   buildAppNewActions,
@@ -23,7 +26,9 @@ export function ProfessionalShell({
   siteLive?: boolean;
   children: ReactNode;
 }) {
-  const navGroups = buildAppNavGroups(siteId, siteLive);
+  // O número ao lado do Financeiro vem das mesmas pendências do Início.
+  const finPending = pendingFor(useLedger(`mindcare:financeiro:v1:${profile.professionalId}`)).length;
+  const navGroups = buildAppNavGroups(siteId, siteLive, finPending);
 
   return (
     <PortalShell
@@ -32,7 +37,7 @@ export function ProfessionalShell({
       userRoleLabel="Profissional"
       navGroups={navGroups}
       newActions={buildAppNewActions(siteId)}
-      tabBar={buildAppTabBar(siteId)}
+      tabBar={buildAppTabBar(siteId, finPending)}
     >
       {children}
     </PortalShell>

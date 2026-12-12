@@ -42,6 +42,11 @@ type Sheet = { open: false } | { open: true; initial?: Entry; preset?: Entry };
 const noopSubscribe = () => () => {};
 /** Veio do Início pelo "+ Lançar": abre o lançamento direto. */
 const launchFromUrl = () => new URLSearchParams(window.location.search).get("lancar") === "1";
+/** Atalhos do Início: ?ver=confirmar abre os lançamentos a confirmar; ?aba=impostos, os recibos. */
+const intentFromUrl = () => {
+  const q = new URLSearchParams(window.location.search);
+  return q.get("ver") === "confirmar" ? "confirmar" : q.get("aba") === "impostos" ? "impostos" : "";
+};
 
 function ModeBar({ L }: { L: ReturnType<typeof useLedger> }) {
   const [confirm, setConfirm] = useState<null | "reset" | "clear">(null);
@@ -102,14 +107,34 @@ function ModeBar({ L }: { L: ReturnType<typeof useLedger> }) {
 
 export function FinanceiroDashboard({ professional, storageKey }: { professional: string; storageKey: string }) {
   const L = useLedger(storageKey);
-  const [tab, setTab] = useState<Tab>("geral");
+  const [tabState, setTabState] = useState<Tab>("geral");
   const [periodId, setPeriodId] = useState<PeriodId>("mes");
   // Mês escolhido vale só para o modo em que foi escolhido.
   const [pickedRaw, setPickedRaw] = useState<{ mode: string; ym: string } | null>(null);
   const picked = pickedRaw?.mode === L.mode ? pickedRaw.ym : null;
   const setPicked = (m: string | null) => setPickedRaw(m ? { mode: L.mode, ym: m } : null);
   const [sheetState, setSheet] = useState<Sheet>({ open: false });
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filterState, setFilterState] = useState<Filter>("all");
+  const intent = useSyncExternalStore(noopSubscribe, intentFromUrl, () => "");
+  const [intentDone, setIntentDone] = useState(false);
+  const pendingIntent = intentDone ? "" : intent;
+  const tab: Tab = pendingIntent === "confirmar" ? "lancamentos" : pendingIntent === "impostos" ? "impostos" : tabState;
+  const filter: Filter = pendingIntent === "confirmar" ? "confirmar" : filterState;
+  const leaveIntent = () => {
+    if (!pendingIntent) return;
+    setIntentDone(true);
+    setTabState(tab);
+    setFilterState(filter);
+    window.history.replaceState(null, "", window.location.pathname);
+  };
+  const setTab = (t: Tab) => {
+    leaveIntent();
+    setTabState(t);
+  };
+  const setFilter = (f: Filter) => {
+    leaveIntent();
+    setFilterState(f);
+  };
   const wantsLaunch = useSyncExternalStore(noopSubscribe, launchFromUrl, () => false);
   const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
   const [urlHandled, setUrlHandled] = useState(false);

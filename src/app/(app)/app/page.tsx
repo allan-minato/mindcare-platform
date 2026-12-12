@@ -8,7 +8,7 @@ import { LaunchCelebration } from "@/app/(app)/app/launch-celebration";
 import { LAUNCH_SEEN_COOKIE } from "@/app/(app)/app/launch-cookie";
 import { Obj3D } from "@/components/gestao/financeiro/objects";
 import { PortalPage } from "@/components/portal";
-import { HomeFinCard, HomeHello } from "@/components/portal/home-today";
+import { HomeFinCard, HomeHello, HomeSoon, HomeTodo } from "@/components/portal/home-today";
 import {
   IconArrowRight,
   IconExternalLink,
@@ -160,9 +160,10 @@ export default async function PortalHomePage() {
         />
       ) : null}
 
-      <HomeHello firstName={firstName} storageKey={ledgerKey} hasSite={Boolean(site)} />
+      <HomeHello firstName={firstName} storageKey={ledgerKey} />
 
-      <div className="home2-row">
+      <div className="home2-row home3-row">
+        <HomeTodo storageKey={ledgerKey} />
         <HomeFinCard storageKey={ledgerKey} />
 
         {site && siteRoot ? (
@@ -225,6 +226,7 @@ export default async function PortalHomePage() {
         )}
       </div>
 
+      <HomeSoon />
     </PortalPage>
   );
 }
