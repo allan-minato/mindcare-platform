@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { Fragment, useState, useSyncExternalStore } from "react";
 
 import {
@@ -14,10 +16,20 @@ import {
 } from "@/components/portal/icons";
 import type { BetaModuleSlug } from "@/lib/roadmap/beta-modules";
 
-export function InteractiveBetaMock({ slug }: { slug: BetaModuleSlug }) {
+export function InteractiveBetaMock({
+  slug,
+  greetingName,
+  agendaHref,
+}: {
+  slug: BetaModuleSlug;
+  /** Meu dia no portal: nome da profissional na saudação. */
+  greetingName?: string;
+  /** Meu dia no portal: o botão "Agenda da semana" leva à agenda. */
+  agendaHref?: string;
+}) {
   switch (slug) {
     case "meu-dia":
-      return <MeuDiaInteractive />;
+      return <MeuDiaInteractive greetingName={greetingName} agendaHref={agendaHref} />;
     case "portal-paciente":
       return <PortalPacienteInteractive />;
     case "contatos":
@@ -2923,7 +2935,7 @@ const TASK_TONE: Record<DayTask["kind"], string> = {
   Recibo: "muted",
 };
 
-function MeuDiaInteractive() {
+function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greetingName?: string; agendaHref?: string }) {
   const [done, setDone] = useState<Record<string, boolean>>({});
   const [selectedId, setSelectedId] = useState("s5");
   // Data de hoje só no navegador (no servidor, "Hoje"), sem divergir na hidratação.
@@ -2949,7 +2961,7 @@ function MeuDiaInteractive() {
       <div className="md-head">
         <div>
           <p className="md-date">{dateLabel}</p>
-          <h3 className="md-greeting">Boa tarde, Dra. Helena</h3>
+          <h3 className="md-greeting">Boa tarde, {greetingName}</h3>
           <p className="md-summary">
             {held} sessões feitas, {DAY_SESSIONS.length - held - 1} ainda hoje.{" "}
             {left > 0 ? `${left} ${left === 1 ? "pendência pede" : "pendências pedem"} você.` : "Nenhuma pendência. Dia em ordem."}
@@ -2959,10 +2971,17 @@ function MeuDiaInteractive() {
           <span className="md-now-chip">
             <i aria-hidden="true" /> Agora · {DEMO_NOW}
           </span>
-          <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" data-tour="abrir-agenda" disabled>
-            <IconCalendar size={14} />
-            <span>Agenda da semana</span>
-          </button>
+          {agendaHref ? (
+            <Link href={agendaHref} className="portal-btn portal-btn-ghost portal-btn-sm" data-tour="abrir-agenda">
+              <IconCalendar size={14} />
+              <span>Agenda da semana</span>
+            </Link>
+          ) : (
+            <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" data-tour="abrir-agenda" disabled>
+              <IconCalendar size={14} />
+              <span>Agenda da semana</span>
+            </button>
+          )}
         </div>
       </div>
 

@@ -10,6 +10,7 @@ function revalidateRequest(siteId: string) {
   revalidatePath(`/admin/sites/${siteId}`);
   revalidatePath(`/app/sites/${siteId}`, "layout");
   revalidatePath("/app");
+  revalidatePath("/app/meu-site");
 }
 
 /** Equipe: começar a finalizar, ou devolver para o profissional aprovar. */

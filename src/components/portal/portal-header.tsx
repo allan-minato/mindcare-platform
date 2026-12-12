@@ -4,21 +4,23 @@ import type { ReactNode } from "react";
 
 import {
   buildAppNavGroups,
+  buildAppNewActions,
+  buildAppTabBar,
   PortalShell,
 } from "@/components/portal/portal-shell";
 import type { ProfessionalAccessProfile } from "@/lib/auth/professional";
 
 export function ProfessionalShell({
   profile,
-  blogHref,
+  siteId,
   children,
 }: {
   profile: ProfessionalAccessProfile;
-  /** Blog do site principal (atalho em destaque no menu). */
-  blogHref?: string | null;
+  /** Site principal: alimenta o grupo "Meu site" do menu. */
+  siteId?: string | null;
   children: ReactNode;
 }) {
-  const navGroups = buildAppNavGroups(blogHref);
+  const navGroups = buildAppNavGroups(siteId);
 
   return (
     <PortalShell
@@ -26,6 +28,8 @@ export function ProfessionalShell({
       userName={profile.fullName}
       userRoleLabel="Profissional"
       navGroups={navGroups}
+      newActions={buildAppNewActions(siteId)}
+      tabBar={buildAppTabBar()}
     >
       {children}
     </PortalShell>

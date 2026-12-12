@@ -69,6 +69,12 @@ export type ShellNavItem = {
   /** Item em destaque (cartão com ícone cheio e uma linha de apoio). */
   featured?: boolean;
   hint?: string;
+  /** Quantos itens esperam pela profissional nesta área (chip no menu). */
+  count?: number;
+  /** Item no estilo refinado do menu do profissional (ícone de traço com micro-animação). */
+  refined?: boolean;
+  /** O contador pede atenção agora (ex.: cobranças vencidas): fica em vermelho. */
+  urgent?: boolean;
 };
 
 export type ShellNavGroup = {
@@ -98,6 +104,10 @@ type PortalShellProps = {
   userRoleLabel: string;
   navGroups: ShellNavGroup[];
   quickCommands?: ShellCommandItem[];
+  /** Ações do botão "+ Novo" (só no portal do profissional). */
+  newActions?: ShellCommandItem[];
+  /** Atalhos da barra de abas do celular (só no portal do profissional). */
+  tabBar?: ShellNavItem[];
   children: ReactNode;
 };
 
@@ -111,6 +121,15 @@ const BETA_ICONS: Record<BetaModuleSlug, ComponentType<IconProps>> = {
   financeiro: IconWallet,
   clinicas: IconBuilding,
   prontuario: IconClipboard,
+};
+
+const APP_SECTION_LABELS: Record<string, string> = {
+  agenda: "Agenda",
+  pacientes: "Pacientes",
+  mensagens: "Mensagens",
+  financeiro: "Financeiro",
+  prontuario: "Prontuário",
+  "meu-site": "Meu site",
 };
 
 function getInitials(name: string): string {
@@ -197,6 +216,12 @@ function buildBreadcrumbs(
     return crumbs;
   }
 
+  const appSection = APP_SECTION_LABELS[section ?? ""];
+  if (mode === "app" && appSection) {
+    crumbs.push({ label: appSection });
+    return crumbs;
+  }
+
   if (section === "beta") {
     crumbs.push({ label: "Ecossistema BETA", href: `${rootHref}/beta` });
     if (segments[2]) {
@@ -215,6 +240,8 @@ export function PortalShell({
   userRoleLabel,
   navGroups,
   quickCommands = [],
+  newActions = [],
+  tabBar = [],
   children,
 }: PortalShellProps) {
   const pathname = usePathname();
@@ -231,6 +258,7 @@ export function PortalShell({
       ? siteNav
       : null;
   const [cmdOpen, setCmdOpen] = useState(false);
+  const [newOpen, setNewOpen] = useState(false);
   const [cmdQuery, setCmdQuery] = useState("");
   const [selectedIdx, setSelectedIdx] = useState(0);
   const cmdInputRef = useRef<HTMLInputElement>(null);
@@ -264,7 +292,7 @@ export function PortalShell({
       })),
     );
 
-    const betaCmds: ShellCommandItem[] = BETA_MODULES.map((mod) => ({
+    const betaCmds: ShellCommandItem[] = mode === "app" ? [] : BETA_MODULES.map((mod) => ({
       id: `beta-${mod.slug}`,
       group: "Demonstrações BETA",
       label: mod.title,
@@ -275,13 +303,13 @@ export function PortalShell({
     }));
 
     const seen = new Set<string>();
-    const combined = [...quickCommands, ...navCmds, ...betaCmds];
+    const combined = [...newActions, ...quickCommands, ...navCmds, ...betaCmds];
     return combined.filter((item) => {
       if (seen.has(item.href)) return false;
       seen.add(item.href);
       return true;
     });
-  }, [navGroups, quickCommands, rootHref]);
+  }, [navGroups, quickCommands, newActions, rootHref, mode]);
 
   const filteredCommands = useMemo(() => {
     const q = cmdQuery.trim().toLowerCase();
@@ -305,6 +333,7 @@ export function PortalShell({
       } else if (event.key === "Escape") {
         setCmdOpen(false);
         setDrawerOpen(false);
+        setNewOpen(false);
       }
     }
     window.addEventListener("keydown", onKeyDown);
@@ -346,6 +375,9 @@ export function PortalShell({
     }
   }
 
+  // Ordem dos itens no menu: escalona a entrada animada dos ícones.
+  let navIndex = 0;
+
   return (
     <SiteNavProvider value={siteNavValue}>
     <div className="mc-shell">
@@ -360,6 +392,7 @@ export function PortalShell({
 
       <aside
         className="mc-sidebar"
+        data-mode={mode}
         data-open={drawerOpen ? "true" : "false"}
         aria-label="Navegação principal"
       >
@@ -426,6 +459,7 @@ export function PortalShell({
                   {visibleItems.map((item) => {
                     const Icon = item.icon;
                     const active = item.match(pathname);
+                    navIndex += 1;
                     return (
                       <Link
                         key={item.href}
@@ -436,6 +470,10 @@ export function PortalShell({
                             : "mc-nav-item"
                         }
                         data-active={active ? "true" : "false"}
+                        data-refined={item.refined ? "true" : undefined}
+                        style={
+                          item.refined ? ({ "--i": navIndex } as CSSProperties) : undefined
+                        }
                         aria-current={active ? "page" : undefined}
                         onClick={() => setDrawerOpen(false)}
                       >
@@ -452,6 +490,13 @@ export function PortalShell({
                             </span>
                             <IconChevronRight size={14} aria-hidden="true" />
                           </>
+                        ) : item.refined ? (
+                          <>
+                            <span className="mc-nav-ico" aria-hidden="true">
+                              <Icon size={18} />
+                            </span>
+                            <span className="mc-nav-item-label">{item.label}</span>
+                          </>
                         ) : (
                           <>
                             <Icon size={17} />
@@ -461,6 +506,15 @@ export function PortalShell({
                         {item.badge ? (
                           <span className="beta-badge beta-badge-sm">
                             {item.badge}
+                          </span>
+                        ) : null}
+                        {item.count ? (
+                          <span
+                            className="mc-nav-count"
+                            data-urgent={item.urgent ? "true" : undefined}
+                            aria-label={`${item.count} pendentes`}
+                          >
+                            {item.count}
                           </span>
                         ) : null}
                       </Link>
@@ -564,6 +618,45 @@ export function PortalShell({
               <span className="mc-cmd-trigger-text">Ir para…</span>
               <kbd className="mc-kbd">Ctrl K</kbd>
             </button>
+            {mode === "app" && newActions.length > 0 ? (
+              <div className="mc-new">
+                <button
+                  type="button"
+                  className="portal-btn portal-btn-primary portal-btn-sm mc-new-btn"
+                  aria-haspopup="menu"
+                  aria-expanded={newOpen}
+                  onClick={() => setNewOpen((open) => !open)}
+                >
+                  <IconPlus size={14} />
+                  <span>Novo</span>
+                </button>
+                {newOpen ? (
+                  <>
+                    <div className="mc-new-backdrop" onClick={() => setNewOpen(false)} aria-hidden="true" />
+                    <div className="mc-new-menu" role="menu">
+                      {newActions.map((action) => {
+                        const Icon = action.icon;
+                        return (
+                          <Link
+                            key={action.id}
+                            href={action.href}
+                            role="menuitem"
+                            className="mc-new-item"
+                            onClick={() => setNewOpen(false)}
+                          >
+                            <span className="mc-new-icon" aria-hidden="true"><Icon size={15} /></span>
+                            <span>
+                              <strong>{action.label}</strong>
+                              {action.subtitle ? <small>{action.subtitle}</small> : null}
+                            </span>
+                          </Link>
+                        );
+                      })}
+                    </div>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
             {mode === "admin" ? (
               <Link
                 href="/apresentacao"
@@ -577,6 +670,34 @@ export function PortalShell({
         </header>
 
         {children}
+
+        {mode === "app" && tabBar.length > 0 ? (
+          <nav className="mc-tabbar" aria-label="Atalhos">
+            {tabBar.map((item) => {
+              const Icon = item.icon;
+              const active = item.match(pathname);
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="mc-tab"
+                  data-active={active ? "true" : "false"}
+                  aria-current={active ? "page" : undefined}
+                >
+                  <span className="mc-tab-icon">
+                    <Icon size={19} />
+                    {item.count ? <b className="mc-nav-bubble mc-tab-bubble" aria-label={`${item.count} pendentes`}>{item.count}</b> : null}
+                  </span>
+                  <span>{item.label}</span>
+                </Link>
+              );
+            })}
+            <button type="button" className="mc-tab" onClick={() => setDrawerOpen(true)}>
+              <span className="mc-tab-icon"><IconMenu size={19} /></span>
+              <span>Mais</span>
+            </button>
+          </nav>
+        ) : null}
       </div>
 
       {cmdOpen ? (
@@ -602,7 +723,7 @@ export function PortalShell({
                   setSelectedIdx(0);
                 }}
                 onKeyDown={handlePaletteKeyDown}
-                placeholder="Buscar páginas, ações ou módulos BETA..."
+                placeholder={mode === "app" ? "Buscar telas e ações..." : "Buscar páginas, ações ou módulos BETA..."}
                 className="mc-cmdk-input"
               />
               <button
@@ -989,56 +1110,70 @@ export function buildAdminQuickCommands(
   ];
 }
 
-export function buildAppNavGroups(blogHref?: string | null): ShellNavGroup[] {
+/** Contadores de exemplo do modo demonstração da gestão. */
+const APP_DEMO_COUNTS = { agenda: 1, pacientes: 2, financeiro: 3 };
+
+const isUnder = (base: string) => (p: string) => p === base || p.startsWith(`${base}/`);
+
+export function buildAppNavGroups(siteId?: string | null): ShellNavGroup[] {
+  const siteRoot = siteId ? `/app/sites/${siteId}` : null;
   return [
     {
-      label: "Meu espaço",
+      label: "Seu dia",
       items: [
-        {
-          href: "/app",
-          label: "Início",
-          icon: IconHome,
-          match: (p) =>
-            p === "/app" || p === "/app/" || p.startsWith("/app/sites"),
-        },
-        // Blog em destaque: o atalho para o que mais traz gente nova ao site.
-        ...(blogHref
+        { href: "/app", label: "Início", icon: IconHome, refined: true, match: (p) => p === "/app" || p === "/app/" },
+        { href: "/app/agenda", label: "Agenda", icon: IconCalendar, refined: true, match: isUnder("/app/agenda"), count: APP_DEMO_COUNTS.agenda },
+        { href: "/app/pacientes", label: "Pacientes", icon: IconUsers, refined: true, match: isUnder("/app/pacientes"), count: APP_DEMO_COUNTS.pacientes },
+        { href: "/app/mensagens", label: "Mensagens", icon: IconMessageCircle, refined: true, match: isUnder("/app/mensagens") },
+      ],
+    },
+    {
+      label: "Consultório",
+      items: [
+        { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, refined: true, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro, urgent: true },
+        { href: "/app/prontuario", label: "Prontuário", icon: IconClipboard, refined: true, match: isUnder("/app/prontuario") },
+      ],
+    },
+    {
+      label: "Meu site",
+      items: [
+        { href: "/app/meu-site", label: "Visão do site", icon: IconGlobe, refined: true, match: (p) => isUnder("/app/meu-site")(p) || (siteRoot ? p === siteRoot : false) },
+        ...(siteRoot
           ? [
-              {
-                href: blogHref,
-                label: "Blog",
-                hint: "Atrai novos pacientes",
-                icon: IconBookOpen,
-                featured: true,
-                match: (p: string) => p.startsWith(blogHref),
-              },
+              { href: `${siteRoot}/blog`, label: "Blog", icon: IconBookOpen, refined: true, match: isUnder(`${siteRoot}/blog`) },
+              { href: `${siteRoot}/seo`, label: "Aparecer no Google", icon: IconSearch, refined: true, match: isUnder(`${siteRoot}/seo`) },
             ]
           : []),
-        {
-          href: "/app/profile",
-          label: "Meu perfil",
-          icon: IconUser,
-          match: (p) => p.startsWith("/app/profile"),
-        },
       ],
     },
-    // Sem o grupo "Comercial": a apresentação é material de venda da
-    // MindCare, não uma ferramenta do profissional.
     {
-      label: "Em breve no MindCare",
-      badge: "BETA",
-      // Só a Central: ela já lista os módulos e, dentro de cada um, as abas
-      // do topo trocam de módulo. O item fica ativo em qualquer módulo.
+      label: "Conta",
       items: [
-        {
-          href: "/app/beta",
-          label: "Gestão do consultório",
-          hint: `${BETA_MODULES.length} prévias interativas`,
-          icon: IconSparkles,
-          featured: true,
-          match: (p) => p === "/app/beta" || p.startsWith("/app/beta/"),
-        },
+        { href: "/app/profile", label: "Meu perfil", icon: IconUser, refined: true, match: isUnder("/app/profile") },
       ],
     },
+  ];
+}
+
+/** Barra de abas do celular: as quatro telas mais usadas + "Mais". */
+export function buildAppTabBar(): ShellNavItem[] {
+  return [
+    { href: "/app", label: "Início", icon: IconHome, match: (p) => p === "/app" || p === "/app/" },
+    { href: "/app/agenda", label: "Agenda", icon: IconCalendar, match: isUnder("/app/agenda"), count: APP_DEMO_COUNTS.agenda },
+    { href: "/app/pacientes", label: "Pacientes", icon: IconUsers, match: isUnder("/app/pacientes"), count: APP_DEMO_COUNTS.pacientes },
+    { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro },
+  ];
+}
+
+/** O que dá para criar de qualquer tela (botão "+ Novo" e busca). */
+export function buildAppNewActions(siteId?: string | null): ShellCommandItem[] {
+  return [
+    { id: "new-session", group: "Criar", label: "Nova sessão", subtitle: "Na agenda", href: "/app/agenda", icon: IconCalendar },
+    { id: "new-patient", group: "Criar", label: "Novo paciente", subtitle: "Ficha e contato", href: "/app/pacientes", icon: IconUsers },
+    { id: "new-entry", group: "Criar", label: "Lançar receita ou despesa", subtitle: "No financeiro", href: "/app/financeiro", icon: IconWallet },
+    { id: "new-note", group: "Criar", label: "Registrar evolução", subtitle: "No prontuário", href: "/app/prontuario", icon: IconClipboard },
+    ...(siteId
+      ? [{ id: "new-post", group: "Criar", label: "Escrever artigo", subtitle: "No blog do site", href: `/app/sites/${siteId}/blog/new`, icon: IconBookOpen }]
+      : []),
   ];
 }

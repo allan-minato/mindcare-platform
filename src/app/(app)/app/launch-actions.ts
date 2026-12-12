@@ -18,4 +18,5 @@ export async function dismissLaunchCelebration(requestId: string) {
     maxAge: 60 * 60 * 24 * 365,
   });
   revalidatePath("/app");
+  revalidatePath("/app/meu-site");
 }

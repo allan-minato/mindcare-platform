@@ -17,6 +17,7 @@ export type PublishRequestState = { error?: string; sent?: boolean };
 function revalidateSite(siteId: string) {
   revalidatePath(`/app/sites/${siteId}`, "layout");
   revalidatePath("/app");
+  revalidatePath("/app/meu-site");
   revalidatePath("/admin");
   revalidatePath(`/admin/sites/${siteId}`);
 }

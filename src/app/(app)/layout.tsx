@@ -64,13 +64,12 @@ async function AppGate({ children }: { children: ReactNode }) {
     );
   }
 
-  // Atalho do Blog no menu: aponta para o site principal.
+  // O grupo "Meu site" do menu aponta para o site principal.
   const primary = professional ? pickPrimarySite(await listMySites(professional.id)) : null;
-  const blogHref = primary ? `/app/sites/${primary.id}/blog` : null;
 
   return (
     <div className={`${display.variable} ${sans.variable} portal-root`}>
-      <ProfessionalShell profile={access.profile} blogHref={blogHref}>
+      <ProfessionalShell profile={access.profile} siteId={primary?.id ?? null}>
         {children}
       </ProfessionalShell>
     </div>
