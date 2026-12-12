@@ -90,6 +90,8 @@ export type ShellNavGroup = {
    * um botão "ver mais" (abre sozinho quando a página atual está nele).
    */
   collapsible?: boolean;
+  /** Grupo todo recolhido: só o título aparece, e um clique mostra os itens. */
+  minimized?: boolean;
 };
 
 export type ShellCommandItem = {
@@ -435,15 +437,20 @@ export function PortalShell({
             />
           ) : null}
           {activeSite ? null : navGroups.map((group) => {
-            const hiddenItems = group.collapsible ? group.items.slice(1) : [];
+            const hiddenItems = group.minimized
+              ? group.items
+              : group.collapsible
+                ? group.items.slice(1)
+                : [];
             const groupOpen =
-              !group.collapsible ||
+              !(group.collapsible || group.minimized) ||
               openGroups.includes(group.label) ||
               hiddenItems.some((item) => item.match(pathname));
-            const visibleItems =
-              group.collapsible && !groupOpen
-                ? group.items.slice(0, 1)
-                : group.items;
+            const visibleItems = groupOpen
+              ? group.items
+              : group.minimized
+                ? []
+                : group.items.slice(0, 1);
             const listId = `nav-group-${group.label
               .toLowerCase()
               .replace(/[^a-z0-9]+/g, "-")}`;
@@ -453,12 +460,32 @@ export function PortalShell({
                 className="mc-nav-group"
                 data-collapsible={group.collapsible ? "true" : undefined}
               >
-                <div className="mc-nav-group-label">
-                  <span>{group.label}</span>
-                  {group.badge ? (
-                    <span className="beta-badge beta-badge-sm">{group.badge}</span>
-                  ) : null}
-                </div>
+                {group.minimized ? (
+                  <button
+                    type="button"
+                    className="mc-nav-group-label mc-nav-group-toggle"
+                    aria-expanded={groupOpen}
+                    aria-controls={listId}
+                    onClick={() =>
+                      setOpenGroups((current) =>
+                        current.includes(group.label)
+                          ? current.filter((label) => label !== group.label)
+                          : [...current, group.label],
+                      )
+                    }
+                  >
+                    <span>{group.label}</span>
+                    <span className="mc-nav-group-count">{group.items.length}</span>
+                    <IconChevronDown size={12} />
+                  </button>
+                ) : (
+                  <div className="mc-nav-group-label">
+                    <span>{group.label}</span>
+                    {group.badge ? (
+                      <span className="beta-badge beta-badge-sm">{group.badge}</span>
+                    ) : null}
+                  </div>
+                )}
                 <div id={listId} className="mc-nav-group-items">
                   {visibleItems.map((item) => {
                     const Icon = item.icon;
@@ -1182,6 +1209,7 @@ export function buildAppNavGroups(siteId?: string | null, siteLive = false): She
     },
     {
       label: "Em breve",
+      minimized: true,
       items: [
         { href: "/app/prontuario", label: "Prontuário", icon: IconClipboard, refined: true, soon: true, match: () => false },
       ],

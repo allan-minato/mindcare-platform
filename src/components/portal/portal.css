@@ -23026,3 +23026,36 @@ a.home2-card:hover .o3d-float > * { animation-duration: 1.6s; }
   color: rgba(223, 232, 227, 0.75);
   border: 1px dashed rgba(223, 232, 227, 0.3);
 }
+
+/* Grupo recolhido ("Em breve"): só o título, clique para ver */
+.mc-nav-group-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  width: 100%;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  text-align: left;
+  border-radius: 8px;
+  transition: color 0.2s ease;
+}
+.mc-nav-group-toggle:hover { color: rgba(223, 232, 227, 0.9); }
+.mc-nav-group-toggle svg { margin-left: auto; transition: transform 0.25s ease; opacity: 0.7; }
+.mc-nav-group-toggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+.mc-nav-group-toggle:focus-visible { outline: 2px solid #7fd1a8; outline-offset: 2px; }
+.mc-nav-group-count {
+  min-width: 1.1rem;
+  padding: 0 0.3rem;
+  border-radius: 999px;
+  font-size: 0.6rem;
+  line-height: 1.1rem;
+  text-align: center;
+  letter-spacing: 0;
+  background: rgba(223, 232, 227, 0.1);
+}
+.mc-nav-group-toggle[aria-expanded="true"] + .mc-nav-group-items > * { animation: mc-soon-in 0.25s ease both; }
+@keyframes mc-soon-in { from { opacity: 0; transform: translateY(-4px); } }
+.mc-nav-group-toggle { justify-content: flex-start; }
+.mc-nav-group-toggle::after { order: 1; } .mc-nav-group-toggle > svg { order: 2; margin-left: 0; flex: none; }
