@@ -14,6 +14,18 @@ import {
   IconShield,
   IconRefresh,
 } from "@/components/portal/icons";
+import {
+  FI_CATS,
+  FI_GROSS,
+  FI_ITEMS,
+  FI_MONTH_LABELS,
+  FI_PERIODS,
+  fiMonth,
+  fiPct,
+  fiTotals,
+  type FiCat,
+  type FiPeriod,
+} from "@/lib/gestao/financeiro-data";
 import type { BetaModuleSlug } from "@/lib/roadmap/beta-modules";
 
 export function InteractiveBetaMock({
@@ -1634,68 +1646,6 @@ function brl(value: number) {
 /* Painel do consultório: meses fechados de 2026, com bruto, líquido e as
    três famílias de despesa que as profissionais pediram (funcionários,
    manutenção da clínica e investimento na carreira). Tudo determinístico. */
-type FiCat = "impostos" | "funcionarios" | "manutencao" | "carreira";
-type FiPeriod = "mes" | "tri" | "ano";
-
-const FI_MONTH_LABELS = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov"];
-const FI_GROSS = [10200, 10600, 11400, 11100, 11800, 11500, 11900, 12400, 12100, 13200, 13800];
-const FI_TAX_RATE = 0.075;
-
-const fiEvery = (v: number) => FI_MONTH_LABELS.map(() => v);
-const fiOnly = (values: Record<number, number>) => FI_MONTH_LABELS.map((_, i) => values[i] ?? 0);
-
-const FI_ITEMS: { cat: Exclude<FiCat, "impostos">; label: string; note: string; values: number[] }[] = [
-  { cat: "funcionarios", label: "Secretária (meio período)", note: "Salário mensal", values: fiEvery(1900) },
-  { cat: "funcionarios", label: "Encargos e benefícios", note: "INSS, FGTS e vale-transporte", values: fiEvery(380) },
-  { cat: "funcionarios", label: "13º salário", note: "1ª parcela em novembro", values: fiOnly({ 10: 950 }) },
-  { cat: "manutencao", label: "Aluguel da sala", note: "Contrato até 2027", values: fiEvery(1800) },
-  { cat: "manutencao", label: "Condomínio e IPTU", note: "Mensal", values: fiEvery(420) },
-  { cat: "manutencao", label: "Limpeza", note: "Duas vezes por semana", values: fiEvery(320) },
-  { cat: "manutencao", label: "Luz, água e internet", note: "Mensal", values: fiEvery(260) },
-  { cat: "manutencao", label: "Sistemas (MindCare e outros)", note: "Assinaturas", values: fiEvery(140) },
-  { cat: "manutencao", label: "Reparos e equipamentos", note: "Ar-condicionado em março, pintura em agosto", values: fiOnly({ 2: 600, 7: 450 }) },
-  { cat: "carreira", label: "Supervisão clínica", note: "Quinzenal", values: fiEvery(350) },
-  { cat: "carreira", label: "Cursos e formações", note: "Formação em TCC, parcelada", values: fiOnly({ 1: 1200, 2: 600, 3: 600, 4: 600, 5: 600, 6: 600, 10: 600 }) },
-  { cat: "carreira", label: "Congressos e eventos", note: "Congresso de setembro", values: fiOnly({ 8: 1450 }) },
-  { cat: "carreira", label: "Livros e assinaturas", note: "Material técnico", values: fiOnly({ 4: 120, 9: 380 }) },
-];
-
-const FI_CATS: { id: FiCat; label: string; short: string; color: string }[] = [
-  { id: "impostos", label: "Impostos e taxas", short: "Impostos", color: "#b9b2a6" },
-  { id: "funcionarios", label: "Despesas com funcionários", short: "Funcionários", color: "#c98a5a" },
-  { id: "manutencao", label: "Manutenção da clínica", short: "Manutenção", color: "#7d8fa6" },
-  { id: "carreira", label: "Investimento na carreira", short: "Carreira", color: "#9a7bb0" },
-];
-
-const FI_PERIODS: { id: FiPeriod; label: string; months: number[]; prev: number[] | null; name: string; prevName: string }[] = [
-  { id: "mes", label: "Novembro", months: [10], prev: [9], name: "novembro", prevName: "outubro" },
-  { id: "tri", label: "Últimos 3 meses", months: [8, 9, 10], prev: [5, 6, 7], name: "set a nov", prevName: "jun a ago" },
-  { id: "ano", label: "2026 até agora", months: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], prev: null, name: "jan a nov", prevName: "" },
-];
-
-function fiMonth(i: number) {
-  const gross = FI_GROSS[i];
-  const cats: Record<FiCat, number> = { impostos: Math.round(gross * FI_TAX_RATE), funcionarios: 0, manutencao: 0, carreira: 0 };
-  for (const item of FI_ITEMS) cats[item.cat] += item.values[i];
-  const net = gross - cats.impostos - cats.funcionarios - cats.manutencao - cats.carreira;
-  return { gross, cats, net };
-}
-
-function fiTotals(months: number[]) {
-  const sum = { gross: 0, net: 0, cats: { impostos: 0, funcionarios: 0, manutencao: 0, carreira: 0 } as Record<FiCat, number> };
-  for (const i of months) {
-    const m = fiMonth(i);
-    sum.gross += m.gross;
-    sum.net += m.net;
-    for (const c of FI_CATS) sum.cats[c.id] += m.cats[c.id];
-  }
-  return sum;
-}
-
-function fiPct(part: number, whole: number) {
-  return whole ? Math.round((part / whole) * 100) : 0;
-}
-
 function FiDelta({ now, before, inverse }: { now: number; before: number | null; inverse?: boolean }) {
   if (before == null || before === 0) return null;
   const change = Math.round(((now - before) / before) * 100);
