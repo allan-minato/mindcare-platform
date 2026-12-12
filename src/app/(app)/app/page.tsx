@@ -6,6 +6,7 @@ import type { CSSProperties } from "react";
 
 import { LaunchCelebration } from "@/app/(app)/app/launch-celebration";
 import { LAUNCH_SEEN_COOKIE } from "@/app/(app)/app/launch-cookie";
+import { Obj3D } from "@/components/gestao/financeiro/objects";
 import { PortalPage } from "@/components/portal";
 import { InteractiveBetaMock } from "@/components/portal/beta-mock-interactive";
 import { GestaoDemoNotice } from "@/components/portal/gestao-view";
@@ -15,7 +16,6 @@ import {
   IconGlobe,
   IconLayout,
   IconSparkles,
-  IconWallet,
 } from "@/components/portal/icons";
 import { SiteThumb } from "@/components/site-editor/site-thumb";
 import { requireProfessionalProfile } from "@/lib/auth/professional";
@@ -169,39 +169,37 @@ export default async function PortalHomePage() {
       <div className="home2-row">
         <Link href="/app/financeiro" className="home2-card home2-fin">
           <span className="home2-card-head">
-            <span className="home2-card-icon" aria-hidden="true">
-              <IconWallet size={16} />
-            </span>
             <span className="home2-card-label">Financeiro · {FIN_SUMMARY.month}</span>
             <IconArrowRight size={14} className="home2-card-arrow" />
           </span>
-          <span className="home2-fin-numbers">
-            <span>
-              <small>Faturamento bruto</small>
-              <strong>{brl(FIN_SUMMARY.gross)}</strong>
-            </span>
-            <span>
-              <small>Líquido</small>
-              <strong className="home2-fin-net">{brl(FIN_SUMMARY.net)}</strong>
+          <span className="home2-fin-hero">
+            <Obj3D kind="piggy" size="lg" />
+            <span className="home2-fin-numbers">
+              <span>
+                <small>Ficou com você</small>
+                <strong className="home2-fin-net">{brl(FIN_SUMMARY.net)}</strong>
+              </span>
+              <span>
+                <small>Entrou no mês</small>
+                <strong>{brl(FIN_SUMMARY.gross)}</strong>
+              </span>
             </span>
           </span>
           <span className="home2-fin-bars" aria-hidden="true">
             {FIN_SUMMARY.bars.map((bar, index) => (
               <span key={bar.label} data-current={index === FIN_SUMMARY.bars.length - 1 ? "true" : undefined}>
-                <i style={{ height: `${(bar.net / maxNet) * 100}%` }} />
+                <i style={{ height: `${(bar.net / maxNet) * 100}%`, animationDelay: `${index * 0.08}s` }} />
                 <small>{bar.label}</small>
               </span>
             ))}
           </span>
-          <span className="home2-card-foot">Líquido dos últimos meses · ver o painel completo</span>
+          <span className="home2-card-foot">O que ficou com você nos últimos meses · abrir o Financeiro</span>
         </Link>
 
         {site && siteRoot ? (
           <section className="home2-card home2-site" style={accentStyle} aria-label="Seu site">
             <span className="home2-card-head">
-              <span className="home2-card-icon" aria-hidden="true">
-                <IconGlobe size={16} />
-              </span>
+              <Obj3D kind="globe" size="sm" />
               <span className="home2-card-label">Seu site</span>
               <span className="bento-pill" data-live={isLive ? "true" : "false"}>
                 <span className="bento-pill-dot" aria-hidden="true" />
@@ -248,9 +246,7 @@ export default async function PortalHomePage() {
         ) : (
           <Link href="/app/meu-site" className="home2-card home2-site home2-site-empty">
             <span className="home2-card-head">
-              <span className="home2-card-icon" aria-hidden="true">
-                <IconGlobe size={16} />
-              </span>
+              <Obj3D kind="globe" size="sm" />
               <span className="home2-card-label">Seu site</span>
               <IconArrowRight size={14} className="home2-card-arrow" />
             </span>

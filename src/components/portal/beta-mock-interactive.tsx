@@ -4,6 +4,8 @@ import Link from "next/link";
 
 import { Fragment, useState, useSyncExternalStore } from "react";
 
+import { Obj3D } from "@/components/gestao/financeiro/objects";
+
 import {
   IconCalendar,
   IconCheck,
@@ -2909,7 +2911,8 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
   return (
     <div className="beta-mock md">
       <div className="md-head">
-        <div>
+        <Obj3D kind="clock" size="lg" />
+        <div className="md-head-text">
           <p className="md-date">{dateLabel}</p>
           <h3 className="md-greeting">Boa tarde, {greetingName}</h3>
           <p className="md-summary">
@@ -2937,6 +2940,7 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
 
       <div className="md-kpis" data-tour="kpis">
         <div className="md-kpi">
+          <Obj3D kind="team" />
           <span className="md-kpi-label">Sessões hoje</span>
           <strong>{DAY_SESSIONS.length}</strong>
           <span className="md-kpi-bar" aria-hidden="true">
@@ -2945,16 +2949,19 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
           <span className="md-kpi-foot">{held} feitas · 1 falta avisada</span>
         </div>
         <div className="md-kpi">
+          <Obj3D kind="bell" />
           <span className="md-kpi-label">A confirmar</span>
           <strong className={toConfirm ? "md-warn" : undefined}>{toConfirm}</strong>
           <span className="md-kpi-foot">Juliana às 15:00</span>
         </div>
         <div className="md-kpi">
+          <Obj3D kind="coins" />
           <span className="md-kpi-label">Recebido hoje</span>
           <strong>R$ 660</strong>
           <span className="md-kpi-foot">+ R$ 250 previstos · R$ 220 em aberto</span>
         </div>
         <div className="md-kpi">
+          <Obj3D kind="tasks" />
           <span className="md-kpi-label">Pendências</span>
           <strong>{left}</strong>
           <span className="md-kpi-foot md-ok">
@@ -2966,6 +2973,7 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
       <div className="md-grid">
         <section className="md-panel md-timeline-panel" data-tour="agenda-hoje" aria-label="Agenda de hoje">
           <header className="md-panel-head">
+            <Obj3D kind="calendar" size="sm" />
             <strong>Agenda de hoje</strong>
             <span className="md-legend">
               <span><i className="md-dot-online" /> Online</span>
@@ -3062,6 +3070,7 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
 
           <section className="md-panel" data-tour="pendencias" aria-label="Pendências do dia">
             <header className="md-panel-head">
+              <Obj3D kind="tasks" size="sm" />
               <strong>Pendências</strong>
               <span className="md-progress" aria-label={`${doneCount} de ${DAY_TASKS.length} resolvidas`}>
                 <span className="md-progress-bar"><i style={{ width: `${(doneCount / DAY_TASKS.length) * 100}%` }} /></span>

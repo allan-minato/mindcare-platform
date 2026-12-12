@@ -20,7 +20,10 @@ export type ObjKind =
   | "bell"
   | "receipt"
   | "document"
-  | "door";
+  | "door"
+  | "clock"
+  | "tasks"
+  | "globe";
 
 export function Obj3D({ kind, size = "md" }: { kind: ObjKind; size?: "sm" | "md" | "lg" }) {
   return (
@@ -145,6 +148,39 @@ const SHAPES: Record<ObjKind, ReactNode> = {
       <span className="o3d-frame">
         <i className="o3d-door-leaf" />
       </span>
+    </span>
+  ),
+  clock: (
+    <span className="o3d-scene">
+      <span className="o3d-clock">
+        <i className="o3d-clock-face" />
+        <i className="o3d-hand o3d-hand-h" />
+        <i className="o3d-hand o3d-hand-m" />
+        <i className="o3d-clock-pin" />
+        <i className="o3d-bell-l" />
+        <i className="o3d-bell-r" />
+      </span>
+    </span>
+  ),
+  tasks: (
+    <span className="o3d-scene">
+      <span className="o3d-board">
+        <i className="o3d-clip" />
+        {[0, 1, 2].map((i) => (
+          <i key={i} className="o3d-row" style={{ "--i": i } as CSSProperties}>
+            <b />
+          </i>
+        ))}
+      </span>
+    </span>
+  ),
+  globe: (
+    <span className="o3d-scene">
+      <span className="o3d-globe">
+        <i className="o3d-globe-map" />
+        <i className="o3d-globe-shine" />
+      </span>
+      <i className="o3d-orbit" />
     </span>
   ),
 };
