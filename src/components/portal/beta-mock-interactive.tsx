@@ -3068,9 +3068,9 @@ function MeuDiaInteractive({ greetingName = "Dra. Helena", agendaHref }: { greet
                   Entrar na sala
                 </button>
               ) : (
-                <Link href="/app/pacientes" className="portal-btn portal-btn-primary portal-btn-sm">
+                <button type="button" className="portal-btn portal-btn-primary portal-btn-sm" disabled title="Pacientes chega em breve">
                   Ver paciente
-                </Link>
+                </button>
               )}
               <button type="button" className="portal-btn portal-btn-ghost portal-btn-sm" disabled>
                 <IconMessageCircle size={14} />

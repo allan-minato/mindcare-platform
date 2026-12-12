@@ -32,7 +32,7 @@ export function ProfessionalShell({
       userRoleLabel="Profissional"
       navGroups={navGroups}
       newActions={buildAppNewActions(siteId)}
-      tabBar={buildAppTabBar()}
+      tabBar={buildAppTabBar(siteId)}
     >
       {children}
     </PortalShell>

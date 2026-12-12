@@ -1173,7 +1173,7 @@ export function buildAdminQuickCommands(
 }
 
 /** Contadores de exemplo do modo demonstração da gestão. */
-const APP_DEMO_COUNTS = { agenda: 1, pacientes: 2, financeiro: 3 };
+const APP_DEMO_COUNTS = { financeiro: 3 };
 
 const isUnder = (base: string) => (p: string) => p === base || p.startsWith(`${base}/`);
 
@@ -1185,14 +1185,6 @@ export function buildAppNavGroups(siteId?: string | null, siteLive = false): She
       items: [
         { href: "/app", label: "Início", icon: IconHome, refined: true, match: (p) => p === "/app" || p === "/app/" },
         { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, refined: true, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro, urgent: true },
-      ],
-    },
-    {
-      label: "Atendimento",
-      items: [
-        { href: "/app/agenda", label: "Agenda", icon: IconCalendar, refined: true, match: isUnder("/app/agenda"), count: APP_DEMO_COUNTS.agenda },
-        { href: "/app/pacientes", label: "Pacientes", icon: IconUsers, refined: true, match: isUnder("/app/pacientes"), count: APP_DEMO_COUNTS.pacientes },
-        { href: "/app/mensagens", label: "Mensagens", icon: IconMessageCircle, refined: true, match: isUnder("/app/mensagens") },
       ],
     },
     {
@@ -1211,6 +1203,9 @@ export function buildAppNavGroups(siteId?: string | null, siteLive = false): She
       label: "Em breve",
       minimized: true,
       items: [
+        { href: "/app/agenda", label: "Agenda", icon: IconCalendar, refined: true, soon: true, match: () => false },
+        { href: "/app/pacientes", label: "Pacientes", icon: IconUsers, refined: true, soon: true, match: () => false },
+        { href: "/app/mensagens", label: "Mensagens", icon: IconMessageCircle, refined: true, soon: true, match: () => false },
         { href: "/app/prontuario", label: "Prontuário", icon: IconClipboard, refined: true, soon: true, match: () => false },
       ],
     },
@@ -1224,12 +1219,15 @@ export function buildAppNavGroups(siteId?: string | null, siteLive = false): She
 }
 
 /** Barra de abas do celular: as quatro telas mais usadas + "Mais". */
-export function buildAppTabBar(): ShellNavItem[] {
+export function buildAppTabBar(siteId?: string | null): ShellNavItem[] {
+  const siteRoot = siteId ? `/app/sites/${siteId}` : null;
   return [
     { href: "/app", label: "Início", icon: IconHome, match: (p) => p === "/app" || p === "/app/" },
     { href: "/app/financeiro", label: "Financeiro", icon: IconWallet, match: isUnder("/app/financeiro"), count: APP_DEMO_COUNTS.financeiro, urgent: true },
-    { href: "/app/agenda", label: "Agenda", icon: IconCalendar, match: isUnder("/app/agenda"), count: APP_DEMO_COUNTS.agenda },
-    { href: "/app/pacientes", label: "Pacientes", icon: IconUsers, match: isUnder("/app/pacientes"), count: APP_DEMO_COUNTS.pacientes },
+    { href: "/app/meu-site", label: "Meu site", icon: IconGlobe, match: (p) => isUnder("/app/meu-site")(p) || (siteRoot ? p === siteRoot || isUnder(`${siteRoot}/seo`)(p) : false) },
+    siteRoot
+      ? { href: `${siteRoot}/blog`, label: "Blog", icon: IconBookOpen, match: isUnder(`${siteRoot}/blog`) }
+      : { href: "/app/profile", label: "Perfil", icon: IconUser, match: isUnder("/app/profile") },
   ];
 }
 
@@ -1237,8 +1235,6 @@ export function buildAppTabBar(): ShellNavItem[] {
 export function buildAppNewActions(siteId?: string | null): ShellCommandItem[] {
   return [
     { id: "new-entry", group: "Criar", label: "Lançar receita ou despesa", subtitle: "No financeiro", href: "/app/financeiro", icon: IconWallet },
-    { id: "new-session", group: "Criar", label: "Nova sessão", subtitle: "Na agenda", href: "/app/agenda", icon: IconCalendar },
-    { id: "new-patient", group: "Criar", label: "Novo paciente", subtitle: "Ficha e contato", href: "/app/pacientes", icon: IconUsers },
     ...(siteId
       ? [{ id: "new-post", group: "Criar", label: "Escrever artigo", subtitle: "No blog do site", href: `/app/sites/${siteId}/blog/new`, icon: IconBookOpen }]
       : []),

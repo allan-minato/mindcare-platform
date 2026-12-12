@@ -1,16 +1,7 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { PortalPage, PortalPageHeader } from "@/components/portal";
-import { GestaoDemoNotice, GestaoSurface } from "@/components/portal/gestao-view";
-
-export const metadata: Metadata = { title: "Agenda · MindCare" };
-
+/* A agenda ainda não abriu: aparece no menu como "Em breve" e o
+   endereço volta para o Início. A demonstração continua nas BETA. */
 export default function Page() {
-  return (
-    <PortalPage wide className="gestao-page">
-      <PortalPageHeader compact title="Agenda" lead="Sua semana com confirmações, salas e horários livres." />
-      <GestaoDemoNotice />
-      <GestaoSurface tabs={[{ slug: "agendamento", label: "Agenda" }]} />
-    </PortalPage>
-  );
+  redirect("/app");
 }

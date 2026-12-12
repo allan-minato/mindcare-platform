@@ -23401,3 +23401,45 @@ a.home2-card:hover .o3d-float > * { animation-duration: 1.6s; }
 .fx-dash [data-idle], .fx-dash [data-idle] *, .fx-dash [data-idle]::before, .fx-dash [data-idle]::after,
 .fx-dash [data-idle] *::before, .fx-dash [data-idle] *::after { animation-play-state: paused !important; }
 .fx-panel, .fx-start { contain: paint; }
+
+/* ==========================================================================
+   Início enxuto: saudação, atalhos e o que chega em breve
+   ========================================================================== */
+.home3-hello {
+  position: relative; display: grid; gap: 1.1rem; padding: 1.6rem 1.7rem 1.3rem; border-radius: 22px; color: #dfe8e3; overflow: hidden;
+  background:
+    radial-gradient(70% 120% at 0% 0%, rgba(127, 209, 168, 0.2), transparent 60%),
+    radial-gradient(60% 100% at 100% 100%, rgba(127, 166, 214, 0.14), transparent 60%),
+    linear-gradient(160deg, #17291f 0%, #0f1a15 100%);
+  box-shadow: 0 24px 48px -32px rgba(15, 26, 21, 0.9);
+}
+.home3-hello-main { display: flex; align-items: center; gap: 1rem; min-width: 0; }
+.home3-hello-main > .o3d { flex: 0 0 auto; margin: -12px -6px -16px -8px; }
+.home3-hello-main .o3d-shadow { background: radial-gradient(closest-side, rgba(0, 0, 0, 0.55), transparent); }
+.home3-hello-text { display: grid; gap: 0.2rem; min-width: 0; }
+.home3-date { font-size: 0.74rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: #7fd1a8; }
+.home3-hello h2 { margin: 0; color: #fff; font-size: clamp(1.5rem, 2.6vw, 2rem); letter-spacing: -0.02em; }
+.home3-hello p { margin: 0; font-size: 0.92rem; color: rgba(223, 232, 227, 0.75); }
+.home3-hello-actions { display: flex; flex-wrap: wrap; gap: 0.55rem; }
+.home3-btn {
+  display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.6rem 1rem; border-radius: 999px; font-size: 0.86rem; font-weight: 700;
+  color: #fff; text-decoration: none; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.14);
+  transition: background 0.2s, transform 0.2s;
+}
+.home3-btn:hover { background: rgba(255, 255, 255, 0.14); transform: translateY(-1px); }
+.home3-btn-primary { background: #7fd1a8; border-color: #7fd1a8; color: #14382a; box-shadow: 0 10px 22px -12px rgba(127, 209, 168, 0.8); }
+.home3-btn-primary:hover { background: #95dcb7; }
+.home3-soon { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; padding-top: 0.9rem; border-top: 1px solid rgba(255, 255, 255, 0.08); }
+.home3-soon-label { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(223, 232, 227, 0.5); }
+.home3-soon ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.home3-soon li {
+  display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.3rem 0.65rem; border-radius: 999px; font-size: 0.76rem;
+  color: rgba(223, 232, 227, 0.75); background: rgba(255, 255, 255, 0.05); border: 1px dashed rgba(255, 255, 255, 0.14);
+}
+@media (max-width: 720px) {
+  .home3-hello { padding: 1.2rem; }
+  .home3-hello-main > .o3d { --k: 1; }
+  .home3-btn { flex: 1 1 100%; justify-content: center; }
+}
+.home2 { align-content: start; }
+.home3-hello, .home3-hello-actions { align-content: start; align-items: center; }

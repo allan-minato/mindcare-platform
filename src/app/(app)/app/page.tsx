@@ -8,8 +8,7 @@ import { LaunchCelebration } from "@/app/(app)/app/launch-celebration";
 import { LAUNCH_SEEN_COOKIE } from "@/app/(app)/app/launch-cookie";
 import { Obj3D } from "@/components/gestao/financeiro/objects";
 import { PortalPage } from "@/components/portal";
-import { InteractiveBetaMock } from "@/components/portal/beta-mock-interactive";
-import { GestaoDemoNotice } from "@/components/portal/gestao-view";
+import { HomeFinCard, HomeHello } from "@/components/portal/home-today";
 import {
   IconArrowRight,
   IconExternalLink,
@@ -54,27 +53,9 @@ const REQUEST_STEPS: { status: PublicationRequestStatus; label: string }[] = [
   { status: "approved", label: "No ar" },
 ];
 
-/* Resumo do financeiro: os mesmos números do painel (modo demonstração). */
-const FIN_SUMMARY = {
-  month: "Novembro",
-  gross: 13800,
-  net: 5645,
-  bars: [
-    { label: "Jul", net: 4837 },
-    { label: "Ago", net: 5450 },
-    { label: "Set", net: 4172 },
-    { label: "Out", net: 6260 },
-    { label: "Nov", net: 5645 },
-  ],
-};
-
 function publishedRecently(iso: string) {
   const at = Date.parse(iso);
   return Number.isFinite(at) && Date.now() - at < CELEBRATION_DAYS * 86_400_000;
-}
-
-function brl(value: number) {
-  return value.toLocaleString("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 }
 
 export default async function PortalHomePage() {
@@ -138,7 +119,7 @@ export default async function PortalHomePage() {
         return { "--site-accent": resolved.accent, "--site-accent-text": resolved.accentText } as CSSProperties;
       })()
     : undefined;
-  const maxNet = Math.max(...FIN_SUMMARY.bars.map((b) => b.net));
+  const ledgerKey = `mindcare:financeiro:v1:${profile.professionalId}`;
 
   return (
     <PortalPage wide className="home2">
@@ -179,39 +160,10 @@ export default async function PortalHomePage() {
         />
       ) : null}
 
-      <section className="home2-day beta-theme beta-theme-meu-dia" aria-label="Seu dia">
-        <InteractiveBetaMock slug="meu-dia" greetingName={firstName} agendaHref="/app/agenda" />
-      </section>
+      <HomeHello firstName={firstName} storageKey={ledgerKey} hasSite={Boolean(site)} />
 
       <div className="home2-row">
-        <Link href="/app/financeiro" className="home2-card home2-fin">
-          <span className="home2-card-head">
-            <span className="home2-card-label">Financeiro · {FIN_SUMMARY.month}</span>
-            <IconArrowRight size={14} className="home2-card-arrow" />
-          </span>
-          <span className="home2-fin-hero">
-            <Obj3D kind="piggy" size="lg" />
-            <span className="home2-fin-numbers">
-              <span>
-                <small>Ficou com você</small>
-                <strong className="home2-fin-net">{brl(FIN_SUMMARY.net)}</strong>
-              </span>
-              <span>
-                <small>Entrou no mês</small>
-                <strong>{brl(FIN_SUMMARY.gross)}</strong>
-              </span>
-            </span>
-          </span>
-          <span className="home2-fin-bars" aria-hidden="true">
-            {FIN_SUMMARY.bars.map((bar, index) => (
-              <span key={bar.label} data-current={index === FIN_SUMMARY.bars.length - 1 ? "true" : undefined}>
-                <i style={{ height: `${(bar.net / maxNet) * 100}%`, animationDelay: `${index * 0.08}s` }} />
-                <small>{bar.label}</small>
-              </span>
-            ))}
-          </span>
-          <span className="home2-card-foot">O que ficou com você nos últimos meses · abrir o Financeiro</span>
-        </Link>
+        <HomeFinCard storageKey={ledgerKey} />
 
         {site && siteRoot ? (
           <section className="home2-card home2-site" style={accentStyle} aria-label="Seu site">
@@ -245,7 +197,7 @@ export default async function PortalHomePage() {
                 <p className="home2-site-stat">
                   <IconSparkles size={13} />
                   <span>
-                    <b>4 contatos</b> chegaram pelo site este mês. 2 viraram pacientes.
+                    {isLive ? "Seu site está no ar e pode receber contatos." : "Quando o site for ao ar, os contatos aparecem aqui."}
                   </span>
                 </p>
               </div>
@@ -273,7 +225,6 @@ export default async function PortalHomePage() {
         )}
       </div>
 
-      <GestaoDemoNotice />
     </PortalPage>
   );
 }
