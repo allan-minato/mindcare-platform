@@ -112,11 +112,12 @@ function clamp(value: number, min: number, max: number) {
 
 function findTarget(root: HTMLElement | null, target: string) {
   if (!root) return null;
-  const el = root.querySelector<HTMLElement>(`[data-tour="${target}"]`);
-  if (!el) return null;
-  const rect = el.getBoundingClientRect();
-  if (rect.width === 0 && rect.height === 0) return null;
-  return el;
+  // O primeiro alvo visível (no celular um botão pode estar escondido e outro no lugar).
+  for (const el of root.querySelectorAll<HTMLElement>(`[data-tour="${target}"]`)) {
+    const rect = el.getBoundingClientRect();
+    if (rect.width > 0 || rect.height > 0) return el;
+  }
+  return null;
 }
 
 const FOCUSABLE =

@@ -12,6 +12,7 @@ const CAT_LABEL: Record<ExpenseCat, string> = {
   funcionarios: "Funcionário",
   manutencao: "Manutenção",
   carreira: "Carreira",
+  outros: "Outras",
 };
 
 /* --------------------------------------------------------------------------
@@ -21,7 +22,7 @@ function FixedExpenses({ L }: { L: LedgerApi }) {
   const items = L.data.fixed;
   const [adding, setAdding] = useState(items.length === 0);
   const [removing, setRemoving] = useState<string | null>(null);
-  const [form, setForm] = useState({ label: "", value: "", day: "10", cat: "manutencao" as ExpenseCat });
+  const [form, setForm] = useState({ label: "", value: "", day: "10", cat: "manutencao" as ExpenseCat, variable: false });
   const [error, setError] = useState<string | null>(null);
 
   const active = items.filter((i) => i.active);
@@ -36,8 +37,8 @@ function FixedExpenses({ L }: { L: LedgerApi }) {
     if (!form.label.trim()) return setError("Escreva o nome da despesa.");
     if (!value || value <= 0) return setError("Informe um valor maior que zero.");
     if (!day || day < 1 || day > 31) return setError("O dia precisa estar entre 1 e 31.");
-    L.addFixed({ label: form.label.trim(), kind: form.cat, value, day });
-    setForm({ label: "", value: "", day: "10", cat: "manutencao" });
+    L.addFixed({ label: form.label.trim(), kind: form.cat, value, day, ...(form.variable ? { variable: true } : {}) });
+    setForm({ label: "", value: "", day: "10", cat: "manutencao", variable: false });
     setAdding(false);
     setError(null);
   };
@@ -91,6 +92,15 @@ function FixedExpenses({ L }: { L: LedgerApi }) {
                 <small>
                   <i style={{ background: COLORS[it.kind] }} /> {CAT_LABEL[it.kind]}
                   {it.active ? null : " · pausada"}
+                  <button
+                    type="button"
+                    className="fx-variable"
+                    data-on={it.variable ? "true" : undefined}
+                    onClick={() => L.toggleVariable(it.id)}
+                    title={it.variable ? "Entra como estimado e você confirma o valor no mês" : "Marque se o valor muda todo mês"}
+                  >
+                    {it.variable ? "valor varia" : "valor fixo"}
+                  </button>
                 </small>
               </span>
               <b>{brl(it.value)}</b>
@@ -166,7 +176,12 @@ function FixedExpenses({ L }: { L: LedgerApi }) {
             <option value="funcionarios">Funcionário</option>
             <option value="manutencao">Manutenção</option>
             <option value="carreira">Carreira</option>
+            <option value="outros">Outras</option>
           </select>
+          <label className="fx-check">
+            <input type="checkbox" checked={form.variable} onChange={(e) => setForm({ ...form, variable: e.target.checked })} />
+            Valor muda todo mês
+          </label>
           <button type="submit" className="fx-btn-primary">
             Adicionar
           </button>

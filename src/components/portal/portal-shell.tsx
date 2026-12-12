@@ -1234,7 +1234,7 @@ export function buildAppTabBar(siteId?: string | null): ShellNavItem[] {
 /** O que dá para criar de qualquer tela (botão "+ Novo" e busca). */
 export function buildAppNewActions(siteId?: string | null): ShellCommandItem[] {
   return [
-    { id: "new-entry", group: "Criar", label: "Lançar receita ou despesa", subtitle: "No financeiro", href: "/app/financeiro", icon: IconWallet },
+    { id: "new-entry", group: "Criar", label: "Lançar receita ou despesa", subtitle: "No financeiro", href: "/app/financeiro?lancar=1", icon: IconWallet },
     ...(siteId
       ? [{ id: "new-post", group: "Criar", label: "Escrever artigo", subtitle: "No blog do site", href: `/app/sites/${siteId}/blog/new`, icon: IconBookOpen }]
       : []),

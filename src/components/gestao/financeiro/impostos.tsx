@@ -9,6 +9,7 @@ import { DEPTH_X, Prism, brl } from "@/components/gestao/financeiro/ui";
 import { FI_PATIENTS, fiCarneLeao } from "@/lib/gestao/financeiro-data";
 import {
   addMonths,
+  carneInputs,
   dayMonth,
   monthName,
   monthShort,
@@ -21,8 +22,9 @@ import {
 
 function carneOf(entries: LedgerEntry[], ym: string) {
   const m = monthTotals(entries, ym);
-  const deductible = m.cats.funcionarios + m.cats.manutencao;
-  return { ...fiCarneLeao(m.gross, deductible), gross: m.gross, deductible };
+  const { pf, deductible } = carneInputs(m);
+  // "gross" aqui é só a receita de pessoa física (convênio fica de fora).
+  return { ...fiCarneLeao(pf, deductible), gross: pf, deductible, convenio: m.convenio };
 }
 
 const brl2 = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -68,6 +70,12 @@ function CarneLeao({ L, ym }: { L: LedgerApi; ym: string }) {
             <span>Recebido de pacientes (pessoa física)</span>
             <b>{brl2(c.gross)}</b>
           </li>
+          {c.convenio ? (
+            <li className="fx-calc-note">
+              <span>Convênio (já tributado na fonte, fora da conta)</span>
+              <b>{brl2(c.convenio)}</b>
+            </li>
+          ) : null}
           <li>
             <span>Livro-caixa: funcionário e manutenção da clínica</span>
             <b>− {brl2(c.deductible)}</b>
@@ -165,7 +173,7 @@ function receiptsFor(L: LedgerApi, ym: string): Receipt[] {
     }));
   }
   return L.entries
-    .filter((e) => e.kind === "receita" && ymOf(e.date) === ym)
+    .filter((e) => e.kind === "receita" && e.source !== "convenio" && ymOf(e.date) === ym)
     .map((e) => ({
       key: `e:${e.id}`,
       name: e.label,

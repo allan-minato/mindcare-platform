@@ -59,7 +59,7 @@ export function HomeHello({ firstName, storageKey, hasSite }: { firstName: strin
         </div>
       </div>
       <div className="home3-hello-actions">
-        <Link href="/app/financeiro" className="home3-btn home3-btn-primary">
+        <Link href="/app/financeiro?lancar=1" className="home3-btn home3-btn-primary">
           ＋ Lançar receita ou despesa
         </Link>
         <Link href="/app/meu-site" className="home3-btn">

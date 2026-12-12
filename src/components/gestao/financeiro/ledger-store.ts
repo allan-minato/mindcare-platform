@@ -104,8 +104,9 @@ export function useLedger(storageKey: string) {
         // e o gerado daquele mês deixa de aparecer.
         if (entry.id?.startsWith("fx:")) {
           const key = entry.id.slice(3);
-          const { fixedId: _fixed, ...rest } = entry;
+          const { fixedId: _fixed, estimated: _est, ...rest } = entry;
           void _fixed;
+          void _est;
           return {
             ...d,
             skipped: [...d.skipped, key],
@@ -132,6 +133,9 @@ export function useLedger(storageKey: string) {
           : { ...d, entries: [...d.entries, entry] },
       ),
 
+    toggleVariable: (id: string) =>
+      change((d) => ({ ...d, fixed: d.fixed.map((f) => (f.id === id ? { ...f, variable: !f.variable } : f)) })),
+
     addFixed: (f: Omit<FixedExpense, "id" | "active" | "since">) =>
       change((d) => ({ ...d, fixed: [...d.fixed, { ...f, id: newId("f"), active: true, since: ymOf(today) }] })),
 
@@ -147,7 +151,7 @@ export function useLedger(storageKey: string) {
         return {
           ...d,
           fixed: d.fixed.filter((x) => x.id !== id),
-          entries: [...d.entries, ...past.map((e) => ({ ...e, id: newId("e"), fixedId: undefined }))],
+          entries: [...d.entries, ...past.map((e) => ({ ...e, id: newId("e"), fixedId: undefined, estimated: undefined }))],
         };
       }),
 

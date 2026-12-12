@@ -7,7 +7,7 @@ import { Obj3D } from "@/components/gestao/financeiro/objects";
 import { forecastNext } from "@/components/gestao/financeiro/state";
 import { COLORS, EXPENSES, Waterfall3D, brl } from "@/components/gestao/financeiro/ui";
 import { FI_AGENDA_NOV, fiCarneLeao, fiPct } from "@/lib/gestao/financeiro-data";
-import { addMonths, itemsBy, monthName, monthTitle, monthTotals } from "@/lib/gestao/financeiro-ledger";
+import { addMonths, carneInputs, itemsBy, monthName, monthTitle, monthTotals } from "@/lib/gestao/financeiro-ledger";
 
 /** Relatório de fechamento do mês escolhido (A4), pronto para imprimir ou salvar em PDF. */
 export function FechamentoTab({ L, ym, professional }: { L: LedgerApi; ym: string; professional: string }) {
@@ -15,7 +15,8 @@ export function FechamentoTab({ L, ym, professional }: { L: LedgerApi; ym: strin
   const prevYm = addMonths(ym, -1);
   const prev = monthTotals(L.entries, prevYm);
   const goal = L.data.goal;
-  const carne = fiCarneLeao(t.gross, t.cats.funcionarios + t.cats.manutencao);
+  const ci = carneInputs(t);
+  const carne = fiCarneLeao(ci.pf, ci.deductible);
   const isCurrent = ym === L.todayYm;
   const forecast = isCurrent ? forecastNext(L.entries, L.data.fixed, L.todayYm, L.mode) : null;
   const showAgenda = L.mode === "exemplo" && ym === "2026-11";
@@ -101,6 +102,22 @@ export function FechamentoTab({ L, ym, professional }: { L: LedgerApi; ym: strin
                     ))}
                   </Fragment>
                 ))}
+                {t.cats.outros ? (
+                  <>
+                    <tr className="fx-report-group">
+                      <td>
+                        <i style={{ background: COLORS.outros }} /> Outras despesas
+                      </td>
+                      <td>{brl(t.cats.outros)}</td>
+                    </tr>
+                    {itemsBy(L.entries, [ym], "outros").map((it) => (
+                      <tr key={it.label}>
+                        <td className="fx-report-item">{it.label}</td>
+                        <td>{brl(it.value)}</td>
+                      </tr>
+                    ))}
+                  </>
+                ) : null}
                 <tr>
                   <td className="fx-report-item">Carnê-leão estimado</td>
                   <td>{brl(t.cats.impostos)}</td>

@@ -5,8 +5,7 @@ import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent,
 
 import { Obj3D, type ObjKind } from "@/components/gestao/financeiro/objects";
 import type { ChartMonth } from "@/components/gestao/financeiro/state";
-import { FI_CATS, type FiCat } from "@/lib/gestao/financeiro-data";
-import { ymOf, type EntryKind, type ExpenseKind, type LedgerEntry } from "@/lib/gestao/financeiro-ledger";
+import { ymOf, type EntryKind, type ExpenseKind, type IncomeSource, type LedgerCat, type LedgerEntry } from "@/lib/gestao/financeiro-ledger";
 
 /* ==========================================================================
    Financeiro do consultório (demonstração)
@@ -16,19 +15,33 @@ import { ymOf, type EntryKind, type ExpenseKind, type LedgerEntry } from "@/lib/
    ========================================================================== */
 
 export type ExpenseCat = ExpenseKind;
+/** As três despesas que as profissionais pediram (cartões em destaque). */
+export type MainExpense = "funcionarios" | "manutencao" | "carreira";
 export type { EntryKind };
 export type Entry = LedgerEntry;
 
 /* Cores para fundo escuro e claro (mais vivas que as da demonstração BETA). */
-export const COLORS: Record<FiCat | "liquido", string> = {
+export const COLORS: Record<LedgerCat | "liquido", string> = {
   impostos: "#a9a196",
   funcionarios: "#e0a46e",
   manutencao: "#7fa6d6",
   carreira: "#b896d6",
+  outros: "#d2b36f",
   liquido: "#5fc496",
 };
 
-export const EXPENSES: { id: ExpenseCat; label: string; hint: string }[] = [
+/** Ordem do bruto ao líquido nos gráficos. */
+export const LEDGER_CATS: { id: LedgerCat; short: string }[] = [
+  { id: "impostos", short: "Impostos" },
+  { id: "funcionarios", short: "Funcionários" },
+  { id: "manutencao", short: "Manutenção" },
+  { id: "carreira", short: "Carreira" },
+  { id: "outros", short: "Outras" },
+];
+
+export const SOURCE_LABEL: Record<IncomeSource, string> = { particular: "Particular", convenio: "Convênio", pacote: "Pacote" };
+
+export const EXPENSES: { id: MainExpense; label: string; hint: string }[] = [
   { id: "funcionarios", label: "Despesas com funcionário", hint: "Salário, encargos e 13º" },
   { id: "manutencao", label: "Manutenção da clínica", hint: "Aluguel, contas, limpeza e reparos" },
   { id: "carreira", label: "Investimento na carreira", hint: "Cursos, formações, supervisão e eventos" },
@@ -39,6 +52,7 @@ export const KIND_LABEL: Record<EntryKind, string> = {
   funcionarios: "Funcionário",
   manutencao: "Manutenção",
   carreira: "Carreira",
+  outros: "Outras",
 };
 
 
@@ -216,7 +230,7 @@ export function MonthsChart3D({
 /* --------------------------------------------------------------------------
    Cascata 3D: do bruto ao líquido
    -------------------------------------------------------------------------- */
-export function Waterfall3D({ gross, cats, net }: { gross: number; cats: Record<FiCat, number>; net: number }) {
+export function Waterfall3D({ gross, cats, net }: { gross: number; cats: Record<LedgerCat, number>; net: number }) {
   const W = 600;
   const H = 250;
   const floor = 205;
@@ -225,7 +239,8 @@ export function Waterfall3D({ gross, cats, net }: { gross: number; cats: Record<
   const steps: { id: string; label: string; value: number; color: string; start: number }[] = [];
   let running = gross;
   steps.push({ id: "bruto", label: "Bruto", value: gross, color: "#2f6b52", start: 0 });
-  for (const c of FI_CATS) {
+  for (const c of LEDGER_CATS) {
+    if (c.id === "outros" && !cats.outros) continue;
     running -= cats[c.id];
     steps.push({ id: c.id, label: c.short, value: cats[c.id], color: COLORS[c.id], start: running });
   }
@@ -280,14 +295,14 @@ export function Donut3D({
   onFocus,
 }: {
   gross: number;
-  cats: Record<FiCat, number>;
+  cats: Record<LedgerCat, number>;
   net: number;
-  focus: FiCat | "liquido";
-  onFocus: (id: FiCat | "liquido") => void;
+  focus: LedgerCat | "liquido";
+  onFocus: (id: LedgerCat | "liquido") => void;
 }) {
   const parts = [
     { id: "liquido" as const, label: "Fica com você", value: net },
-    ...FI_CATS.map((c) => ({ id: c.id, label: c.short, value: cats[c.id] })),
+    ...LEDGER_CATS.filter((c) => c.id !== "outros" || cats.outros).map((c) => ({ id: c.id, label: c.short, value: cats[c.id] })),
   ];
   // Com prejuízo ou mês vazio, a rosca usa só as partes positivas.
   const total = Math.max(1, parts.reduce((s, p) => s + Math.max(0, p.value), 0));
@@ -425,12 +440,20 @@ const LAUNCH_HINTS: Record<EntryKind, { obj: ObjKind; tips: string[]; amounts: n
   funcionarios: { obj: "team", tips: ["Salário da secretária", "Vale-transporte", "13º salário", "Encargos"], amounts: [380, 950, 1900] },
   manutencao: { obj: "clinic", tips: ["Aluguel da sala", "Conta de luz", "Internet", "Limpeza"], amounts: [120, 260, 320, 1800] },
   carreira: { obj: "cap", tips: ["Supervisão clínica", "Parcela da formação", "Congresso", "Livros"], amounts: [150, 350, 600, 1200] },
+  outros: { obj: "receipt", tips: ["Contador", "Anuidade do conselho", "Taxa da maquininha", "Sistemas"], amounts: [90, 250, 780] },
 };
 
 const EXPENSE_KINDS: { id: ExpenseCat; label: string; hint: string }[] = [
   { id: "funcionarios", label: "Equipe", hint: "Salário e encargos" },
   { id: "manutencao", label: "Clínica", hint: "Aluguel e contas" },
   { id: "carreira", label: "Carreira", hint: "Cursos e supervisão" },
+  { id: "outros", label: "Outras", hint: "Contador, conselho, cartão" },
+];
+
+const SOURCES: { id: IncomeSource; hint: string }[] = [
+  { id: "particular", hint: "Paciente pagou direto" },
+  { id: "pacote", hint: "Mensal ou fechado" },
+  { id: "convenio", hint: "Fora do carnê-leão" },
 ];
 
 function parseAmount(raw: string) {
@@ -445,14 +468,19 @@ const signed = (e: { kind: EntryKind; value: number }) => (e.kind === "receita" 
 
 export function LaunchSheet({
   initial,
+  preset,
   defaultDate,
   netFor,
   onClose,
   onSave,
   onDelete,
+  onDuplicate,
 }: {
   /** Lançamento a editar (sem ele, é um novo). */
   initial?: Entry;
+  /** Novo lançamento já preenchido (lançar de novo). */
+  preset?: Entry;
+  onDuplicate?: () => void;
   defaultDate: string;
   /** Líquido do mês hoje, para mostrar o efeito do lançamento. */
   netFor: (ym: string) => number;
@@ -460,10 +488,13 @@ export function LaunchSheet({
   onSave: (e: EntryDraft) => void;
   onDelete?: () => void;
 }) {
-  const [kind, setKind] = useState<EntryKind>(initial?.kind ?? "receita");
-  const [label, setLabel] = useState(initial?.label ?? "");
-  const [value, setValue] = useState(initial ? String(initial.value) : "");
+  const base = initial ?? preset;
+  const [kind, setKind] = useState<EntryKind>(base?.kind ?? "receita");
+  const [source, setSource] = useState<IncomeSource>(base?.source ?? "particular");
+  const [label, setLabel] = useState(base?.label ?? "");
+  const [value, setValue] = useState(base ? String(base.value) : "");
   const [date, setDate] = useState(initial?.date ?? defaultDate);
+  const confirming = Boolean(initial?.estimated);
   const [error, setError] = useState<string | null>(null);
   const amount = parseAmount(value);
   const isIn = kind === "receita";
@@ -489,7 +520,7 @@ export function LaunchSheet({
     if (!amount) return setError("Quanto foi? Digite o valor ou toque num dos atalhos.");
     if (!label.trim()) return setError("Dê um nome curto, como \u201cAluguel da sala\u201d.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return setError("Escolha a data do lançamento.");
-    onSave({ id: initial?.id, date, label: label.trim(), kind, value: amount });
+    onSave({ id: initial?.id, date, label: label.trim(), kind, value: amount, ...(kind === "receita" ? { source } : {}) });
   };
 
   return createPortal(
@@ -504,8 +535,8 @@ export function LaunchSheet({
         <header className="fx-launch-head">
           <Obj3D kind={hints.obj} />
           <div>
-            <strong>{initial ? "Editar lançamento" : "Novo lançamento"}</strong>
-            <span>Entra nos números de {monthLabel}</span>
+            <strong>{confirming ? "Confirmar valor do mês" : initial ? "Editar lançamento" : preset ? "Lançar de novo" : "Novo lançamento"}</strong>
+            <span>{confirming ? "O valor veio da despesa fixa: ajuste se a conta mudou" : `Entra nos números de ${monthLabel}`}</span>
           </div>
           <button type="button" className="fx-launch-close" onClick={onClose} aria-label="Fechar">
             ×
@@ -524,7 +555,16 @@ export function LaunchSheet({
           <span className="fx-flow-thumb" aria-hidden="true" />
         </div>
 
-        {isIn ? null : (
+        {isIn ? (
+          <div className="fx-sources" role="radiogroup" aria-label="De onde veio?">
+            {SOURCES.map((x) => (
+              <button key={x.id} type="button" role="radio" aria-checked={source === x.id} onClick={() => setSource(x.id)}>
+                <strong>{SOURCE_LABEL[x.id]}</strong>
+                <small>{x.hint}</small>
+              </button>
+            ))}
+          </div>
+        ) : (
           <div className="fx-cats" role="radiogroup" aria-label="Com o quê?">
             {EXPENSE_KINDS.map((c) => (
               <button
@@ -628,12 +668,19 @@ export function LaunchSheet({
         {error ? <p className="fx-sheet-error">{error}</p> : null}
 
         <button type="submit" className="fx-launch-submit">
-          {initial ? "Salvar alterações" : amount ? `Lançar ${isIn ? "entrada" : "saída"} de ${brl(amount)}` : "Lançar"}
+          {confirming ? `Confirmar ${brl(amount)}` : initial ? "Salvar alterações" : amount ? `Lançar ${isIn ? "entrada" : "saída"} de ${brl(amount)}` : "Lançar"}
         </button>
         {initial && onDelete ? (
-          <button type="button" className="fx-launch-delete" onClick={onDelete}>
-            Excluir este lançamento
-          </button>
+          <span className="fx-launch-more">
+            {onDuplicate ? (
+              <button type="button" className="fx-launch-dup" onClick={onDuplicate}>
+                Lançar de novo
+              </button>
+            ) : null}
+            <button type="button" className="fx-launch-delete" onClick={onDelete}>
+              Excluir
+            </button>
+          </span>
         ) : (
           <p className="fx-sheet-note">Fica salvo neste navegador.</p>
         )}

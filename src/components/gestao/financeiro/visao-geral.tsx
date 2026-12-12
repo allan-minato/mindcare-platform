@@ -16,13 +16,14 @@ import {
   MarginRing,
   MonthsChart3D,
   Prism,
+  SOURCE_LABEL,
   TiltCard,
   Waterfall3D,
   brl,
   type Entry,
-  type ExpenseCat,
+  type EntryKind,
 } from "@/components/gestao/financeiro/ui";
-import { FI_AGENDA_NOV, FI_SESSION_PRICE, fiPct, type FiCat } from "@/lib/gestao/financeiro-data";
+import { FI_AGENDA_NOV, FI_SESSION_PRICE, fiPct } from "@/lib/gestao/financeiro-data";
 import {
   dayMonth,
   itemsBy,
@@ -33,6 +34,7 @@ import {
   sumTotals,
   ymOf,
   ymYear,
+  type LedgerCat,
 } from "@/lib/gestao/financeiro-ledger";
 
 /* --------------------------------------------------------------------------
@@ -44,7 +46,7 @@ function GoalCard({ goal, onGoal, net, months }: { goal: number; onGoal: (v: num
   const pct = Math.max(0, Math.min(100, Math.round((net / target) * 100)));
   const missing = Math.max(0, target - net);
   return (
-    <section className="fx-panel fx-goal" aria-label="Meta de líquido">
+    <section className="fx-panel fx-goal" aria-label="Meta de líquido" data-tour="fin-meta">
       <header className="fx-panel-head">
         <Obj3D kind="target" size="sm" />
         <div>
@@ -217,12 +219,13 @@ function CompareSection({ model }: { model: Model }) {
   const [mode, setMode] = useState<"prev" | "year">(prev ? "prev" : "year");
   const other = mode === "prev" && prev ? prev : lastYear;
   const otherName = mode === "prev" && prev ? period.prevName : period.lastYearName;
-  const rows: { id: FiCat | "bruto" | "liquido"; label: string; now: number; then: number; inverse?: boolean; color: string }[] = [
+  const rows: { id: LedgerCat | "bruto" | "liquido"; label: string; now: number; then: number; inverse?: boolean; color: string }[] = [
     { id: "bruto", label: "Faturamento bruto", now: t.gross, then: other.gross, color: "#2f6b52" },
     { id: "liquido", label: "Faturamento líquido", now: t.net, then: other.net, color: COLORS.liquido },
     { id: "funcionarios", label: "Funcionário", now: t.cats.funcionarios, then: other.cats.funcionarios, inverse: true, color: COLORS.funcionarios },
     { id: "manutencao", label: "Manutenção da clínica", now: t.cats.manutencao, then: other.cats.manutencao, inverse: true, color: COLORS.manutencao },
     { id: "carreira", label: "Investimento na carreira", now: t.cats.carreira, then: other.cats.carreira, color: COLORS.carreira },
+    { id: "outros", label: "Outras despesas", now: t.cats.outros, then: other.cats.outros, inverse: true, color: COLORS.outros },
   ];
   const max = Math.max(1, ...rows.map((r) => Math.max(r.now, r.then)));
   const w = (v: number) => `${(Math.max(0, v) / max) * 100}%`;
@@ -273,11 +276,21 @@ function CompareSection({ model }: { model: Model }) {
 /* --------------------------------------------------------------------------
    Alertas (regras simples sobre os números, sem IA)
    -------------------------------------------------------------------------- */
-function alertsFor(L: LedgerApi, model: Model) {
+type Alert = { tone: "warn" | "info" | "ok"; text: string; action?: { label: string; filter: Filter } };
+
+function alertsFor(L: LedgerApi, model: Model): Alert[] {
   const { t, period } = model;
   const n = period.months.length;
-  const list: { tone: "warn" | "info" | "ok"; text: string }[] = [];
-  if (!t.gross && !t.cats.funcionarios && !t.cats.manutencao && !t.cats.carreira) {
+  const list: Alert[] = [];
+  const toConfirm = L.entries.filter((e) => e.estimated && period.months.includes(ymOf(e.date)));
+  if (toConfirm.length) {
+    list.push({
+      tone: "warn",
+      text: `${toConfirm.length === 1 ? "1 conta entrou" : `${toConfirm.length} contas entraram`} com valor estimado (${toConfirm.map((e) => e.label).join(", ")}). Confirme quando chegar.`,
+      action: { label: "Confirmar", filter: "confirmar" },
+    });
+  }
+  if (!t.gross && !t.cats.funcionarios && !t.cats.manutencao && !t.cats.carreira && !t.cats.outros) {
     list.push({ tone: "info", text: `Nada lançado em ${period.name} ainda. Comece pelas receitas do mês.` });
     return list;
   }
@@ -294,9 +307,10 @@ function alertsFor(L: LedgerApi, model: Model) {
   const manPerMonth = t.cats.manutencao / n;
   if (manAvg > 0) {
     if (manPerMonth > manAvg * 1.05)
-      list.push({ tone: "warn", text: `Manutenção ${Math.round((manPerMonth / manAvg - 1) * 100)}% acima da sua média do ano.` });
+      list.push({ tone: "warn", text: `Manutenção ${Math.round((manPerMonth / manAvg - 1) * 100)}% acima da sua média do ano.`, action: { label: "Ver", filter: "manutencao" } });
     else list.push({ tone: "ok", text: `Manutenção da clínica dentro da média do ano (${brl(manAvg)} por mês).` });
   }
+  if (t.convenio) list.push({ tone: "info", text: `${brl(t.convenio)} vieram de convênio e ficam fora do carnê-leão.` });
   const paused = L.data.fixed.filter((f) => !f.active).length;
   if (paused) list.push({ tone: "info", text: `${paused} despesa${paused > 1 ? "s fixas pausadas" : " fixa pausada"}: não ${paused > 1 ? "entram" : "entra"} nos próximos meses.` });
   if (L.mode === "exemplo") list.push({ tone: "info", text: "13º da secretária: a 2ª parcela de R$ 950 vence em 20/12." });
@@ -313,31 +327,100 @@ function alertsFor(L: LedgerApi, model: Model) {
 }
 
 /* --------------------------------------------------------------------------
-   Lançamentos do período: procurar, editar e excluir (com desfazer)
+   Lançamentos: procurar, filtrar, editar, lançar de novo e excluir
    -------------------------------------------------------------------------- */
-function LedgerList({ L, model, onLaunch, onEdit }: { L: LedgerApi; model: Model; onLaunch: () => void; onEdit: (e: Entry) => void }) {
-  const [filter, setFilter] = useState<"all" | "in" | "out">("all");
+export type Filter = "all" | "in" | "out" | "confirmar" | Exclude<EntryKind, "receita">;
+
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: "all", label: "Todos" },
+  { id: "in", label: "Entradas" },
+  { id: "out", label: "Saídas" },
+  { id: "funcionarios", label: "Funcionário" },
+  { id: "manutencao", label: "Manutenção" },
+  { id: "carreira", label: "Carreira" },
+  { id: "outros", label: "Outras" },
+  { id: "confirmar", label: "A confirmar" },
+];
+
+const matches = (e: Entry, f: Filter) =>
+  f === "all" ||
+  (f === "in" ? e.kind === "receita" : f === "out" ? e.kind !== "receita" : f === "confirmar" ? Boolean(e.estimated) : e.kind === f);
+
+function EntryRow({ e, onEdit, onRemove, showYear }: { e: Entry; onEdit: (e: Entry) => void; onRemove?: (e: Entry) => void; showYear?: boolean }) {
+  return (
+    <li data-estimated={e.estimated ? "true" : undefined}>
+      <span className="fx-ledger-date">
+        {dayMonth(e.date)}
+        {showYear ? <small>{e.date.slice(0, 4)}</small> : null}
+      </span>
+      <span className="fx-chip" data-kind={e.kind}>
+        {e.kind === "receita" && e.source && e.source !== "particular" ? SOURCE_LABEL[e.source] : KIND_LABEL[e.kind]}
+      </span>
+      <button type="button" className="fx-ledger-label" onClick={() => onEdit(e)}>
+        {e.label}
+        {e.estimated ? <small data-tone="warn">estimado · confirmar</small> : e.fixedId ? <small>despesa fixa</small> : null}
+      </button>
+      <b data-in={e.kind === "receita" ? "true" : undefined}>
+        {e.kind === "receita" ? "+ " : "− "}
+        {brl(e.value)}
+      </b>
+      {onRemove ? (
+        <span className="fx-ledger-actions">
+          <button type="button" onClick={() => onEdit(e)} aria-label={`Editar ${e.label}`} title="Editar">
+            ✎
+          </button>
+          <button type="button" onClick={() => onRemove(e)} aria-label={`Excluir ${e.label}`} title="Excluir">
+            ×
+          </button>
+        </span>
+      ) : null}
+    </li>
+  );
+}
+
+export function LancamentosTab({
+  L,
+  model,
+  filter,
+  onFilter,
+  onLaunch,
+  onEdit,
+}: {
+  L: LedgerApi;
+  model: Model;
+  filter: Filter;
+  onFilter: (f: Filter) => void;
+  onLaunch: () => void;
+  onEdit: (e: Entry) => void;
+}) {
   const [query, setQuery] = useState("");
+  const [allMonths, setAllMonths] = useState(false);
   const [removed, setRemoved] = useState<Entry | null>(null);
-  const [showAll, setShowAll] = useState(false);
+  const [limit, setLimit] = useState(40);
   const months = model.period.months;
   const q = query.trim().toLowerCase();
   const rows = L.entries.filter(
-    (e) =>
-      months.includes(ymOf(e.date)) &&
-      (filter === "all" || (filter === "in" ? e.kind === "receita" : e.kind !== "receita")) &&
-      (!q || e.label.toLowerCase().includes(q)),
+    (e) => (allMonths || months.includes(ymOf(e.date))) && matches(e, filter) && (!q || e.label.toLowerCase().includes(q)),
   );
-  const shown = showAll ? rows : rows.slice(0, 12);
   const totalIn = rows.filter((e) => e.kind === "receita").reduce((s, e) => s + e.value, 0);
   const totalOut = rows.filter((e) => e.kind !== "receita").reduce((s, e) => s + e.value, 0);
+  const scope = allMonths ? "todos os meses" : model.period.name;
+
+  // Agrupa por mês quando a busca passa por vários meses.
+  const groups: { ym: string; items: Entry[] }[] = [];
+  for (const e of rows.slice(0, limit)) {
+    const ym = ymOf(e.date);
+    const g = groups[groups.length - 1];
+    if (g && g.ym === ym) g.items.push(e);
+    else groups.push({ ym, items: [e] });
+  }
 
   return (
     <section className="fx-panel fx-ledger" aria-label="Lançamentos">
       <header className="fx-panel-head">
         <Obj3D kind="receipt" size="sm" />
         <div>
-          <h3>Lançamentos de {model.period.name}</h3>
+          <h3>Lançamentos · {scope}</h3>
           <p>
             {rows.length} {rows.length === 1 ? "lançamento" : "lançamentos"} · entrou {brl(totalIn)} · saiu {brl(totalOut)}
           </p>
@@ -347,33 +430,29 @@ function LedgerList({ L, model, onLaunch, onEdit }: { L: LedgerApi; model: Model
         </button>
       </header>
       <div className="fx-ledger-tools">
-        <div className="fx-segments fx-segments-sm" role="tablist" aria-label="Filtrar">
-          {(
-            [
-              ["all", "Todos"],
-              ["in", "Entradas"],
-              ["out", "Saídas"],
-            ] as const
-          ).map(([id, label]) => (
-            <button key={id} type="button" role="tab" aria-selected={filter === id} onClick={() => setFilter(id)}>
-              {label}
-            </button>
-          ))}
-        </div>
         <input
           className="fx-ledger-search"
           type="search"
-          placeholder="Procurar lançamento"
+          placeholder="Procurar (ex.: aluguel, contador)"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           aria-label="Procurar lançamento"
         />
+        <label className="fx-check">
+          <input type="checkbox" checked={allMonths} onChange={(e) => setAllMonths(e.target.checked)} />
+          Em todos os meses
+        </label>
+      </div>
+      <div className="fx-filter-chips" role="tablist" aria-label="Filtrar">
+        {FILTERS.map((f) => (
+          <button key={f.id} type="button" role="tab" aria-selected={filter === f.id} data-kind={f.id} onClick={() => onFilter(f.id)}>
+            {f.label}
+          </button>
+        ))}
       </div>
       {removed ? (
         <div className="fx-undo" role="status">
-          <span>
-            “{removed.label}” excluído.
-          </span>
+          <span>“{removed.label}” excluído.</span>
           <button
             type="button"
             onClick={() => {
@@ -386,46 +465,34 @@ function LedgerList({ L, model, onLaunch, onEdit }: { L: LedgerApi; model: Model
         </div>
       ) : null}
       {rows.length === 0 ? (
-        <p className="fx-ledger-empty">{q || filter !== "all" ? "Nada encontrado com esse filtro." : `Nenhum lançamento em ${model.period.name}.`}</p>
+        <p className="fx-ledger-empty">{q || filter !== "all" ? "Nada encontrado com esse filtro." : `Nenhum lançamento em ${scope}.`}</p>
       ) : (
-        <ul className="fx-ledger-list">
-          {shown.map((e) => (
-            <li key={e.id}>
-              <span className="fx-ledger-date">{dayMonth(e.date)}</span>
-              <span className="fx-chip" data-kind={e.kind}>
-                {KIND_LABEL[e.kind]}
-              </span>
-              <button type="button" className="fx-ledger-label" onClick={() => onEdit(e)}>
-                {e.label}
-                {e.fixedId ? <small>despesa fixa</small> : null}
-              </button>
-              <b data-in={e.kind === "receita" ? "true" : undefined}>
-                {e.kind === "receita" ? "+ " : "− "}
-                {brl(e.value)}
-              </b>
-              <span className="fx-ledger-actions">
-                <button type="button" onClick={() => onEdit(e)} aria-label={`Editar ${e.label}`} title="Editar">
-                  ✎
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    L.removeEntry(e.id);
-                    setRemoved(e);
+        groups.map((g) => (
+          <div key={g.ym} className="fx-ledger-group">
+            {allMonths || months.length > 1 ? (
+              <h4 className="fx-ledger-month">
+                {monthName(g.ym)} de {ymYear(g.ym)}
+              </h4>
+            ) : null}
+            <ul className="fx-ledger-list">
+              {g.items.map((e) => (
+                <EntryRow
+                  key={e.id}
+                  e={e}
+                  onEdit={onEdit}
+                  onRemove={(x) => {
+                    L.removeEntry(x.id);
+                    setRemoved(x);
                   }}
-                  aria-label={`Excluir ${e.label}`}
-                  title="Excluir"
-                >
-                  ×
-                </button>
-              </span>
-            </li>
-          ))}
-        </ul>
+                />
+              ))}
+            </ul>
+          </div>
+        ))
       )}
-      {rows.length > 12 ? (
-        <button type="button" className="fx-btn-ghost fx-add" onClick={() => setShowAll((v) => !v)}>
-          {showAll ? "Mostrar menos" : `Ver todos os ${rows.length}`}
+      {rows.length > limit ? (
+        <button type="button" className="fx-btn-ghost fx-add" onClick={() => setLimit((v) => v + 60)}>
+          Mostrar mais ({rows.length - limit})
         </button>
       ) : null}
     </section>
@@ -467,8 +534,9 @@ function StartCard({ onLaunch, onFixed, onExamples }: { onLaunch: () => void; on
   );
 }
 
-/* ========================================================================== */
-
+/* ==========================================================================
+   Visão geral: só o que se olha todo dia
+   ========================================================================== */
 export function VisaoGeral({
   L,
   model,
@@ -476,6 +544,7 @@ export function VisaoGeral({
   onEdit,
   onPickMonth,
   onGoFixed,
+  onShowEntries,
 }: {
   L: LedgerApi;
   model: Model;
@@ -483,23 +552,21 @@ export function VisaoGeral({
   onEdit: (e: Entry) => void;
   onPickMonth: (ym: string) => void;
   onGoFixed: () => void;
+  onShowEntries: (f: Filter) => void;
 }) {
-  const [focus, setFocus] = useState<FiCat | "liquido">("carreira");
   const { period, t, prev } = model;
   const n = period.months.length;
   const margin = fiPct(t.net, t.gross);
-  const focusCat: ExpenseCat = focus === "liquido" || focus === "impostos" ? "carreira" : focus;
-  const detail = itemsBy(L.entries, period.months, focusCat);
-  const detailMax = Math.max(1, ...detail.map((d) => d.value));
   const alerts = alertsFor(L, model);
   const empty = !L.entries.some((e) => e.kind === "receita");
+  const recent = L.entries.filter((e) => period.months.includes(ymOf(e.date))).slice(0, 5);
 
   return (
     <>
       {empty ? <StartCard onLaunch={onLaunch} onFixed={onGoFixed} onExamples={() => L.setMode("exemplo")} /> : null}
 
       {/* Destaque: bruto → líquido, margem e evolução em 3D */}
-      <section className="fx-hero" aria-label="Faturamento">
+      <section className="fx-hero" aria-label="Faturamento" data-tour="fin-destaque">
         <div className="fx-hero-numbers">
           <div className="fx-hero-main">
             <Obj3D kind="piggy" size="lg" />
@@ -532,15 +599,8 @@ export function VisaoGeral({
         </div>
       </section>
 
-      {/* Meta, previsão e agenda */}
-      <div className={L.mode === "exemplo" ? "fx-row fx-row-3 fx-row-plan" : "fx-row"}>
-        <GoalCard goal={L.data.goal} onGoal={L.setGoal} net={t.net} months={n} />
-        <ForecastCard L={L} />
-        {L.mode === "exemplo" ? <AgendaCard /> : null}
-      </div>
-
-      {/* As três despesas que elas pediram */}
-      <div className="fx-expenses">
+      {/* As três despesas que elas pediram: tocar abre os lançamentos daquela despesa */}
+      <div className="fx-expenses" data-tour="fin-despesas">
         {EXPENSES.map((e, i) => {
           const value = t.cats[e.id];
           const pct = fiPct(value, t.gross);
@@ -549,10 +609,9 @@ export function VisaoGeral({
             <TiltCard
               key={e.id}
               className="fx-expense"
-              label={`${e.label}: ${brl(value)}, ${pct}% do bruto. Ver detalhes`}
+              label={`${e.label}: ${brl(value)}, ${pct}% do bruto. Ver lançamentos`}
               style={{ "--c": COLORS[e.id], animationDelay: `${i * 90}ms` } as CSSProperties}
-              onClick={() => setFocus(e.id)}
-              pressed={focusCat === e.id}
+              onClick={() => onShowEntries(e.id)}
             >
               <span className="fx-expense-head">
                 <Obj3D kind={e.id === "funcionarios" ? "team" : e.id === "manutencao" ? "clinic" : "cap"} />
@@ -585,13 +644,87 @@ export function VisaoGeral({
           );
         })}
       </div>
+      {t.cats.outros ? (
+        <button type="button" className="fx-others-line" onClick={() => onShowEntries("outros")}>
+          <i style={{ background: COLORS.outros }} />
+          Outras despesas (contador, conselho, cartão…): <b>{brl(t.cats.outros)}</b>
+          <span>ver lançamentos →</span>
+        </button>
+      ) : null}
 
-      {/* Cascata e rosca */}
+      {/* Alertas e últimos lançamentos */}
+      <div className="fx-row">
+        <section className="fx-panel fx-insights" aria-label="Alertas" data-tour="fin-alertas">
+          <header className="fx-panel-head">
+            <Obj3D kind="bell" size="sm" />
+            <div>
+              <h3>Alertas</h3>
+              <p>Gerados pelos seus números, sem custo extra.</p>
+            </div>
+          </header>
+          <ul className="fx-alerts">
+            {alerts.map((a, i) => (
+              <li key={i} data-tone={a.tone} style={{ animationDelay: `${i * 90}ms` }}>
+                <i aria-hidden="true">{a.tone === "warn" ? "!" : a.tone === "ok" ? "✓" : "i"}</i>
+                <span>
+                  {a.text}
+                  {a.action ? (
+                    <button type="button" className="fx-alert-action" onClick={() => onShowEntries(a.action!.filter)}>
+                      {a.action.label} →
+                    </button>
+                  ) : null}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="fx-panel fx-ledger" aria-label="Últimos lançamentos" data-tour="fin-ultimos">
+          <header className="fx-panel-head">
+            <Obj3D kind="receipt" size="sm" />
+            <div>
+              <h3>Últimos lançamentos</h3>
+              <p>{period.name}</p>
+            </div>
+            <button type="button" className="fx-btn-ghost" onClick={() => onShowEntries("all")}>
+              Ver todos
+            </button>
+          </header>
+          {recent.length ? (
+            <ul className="fx-ledger-list fx-ledger-compact">
+              {recent.map((e) => (
+                <EntryRow key={e.id} e={e} onEdit={onEdit} />
+              ))}
+            </ul>
+          ) : (
+            <p className="fx-ledger-empty">Nenhum lançamento em {period.name}.</p>
+          )}
+        </section>
+      </div>
+
+      {/* Meta, previsão e agenda */}
+      <div className={L.mode === "exemplo" ? "fx-row fx-row-3 fx-row-plan" : "fx-row"}>
+        <GoalCard goal={L.data.goal} onGoal={L.setGoal} net={t.net} months={n} />
+        <ForecastCard L={L} />
+        {L.mode === "exemplo" ? <AgendaCard /> : null}
+      </div>
+    </>
+  );
+}
+
+/* ==========================================================================
+   Relatório: os gráficos de análise (cascata, rosca e comparação)
+   ========================================================================== */
+export function RelatorioGraficos({ model }: { model: Model }) {
+  const [focus, setFocus] = useState<LedgerCat | "liquido">("liquido");
+  const { t } = model;
+  return (
+    <>
       <div className="fx-row">
         <section className="fx-panel" aria-label="Do bruto ao líquido">
           <header className="fx-panel-head">
             <div>
-              <h3>Do bruto ao líquido</h3>
+              <h3>Do bruto ao líquido · {model.period.name}</h3>
               <p>Cada degrau é o que sai antes do dinheiro chegar em você.</p>
             </div>
           </header>
@@ -607,74 +740,7 @@ export function VisaoGeral({
           <Donut3D gross={t.gross} cats={t.cats} net={t.net} focus={focus} onFocus={setFocus} />
         </section>
       </div>
-
       <CompareSection model={model} />
-
-      <LedgerList L={L} model={model} onLaunch={onLaunch} onEdit={onEdit} />
-
-      {/* Detalhe e alertas */}
-      <div className="fx-row">
-        <section className="fx-panel" aria-label="Detalhe da despesa">
-          <header className="fx-panel-head">
-            <div>
-              <h3>{EXPENSES.find((e) => e.id === focusCat)!.label}</h3>
-              <p>
-                {brl(t.cats[focusCat])} em {period.name}
-              </p>
-            </div>
-            <div className="fx-mini-tabs">
-              {EXPENSES.map((e) => (
-                <button
-                  key={e.id}
-                  type="button"
-                  aria-pressed={focusCat === e.id}
-                  style={{ "--c": COLORS[e.id] } as CSSProperties}
-                  onClick={() => setFocus(e.id)}
-                  aria-label={e.label}
-                >
-                  <i />
-                </button>
-              ))}
-            </div>
-          </header>
-          {detail.length ? (
-            <ul className="fx-detail" style={{ "--c": COLORS[focusCat] } as CSSProperties}>
-              {detail.map((d) => (
-                <li key={d.label}>
-                  <span>
-                    <strong>{d.label}</strong>
-                    <small>{d.fixed ? "despesa fixa" : d.count > 1 ? `${d.count} lançamentos` : "1 lançamento"}</small>
-                  </span>
-                  <b>{brl(d.value)}</b>
-                  <span className="fx-detail-bar">
-                    <i style={{ width: `${(d.value / detailMax) * 100}%` }} />
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="fx-ledger-empty">Nada lançado nesta categoria em {period.name}.</p>
-          )}
-        </section>
-
-        <section className="fx-panel fx-insights" aria-label="Alertas">
-          <header className="fx-panel-head">
-            <Obj3D kind="bell" size="sm" />
-            <div>
-              <h3>Alertas</h3>
-              <p>Gerados pelos seus números, sem custo extra.</p>
-            </div>
-          </header>
-          <ul className="fx-alerts">
-            {alerts.map((a, i) => (
-              <li key={i} data-tone={a.tone} style={{ animationDelay: `${i * 90}ms` }}>
-                <i aria-hidden="true">{a.tone === "warn" ? "!" : a.tone === "ok" ? "✓" : "i"}</i>
-                {a.text}
-              </li>
-            ))}
-          </ul>
-        </section>
-      </div>
     </>
   );
 }

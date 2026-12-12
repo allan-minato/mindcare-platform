@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 
 import { DespesasTab } from "@/components/gestao/financeiro/despesas";
 import { FechamentoTab } from "@/components/gestao/financeiro/fechamento";
@@ -9,7 +10,7 @@ import { useLedger } from "@/components/gestao/financeiro/ledger-store";
 import { Obj3D, type ObjKind } from "@/components/gestao/financeiro/objects";
 import { buildModel, type PeriodId } from "@/components/gestao/financeiro/state";
 import { LaunchSheet, type Entry } from "@/components/gestao/financeiro/ui";
-import { VisaoGeral } from "@/components/gestao/financeiro/visao-geral";
+import { LancamentosTab, RelatorioGraficos, VisaoGeral, type Filter } from "@/components/gestao/financeiro/visao-geral";
 import { addMonths, monthTitle, monthTotals, ymOf } from "@/lib/gestao/financeiro-ledger";
 
 /* ==========================================================================
@@ -20,13 +21,14 @@ import { addMonths, monthTitle, monthTotals, ymOf } from "@/lib/gestao/financeir
    Dois modos: exemplos (apresentação) e seus dados (uso real).
    ========================================================================== */
 
-type Tab = "geral" | "despesas" | "impostos" | "fechamento";
+type Tab = "geral" | "lancamentos" | "despesas" | "impostos" | "relatorio";
 
 const TABS: { id: Tab; label: string; hint: string; obj: ObjKind }[] = [
-  { id: "geral", label: "Visão geral", hint: "Bruto, líquido e metas", obj: "piggy" },
-  { id: "despesas", label: "Despesas", hint: "Fixas, equipe e carreira", obj: "calendar" },
-  { id: "impostos", label: "Impostos e recibos", hint: "Carnê-leão e recibos", obj: "receipt" },
-  { id: "fechamento", label: "Fechamento", hint: "Relatório em PDF", obj: "document" },
+  { id: "geral", label: "Visão geral", hint: "O mês num relance", obj: "piggy" },
+  { id: "lancamentos", label: "Lançamentos", hint: "Procurar e corrigir", obj: "receipt" },
+  { id: "despesas", label: "Despesas fixas", hint: "Fixas, equipe e carreira", obj: "calendar" },
+  { id: "impostos", label: "Impostos e recibos", hint: "Carnê-leão e recibos", obj: "coins" },
+  { id: "relatorio", label: "Relatório", hint: "Gráficos e PDF do mês", obj: "document" },
 ];
 
 const PERIODS: { id: PeriodId; label: string }[] = [
@@ -35,13 +37,17 @@ const PERIODS: { id: PeriodId; label: string }[] = [
   { id: "ano", label: "Ano até o mês" },
 ];
 
-type Sheet = { open: false } | { open: true; initial?: Entry };
+type Sheet = { open: false } | { open: true; initial?: Entry; preset?: Entry };
+
+const noopSubscribe = () => () => {};
+/** Veio do Início pelo "+ Lançar": abre o lançamento direto. */
+const launchFromUrl = () => new URLSearchParams(window.location.search).get("lancar") === "1";
 
 function ModeBar({ L }: { L: ReturnType<typeof useLedger> }) {
   const [confirm, setConfirm] = useState<null | "reset" | "clear">(null);
   const isExample = L.mode === "exemplo";
   return (
-    <div className="fx-modebar" data-mode={L.mode}>
+    <div className="fx-modebar" data-mode={L.mode} data-tour="fin-modo">
       <span className="fx-modebar-dot" aria-hidden="true" />
       <span className="fx-modebar-text">
         <strong>{isExample ? "Dados de exemplo" : "Seus dados"}</strong>
@@ -102,7 +108,19 @@ export function FinanceiroDashboard({ professional, storageKey }: { professional
   const [pickedRaw, setPickedRaw] = useState<{ mode: string; ym: string } | null>(null);
   const picked = pickedRaw?.mode === L.mode ? pickedRaw.ym : null;
   const setPicked = (m: string | null) => setPickedRaw(m ? { mode: L.mode, ym: m } : null);
-  const [sheet, setSheet] = useState<Sheet>({ open: false });
+  const [sheetState, setSheet] = useState<Sheet>({ open: false });
+  const [filter, setFilter] = useState<Filter>("all");
+  const wantsLaunch = useSyncExternalStore(noopSubscribe, launchFromUrl, () => false);
+  const isClient = useSyncExternalStore(noopSubscribe, () => true, () => false);
+  const [urlHandled, setUrlHandled] = useState(false);
+  const sheet: Sheet = sheetState.open ? sheetState : wantsLaunch && !urlHandled ? { open: true } : sheetState;
+  const closeSheet = () => {
+    setSheet({ open: false });
+    if (wantsLaunch && !urlHandled) {
+      setUrlHandled(true);
+      window.history.replaceState(null, "", window.location.pathname);
+    }
+  };
 
   const minYm = addMonths(L.todayYm, -24);
   const ym = picked && picked <= L.todayYm && picked >= minYm ? picked : L.todayYm;
@@ -139,7 +157,7 @@ export function FinanceiroDashboard({ professional, storageKey }: { professional
     <div className="fx-dash" ref={rootRef}>
       <ModeBar L={L} />
 
-      <nav className="fx-tabs" role="tablist" aria-label="Seções do financeiro">
+      <nav className="fx-tabs" role="tablist" aria-label="Seções do financeiro" data-tour="fin-abas">
         {TABS.map((x) => (
           <button key={x.id} type="button" role="tab" aria-selected={tab === x.id} onClick={() => setTab(x.id)}>
             <Obj3D kind={x.obj} size="sm" />
@@ -153,7 +171,7 @@ export function FinanceiroDashboard({ professional, storageKey }: { professional
 
       {tab !== "despesas" ? (
         <div className="fx-toolbar">
-          <div className="fx-monthnav" aria-label="Mês">
+          <div className="fx-monthnav" aria-label="Mês" data-tour="fin-mes">
             <button type="button" onClick={() => setPicked(addMonths(ym, -1))} disabled={ym <= minYm} aria-label="Mês anterior">
               ‹
             </button>
@@ -167,7 +185,7 @@ export function FinanceiroDashboard({ professional, storageKey }: { professional
               </button>
             ) : null}
           </div>
-          {tab === "geral" ? (
+          {tab === "geral" || tab === "lancamentos" || tab === "relatorio" ? (
             <div className="fx-segments" role="tablist" aria-label="Período">
               {PERIODS.map((p) => (
                 <button key={p.id} type="button" role="tab" aria-selected={p.id === periodId} onClick={() => setPeriodId(p.id)}>
@@ -176,11 +194,21 @@ export function FinanceiroDashboard({ professional, storageKey }: { professional
               ))}
             </div>
           ) : null}
-          <button type="button" className="fx-btn-primary" onClick={openLaunch}>
+          <button type="button" className="fx-btn-primary fx-launch-top" onClick={openLaunch} data-tour="fin-lancar">
             <span aria-hidden="true">＋</span> Lançar receita ou despesa
           </button>
         </div>
       ) : null}
+
+      {/* Celular: lançar sempre à mão (fora do painel para ficar preso à tela) */}
+      {isClient && !sheet.open
+        ? createPortal(
+            <button type="button" className="fx-fab" onClick={openLaunch} aria-label="Lançar receita ou despesa" data-tour="fin-lancar">
+              ＋
+            </button>,
+            document.body,
+          )
+        : null}
 
       <div className="fx-tab-body" key={tab}>
         {tab === "geral" ? (
@@ -194,31 +222,52 @@ export function FinanceiroDashboard({ professional, storageKey }: { professional
               setPeriodId("mes");
             }}
             onGoFixed={() => setTab("despesas")}
+            onShowEntries={(f) => {
+              setFilter(f);
+              setTab("lancamentos");
+            }}
+          />
+        ) : null}
+        {tab === "lancamentos" ? (
+          <LancamentosTab
+            L={L}
+            model={model}
+            filter={filter}
+            onFilter={setFilter}
+            onLaunch={openLaunch}
+            onEdit={(e) => setSheet({ open: true, initial: e })}
           />
         ) : null}
         {tab === "despesas" ? <DespesasTab L={L} /> : null}
         {tab === "impostos" ? <ImpostosTab L={L} ym={ym} professional={professional} /> : null}
-        {tab === "fechamento" ? <FechamentoTab L={L} ym={ym} professional={professional} /> : null}
+        {tab === "relatorio" ? (
+          <>
+            <RelatorioGraficos model={model} />
+            <FechamentoTab L={L} ym={ym} professional={professional} />
+          </>
+        ) : null}
       </div>
 
       {sheet.open ? (
         <LaunchSheet
-          key={sheet.initial?.id ?? "novo"}
+          key={sheet.initial?.id ?? (sheet.preset ? `copia-${sheet.preset.id}` : "novo")}
           initial={sheet.initial}
-          defaultDate={defaultDate}
+          preset={sheet.preset}
+          defaultDate={sheet.preset ? L.today : defaultDate}
           netFor={(m) => monthTotals(L.entries, m).net}
-          onClose={() => setSheet({ open: false })}
+          onClose={closeSheet}
           onSave={(entry) => {
             L.saveEntry(entry);
             const m = ymOf(entry.date);
             if (m <= L.todayYm) setPicked(m);
-            setSheet({ open: false });
+            closeSheet();
           }}
+          onDuplicate={sheet.initial ? () => setSheet({ open: true, preset: sheet.initial }) : undefined}
           onDelete={
             sheet.initial
               ? () => {
                   L.removeEntry(sheet.initial!.id);
-                  setSheet({ open: false });
+                  closeSheet();
                 }
               : undefined
           }

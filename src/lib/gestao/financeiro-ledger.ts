@@ -15,8 +15,12 @@ import {
   type FiCat,
 } from "@/lib/gestao/financeiro-data";
 
-export type ExpenseKind = Exclude<FiCat, "impostos">;
+/** Famílias do livro-caixa: as da demonstração + "outros" (contador, conselho, cartão…). */
+export type LedgerCat = FiCat | "outros";
+export type ExpenseKind = Exclude<LedgerCat, "impostos">;
 export type EntryKind = "receita" | ExpenseKind;
+/** De onde veio a receita. Convênio (pessoa jurídica) fica fora do carnê-leão. */
+export type IncomeSource = "particular" | "convenio" | "pacote";
 
 /** Um lançamento. `date` no formato AAAA-MM-DD. */
 export type LedgerEntry = {
@@ -25,8 +29,12 @@ export type LedgerEntry = {
   label: string;
   kind: EntryKind;
   value: number;
+  /** Só receitas: particular (padrão), convênio ou pacote. */
+  source?: IncomeSource;
   /** Veio de uma despesa fixa (gerado sozinho no mês). */
   fixedId?: string;
+  /** Despesa fixa de valor variável ainda não confirmada no mês. */
+  estimated?: boolean;
 };
 
 /** Despesa que se repete todo mês. `since` no formato AAAA-MM. */
@@ -38,6 +46,8 @@ export type FixedExpense = {
   day: number;
   active: boolean;
   since: string;
+  /** Valor muda todo mês (luz, água): entra como estimado até confirmar. */
+  variable?: boolean;
 };
 
 export type LedgerData = {
@@ -60,7 +70,15 @@ export type LedgerStore = {
   real: LedgerData | null;
 };
 
-export type Totals = { gross: number; net: number; cats: Record<FiCat, number> };
+export type Totals = {
+  gross: number;
+  net: number;
+  cats: Record<LedgerCat, number>;
+  /** Receita de convênio (fora da base do carnê-leão). */
+  convenio: number;
+};
+
+export const emptyCats = (): Record<LedgerCat, number> => ({ impostos: 0, funcionarios: 0, manutencao: 0, carreira: 0, outros: 0 });
 
 /* --------------------------------------------------------------------------
    Datas
@@ -120,33 +138,53 @@ export function allEntries(data: LedgerData, today: string): LedgerEntry[] {
       if (ym === todayYm && day > todayDay) break;
       const key = `${f.id}:${ym}`;
       if (data.skipped.includes(key)) continue;
-      generated.push({ id: `fx:${key}`, date: `${ym}-${pad(day)}`, label: f.label, kind: f.kind, value: f.value, fixedId: f.id });
+      generated.push({
+        id: `fx:${key}`,
+        date: `${ym}-${pad(day)}`,
+        label: f.label,
+        kind: f.kind,
+        value: f.value,
+        fixedId: f.id,
+        // Só o mês corrente pede confirmação; os anteriores ficam como estão.
+        ...(f.variable && ym === todayYm ? { estimated: true } : {}),
+      });
     }
   }
   return [...data.entries, ...generated].sort((a, b) => (a.date === b.date ? a.id.localeCompare(b.id) : b.date.localeCompare(a.date)));
 }
 
+/** Base do carnê-leão de um mês: receita de pessoa física − despesas dedutíveis. */
+export function carneInputs(t: Pick<Totals, "gross" | "convenio" | "cats">) {
+  // Estimativa conservadora: só equipe e clínica contam como dedutíveis.
+  return { pf: t.gross - t.convenio, deductible: t.cats.funcionarios + t.cats.manutencao };
+}
+
 /** Totais de um mês. Impostos = carnê-leão estimado do mês. */
 export function monthTotals(entries: LedgerEntry[], ym: string): Totals {
-  const cats: Record<FiCat, number> = { impostos: 0, funcionarios: 0, manutencao: 0, carreira: 0 };
+  const cats = emptyCats();
   let gross = 0;
+  let convenio = 0;
   for (const e of entries) {
     if (ymOf(e.date) !== ym) continue;
-    if (e.kind === "receita") gross += e.value;
-    else cats[e.kind] += e.value;
+    if (e.kind === "receita") {
+      gross += e.value;
+      if (e.source === "convenio") convenio += e.value;
+    } else cats[e.kind] += e.value;
   }
-  cats.impostos = Math.round(fiCarneLeao(gross, cats.funcionarios + cats.manutencao).tax);
-  const net = gross - cats.impostos - cats.funcionarios - cats.manutencao - cats.carreira;
-  return { gross, cats, net };
+  const c = carneInputs({ gross, convenio, cats });
+  cats.impostos = Math.round(fiCarneLeao(c.pf, c.deductible).tax);
+  const net = gross - cats.impostos - cats.funcionarios - cats.manutencao - cats.carreira - cats.outros;
+  return { gross, cats, net, convenio };
 }
 
 export function sumTotals(entries: LedgerEntry[], months: string[]): Totals {
-  const sum: Totals = { gross: 0, net: 0, cats: { impostos: 0, funcionarios: 0, manutencao: 0, carreira: 0 } };
+  const sum: Totals = { gross: 0, net: 0, cats: emptyCats(), convenio: 0 };
   for (const ym of months) {
     const m = monthTotals(entries, ym);
     sum.gross += m.gross;
     sum.net += m.net;
-    for (const k of Object.keys(sum.cats) as FiCat[]) sum.cats[k] += m.cats[k];
+    sum.convenio += m.convenio;
+    for (const k of Object.keys(sum.cats) as LedgerCat[]) sum.cats[k] += m.cats[k];
   }
   return sum;
 }
@@ -202,6 +240,18 @@ export function exampleLedger(): LedgerData {
       entries.push({ id: `ex-${ym}-${item.label}`, date: `${ym}-20`, label: item.label, kind: item.cat, value });
     }
   });
+  // Outras despesas e receitas de convênio/pacote, para o exemplo ficar realista.
+  for (let i = 0; i < FI_GROSS.length; i++) {
+    const ym = makeYm(2026, i);
+    entries.push({ id: `ex-${ym}-contador`, date: `${ym}-10`, label: "Contador", kind: "outros", value: 250 });
+    entries.push({ id: `ex-${ym}-cartao`, date: `${ym}-28`, label: "Taxa da maquininha", kind: "outros", value: 90 + (i % 3) * 15 });
+  }
+  entries.push({ id: "ex-2026-03-crm", date: "2026-03-31", label: "Anuidade do conselho", kind: "outros", value: 780 });
+  for (const e of entries) {
+    if (e.kind !== "receita" || !e.id.startsWith("ex-2026")) continue;
+    if (e.date.endsWith("-07")) Object.assign(e, { source: "pacote", label: "Pacotes mensais" });
+    if (e.date.endsWith("-21")) Object.assign(e, { source: "convenio", label: "Repasse do convênio" });
+  }
   // 2025: para comparar com o mesmo período do ano anterior.
   FI_GROSS_2025.forEach((gross, i) => entries.push(...weeklyIncome(makeYm(2025, i), gross, "ex25")));
   entries.push(...weeklyIncome("2025-12", 11900, "ex25"));
@@ -220,6 +270,7 @@ export function exampleLedger(): LedgerData {
     day: r.day,
     active: true,
     since: "2025-01",
+    ...(/luz|água|agua|internet|telefone/i.test(r.label) ? { variable: true } : {}),
   }));
   return {
     entries,
