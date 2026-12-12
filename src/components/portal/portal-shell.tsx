@@ -75,6 +75,8 @@ export type ShellNavItem = {
   refined?: boolean;
   /** O contador pede atenção agora (ex.: cobranças vencidas): fica em vermelho. */
   urgent?: boolean;
+  /** Situação do site no item "Visão do site": no ar ou ainda em preparo. */
+  siteState?: "live" | "preparing";
 };
 
 export type ShellNavGroup = {
@@ -471,6 +473,7 @@ export function PortalShell({
                         }
                         data-active={active ? "true" : "false"}
                         data-refined={item.refined ? "true" : undefined}
+                        data-site-state={item.siteState}
                         style={
                           item.refined ? ({ "--i": navIndex } as CSSProperties) : undefined
                         }
@@ -506,6 +509,17 @@ export function PortalShell({
                         {item.badge ? (
                           <span className="beta-badge beta-badge-sm">
                             {item.badge}
+                          </span>
+                        ) : null}
+                        {item.siteState === "preparing" ? (
+                          <span className="mc-nav-site-state" data-state="preparing" title="Seu site ainda não está no ar">
+                            <i aria-hidden="true" />
+                            Em preparo
+                          </span>
+                        ) : item.siteState === "live" ? (
+                          <span className="mc-nav-site-state" data-state="live" title="Seu site está no ar">
+                            <i aria-hidden="true" />
+                            <span className="sr-only">No ar</span>
                           </span>
                         ) : null}
                         {item.count ? (
@@ -1115,7 +1129,7 @@ const APP_DEMO_COUNTS = { agenda: 1, pacientes: 2, financeiro: 3 };
 
 const isUnder = (base: string) => (p: string) => p === base || p.startsWith(`${base}/`);
 
-export function buildAppNavGroups(siteId?: string | null): ShellNavGroup[] {
+export function buildAppNavGroups(siteId?: string | null, siteLive = false): ShellNavGroup[] {
   const siteRoot = siteId ? `/app/sites/${siteId}` : null;
   return [
     {
@@ -1137,7 +1151,7 @@ export function buildAppNavGroups(siteId?: string | null): ShellNavGroup[] {
     {
       label: "Meu site",
       items: [
-        { href: "/app/meu-site", label: "Visão do site", icon: IconGlobe, refined: true, match: (p) => isUnder("/app/meu-site")(p) || (siteRoot ? p === siteRoot : false) },
+        { href: "/app/meu-site", label: "Visão do site", icon: IconGlobe, refined: true, siteState: siteLive ? "live" : "preparing", match: (p) => isUnder("/app/meu-site")(p) || (siteRoot ? p === siteRoot : false) },
         ...(siteRoot
           ? [
               { href: `${siteRoot}/blog`, label: "Blog", icon: IconBookOpen, refined: true, match: isUnder(`${siteRoot}/blog`) },

@@ -13,14 +13,17 @@ import type { ProfessionalAccessProfile } from "@/lib/auth/professional";
 export function ProfessionalShell({
   profile,
   siteId,
+  siteLive = false,
   children,
 }: {
   profile: ProfessionalAccessProfile;
   /** Site principal: alimenta o grupo "Meu site" do menu. */
   siteId?: string | null;
+  /** O site principal já está no ar (muda o item "Visão do site"). */
+  siteLive?: boolean;
   children: ReactNode;
 }) {
-  const navGroups = buildAppNavGroups(siteId);
+  const navGroups = buildAppNavGroups(siteId, siteLive);
 
   return (
     <PortalShell

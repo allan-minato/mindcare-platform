@@ -69,7 +69,11 @@ async function AppGate({ children }: { children: ReactNode }) {
 
   return (
     <div className={`${display.variable} ${sans.variable} portal-root`}>
-      <ProfessionalShell profile={access.profile} siteId={primary?.id ?? null}>
+      <ProfessionalShell
+        profile={access.profile}
+        siteId={primary?.id ?? null}
+        siteLive={Boolean(primary?.live_publication_id)}
+      >
         {children}
       </ProfessionalShell>
     </div>

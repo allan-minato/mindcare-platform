@@ -13,7 +13,6 @@ import { GestaoDemoNotice } from "@/components/portal/gestao-view";
 import {
   IconArrowRight,
   IconExternalLink,
-  IconGlobe,
   IconLayout,
   IconSparkles,
 } from "@/components/portal/icons";
@@ -46,6 +45,14 @@ const REQUEST_LABEL: Partial<Record<PublicationRequestStatus, string>> = {
   awaiting_approval: "Seu site está pronto. Falta só o seu ok para ir ao ar.",
   approved: "Aprovado. A equipe coloca o site no ar em seguida.",
 };
+
+/* Etapas mostradas no aviso do site, da ida do pedido até ir ao ar. */
+const REQUEST_STEPS: { status: PublicationRequestStatus; label: string }[] = [
+  { status: "pending", label: "Pedido" },
+  { status: "in_progress", label: "Produção" },
+  { status: "awaiting_approval", label: "Seu ok" },
+  { status: "approved", label: "No ar" },
+];
 
 /* Resumo do financeiro: os mesmos números do painel (modo demonstração). */
 const FIN_SUMMARY = {
@@ -137,13 +144,23 @@ export default async function PortalHomePage() {
     <PortalPage wide className="home2">
       {openRequest && siteRoot ? (
         <Link href={openRequest.status === "awaiting_approval" ? `${siteRoot}/publicar` : "/app/meu-site"} className="home2-banner" data-status={openRequest.status}>
-          <span className="home2-banner-icon" aria-hidden="true">
-            <IconGlobe size={16} />
-          </span>
+          <Obj3D kind="globe" size="sm" />
           <span className="home2-banner-text">
             <strong>Seu site</strong>
             <span>{REQUEST_LABEL[openRequest.status] ?? "A equipe MindCare está cuidando da publicação."}</span>
           </span>
+          <ol className="home2-steps" aria-label="Etapas da publicação">
+            {REQUEST_STEPS.map((step, index) => {
+              const current = REQUEST_STEPS.findIndex((x) => x.status === openRequest.status);
+              const state = index < current ? "done" : index === current ? "now" : "next";
+              return (
+                <li key={step.status} data-state={state} aria-current={state === "now" ? "step" : undefined}>
+                  <i aria-hidden="true" />
+                  <span>{step.label}</span>
+                </li>
+              );
+            })}
+          </ol>
           <span className="home2-banner-cta">
             {openRequest.status === "awaiting_approval" ? "Revisar e aprovar" : "Acompanhar"}
             <IconArrowRight size={14} />
