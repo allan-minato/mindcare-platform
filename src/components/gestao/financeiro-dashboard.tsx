@@ -88,6 +88,7 @@ export function FinanceiroDashboard({ professional }: { professional: string }) 
 
       {launchOpen ? (
         <LaunchSheet
+          net={nov.t.net}
           onClose={() => setLaunchOpen(false)}
           onAdd={(entry) => {
             setAdded((list) => [...list, { ...entry, id: `${entry.id}-${list.length}` }]);

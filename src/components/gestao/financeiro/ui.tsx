@@ -3,6 +3,7 @@
 import { createPortal } from "react-dom";
 import { useEffect, useId, useRef, useState, type CSSProperties, type FormEvent, type PointerEvent, type ReactNode } from "react";
 
+import { Obj3D, type ObjKind } from "@/components/gestao/financeiro/objects";
 import {
   FI_CATS,
   FI_MONTH_LABELS,
@@ -421,11 +422,44 @@ export function TiltCard({
 /* --------------------------------------------------------------------------
    Lançar (demonstração): entra na tela e nos totais de novembro
    -------------------------------------------------------------------------- */
-export function LaunchSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (e: Entry) => void }) {
+/* Sugestões de descrição e valores rápidos por tipo de lançamento. */
+const LAUNCH_HINTS: Record<EntryKind, { obj: ObjKind; tips: string[]; amounts: number[] }> = {
+  receita: { obj: "coins", tips: ["Sessão avulsa", "Pacote mensal", "Sessões da semana", "Avaliação inicial"], amounts: [300, 600, 1200, 2400] },
+  funcionarios: { obj: "team", tips: ["Salário da secretária", "Vale-transporte", "13º salário", "Encargos"], amounts: [380, 950, 1900] },
+  manutencao: { obj: "clinic", tips: ["Aluguel da sala", "Conta de luz", "Internet", "Limpeza"], amounts: [120, 260, 320, 1800] },
+  carreira: { obj: "cap", tips: ["Supervisão clínica", "Parcela da formação", "Congresso", "Livros"], amounts: [150, 350, 600, 1200] },
+};
+
+const EXPENSE_KINDS: { id: ExpenseCat; label: string; hint: string }[] = [
+  { id: "funcionarios", label: "Equipe", hint: "Salário e encargos" },
+  { id: "manutencao", label: "Clínica", hint: "Aluguel e contas" },
+  { id: "carreira", label: "Carreira", hint: "Cursos e supervisão" },
+];
+
+function parseAmount(raw: string) {
+  // Só reais inteiros: o que vier depois da vírgula é ignorado.
+  const digits = raw.split(",")[0].replace(/\D/g, "").slice(0, 7);
+  return digits ? Number(digits) : 0;
+}
+
+export function LaunchSheet({
+  net,
+  onClose,
+  onAdd,
+}: {
+  /** Líquido de novembro hoje, para mostrar o efeito do lançamento. */
+  net: number;
+  onClose: () => void;
+  onAdd: (e: Entry) => void;
+}) {
   const [kind, setKind] = useState<EntryKind>("receita");
   const [label, setLabel] = useState("");
   const [value, setValue] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const amount = parseAmount(value);
+  const isIn = kind === "receita";
+  const hints = LAUNCH_HINTS[kind];
+  const after = net + (isIn ? amount : -amount);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
@@ -433,69 +467,146 @@ export function LaunchSheet({ onClose, onAdd }: { onClose: () => void; onAdd: (e
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
 
+  const pickKind = (k: EntryKind) => {
+    setKind(k);
+    setError(null);
+  };
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
-    const amount = Math.round(Number(value.replace(/\./g, "").replace(",", ".")));
-    if (!label.trim()) return setError("Escreva uma descrição.");
-    if (!amount || amount <= 0) return setError("Informe um valor maior que zero.");
+    if (!amount) return setError("Quanto foi? Digite o valor ou toque num dos atalhos.");
+    if (!label.trim()) return setError("Dê um nome curto, como \u201cAluguel da sala\u201d.");
     onAdd({ id: `n${label}${amount}${kind}`, date: "Agora", label: label.trim(), kind, value: amount });
   };
 
   return createPortal(
     <div className="fx-sheet-backdrop" onClick={onClose}>
-      <form className="fx-sheet" onClick={(e) => e.stopPropagation()} onSubmit={submit} aria-label="Novo lançamento">
-        <header>
-          <strong>Novo lançamento</strong>
-          <button type="button" onClick={onClose} aria-label="Fechar">
+      <form
+        className="fx-sheet fx-launch"
+        data-flow={isIn ? "in" : "out"}
+        onClick={(e) => e.stopPropagation()}
+        onSubmit={submit}
+        aria-label="Novo lançamento"
+      >
+        <header className="fx-launch-head">
+          <Obj3D kind={hints.obj} />
+          <div>
+            <strong>Novo lançamento</strong>
+            <span>Entra nos números de novembro</span>
+          </div>
+          <button type="button" className="fx-launch-close" onClick={onClose} aria-label="Fechar">
             ×
           </button>
         </header>
-        <div className="fx-kinds" role="radiogroup" aria-label="Tipo">
-          {(Object.keys(KIND_LABEL) as EntryKind[]).map((k) => (
-            <button
-              key={k}
-              type="button"
-              role="radio"
-              aria-checked={kind === k}
-              data-kind={k}
-              onClick={() => setKind(k)}
-            >
-              {KIND_LABEL[k]}
-            </button>
-          ))}
+
+        <div className="fx-flow" role="radiogroup" aria-label="Entrou ou saiu dinheiro?">
+          <button type="button" role="radio" aria-checked={isIn} onClick={() => pickKind("receita")}>
+            <i aria-hidden="true">↓</i> Entrou
+          </button>
+          <button type="button" role="radio" aria-checked={!isIn} onClick={() => {
+              if (isIn) pickKind("manutencao");
+            }}>
+            <i aria-hidden="true">↑</i> Saiu
+          </button>
+          <span className="fx-flow-thumb" aria-hidden="true" />
         </div>
-        <label>
-          Descrição
+
+        {isIn ? null : (
+          <div className="fx-cats" role="radiogroup" aria-label="Com o quê?">
+            {EXPENSE_KINDS.map((c) => (
+              <button
+                key={c.id}
+                type="button"
+                role="radio"
+                aria-checked={kind === c.id}
+                data-kind={c.id}
+                onClick={() => pickKind(c.id)}
+              >
+                <Obj3D kind={LAUNCH_HINTS[c.id].obj} size="sm" />
+                <strong>{c.label}</strong>
+                <small>{c.hint}</small>
+              </button>
+            ))}
+          </div>
+        )}
+
+        <label className="fx-amount">
+          <span className="fx-amount-label">Valor</span>
+          <span className="fx-amount-field">
+            <em>R$</em>
+            <input
+              value={amount ? amount.toLocaleString("pt-BR") : ""}
+              onChange={(e) => {
+                setValue(e.target.value);
+                setError(null);
+              }}
+              inputMode="numeric"
+              placeholder="0"
+              aria-label="Valor em reais"
+              autoFocus
+            />
+          </span>
+          <span className="fx-quick" role="group" aria-label="Valores rápidos">
+            {hints.amounts.map((a) => (
+              <button
+                key={a}
+                type="button"
+                data-on={amount === a ? "true" : undefined}
+                onClick={() => {
+                  setValue(String(a));
+                  setError(null);
+                }}
+              >
+                {brl(a)}
+              </button>
+            ))}
+          </span>
+        </label>
+
+        <label className="fx-desc">
+          <span className="fx-amount-label">Descrição</span>
           <input
             value={label}
             onChange={(e) => {
               setLabel(e.target.value);
               setError(null);
             }}
-            placeholder={kind === "receita" ? "Sessões da semana" : kind === "carreira" ? "Curso de terapia do esquema" : "Conta de luz"}
-            autoFocus
+            placeholder={hints.tips[0]}
           />
+          <span className="fx-tips" role="group" aria-label="Sugestões">
+            {hints.tips.map((t) => (
+              <button
+                key={t}
+                type="button"
+                data-on={label === t ? "true" : undefined}
+                onClick={() => {
+                  setLabel(t);
+                  setError(null);
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </span>
         </label>
-        <label>
-          Valor (R$)
-          <input
-            value={value}
-            onChange={(e) => {
-              setValue(e.target.value);
-              setError(null);
-            }}
-            inputMode="decimal"
-            placeholder="350"
-          />
-        </label>
+
+        <div className="fx-impact" data-up={after >= net ? "true" : "false"} aria-live="polite">
+          <span>Ficou com você em novembro</span>
+          <strong>
+            {brl(net)}
+            <i aria-hidden="true">→</i>
+            <b>{brl(after)}</b>
+          </strong>
+        </div>
+
         {error ? <p className="fx-sheet-error">{error}</p> : null}
-        <p className="fx-sheet-note">Demonstração: entra nos números de novembro, mas não é gravado.</p>
-        <button type="submit" className="fx-btn-primary">
-          Lançar
+
+        <button type="submit" className="fx-launch-submit">
+          {amount ? `Lançar ${isIn ? "entrada" : "saída"} de ${brl(amount)}` : "Lançar"}
         </button>
+        <p className="fx-sheet-note">Demonstração: aparece na tela, mas nada é gravado.</p>
       </form>
     </div>,
     document.body,
   );
 }
-
