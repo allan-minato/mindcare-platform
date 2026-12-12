@@ -20993,3 +20993,67 @@ a.blog-new-btn:focus-visible { outline: 3px solid var(--portal-sage-soft); outli
   .mc-sidebar[data-mode="app"] .mc-nav-ico svg,
   .mc-sidebar[data-mode="app"] .mc-nav-item-label { transition: none; }
 }
+
+/* --------------------------------------------------------------------------
+   Menu escuro · notificações em "neon suave"
+   Contador quadradinho de contorno fino que respira em brilho: verde-menta
+   no normal, vermelho só quando é urgente. Entra com um leve acender.
+   -------------------------------------------------------------------------- */
+.mc-sidebar[data-mode="app"] .mc-nav-item .mc-nav-count {
+  min-width: 1.2rem;
+  height: 1.2rem;
+  padding: 0 0.32rem;
+  border-radius: 6px;
+  background: rgba(127, 209, 168, 0.08);
+  border: 0.5px solid rgba(127, 209, 168, 0.5);
+  color: #7fd1a8;
+  font-weight: 600;
+  text-shadow: 0 0 6px rgba(127, 209, 168, 0.55);
+  box-shadow: 0 0 8px rgba(127, 209, 168, 0.25);
+  animation:
+    mc-neon-on 0.9s ease-out calc(var(--i, 0) * 40ms + 0.3s) both,
+    mc-neon-breathe 2.8s ease-in-out calc(var(--i, 0) * 0.3s + 1.2s) infinite;
+}
+.mc-sidebar[data-mode="app"] .mc-nav-item .mc-nav-count[data-urgent="true"] {
+  background: rgba(240, 87, 74, 0.1);
+  border-color: rgba(255, 138, 128, 0.6);
+  color: #ff8a80;
+  text-shadow: 0 0 6px rgba(240, 87, 74, 0.7);
+  box-shadow: 0 0 8px rgba(240, 87, 74, 0.3);
+  animation:
+    mc-neon-on 0.9s ease-out calc(var(--i, 0) * 40ms + 0.3s) both,
+    mc-neon-breathe-urgent 2.2s ease-in-out 1.2s infinite;
+}
+.mc-sidebar[data-mode="app"] .mc-nav-item[data-active="true"] .mc-nav-count[data-urgent="true"] {
+  background: rgba(240, 87, 74, 0.16);
+}
+.mc-sidebar[data-mode="app"] .mc-nav-item:hover .mc-nav-count {
+  border-color: rgba(127, 209, 168, 0.85);
+  background: rgba(127, 209, 168, 0.14);
+}
+.mc-sidebar[data-mode="app"] .mc-nav-item:hover .mc-nav-count[data-urgent="true"] {
+  border-color: rgba(255, 138, 128, 0.9);
+  background: rgba(240, 87, 74, 0.18);
+}
+
+/* Acende como uma lâmpada de neon: duas piscadas e fica */
+@keyframes mc-neon-on {
+  0%   { opacity: 0; filter: brightness(0.4); }
+  30%  { opacity: 1; filter: brightness(1.6); }
+  42%  { opacity: 0.35; filter: brightness(0.6); }
+  56%  { opacity: 1; filter: brightness(1.4); }
+  66%  { opacity: 0.6; }
+  100% { opacity: 1; filter: brightness(1); }
+}
+@keyframes mc-neon-breathe {
+  0%, 100% { box-shadow: 0 0 6px rgba(127, 209, 168, 0.2); }
+  50%      { box-shadow: 0 0 0 3px rgba(127, 209, 168, 0.12), 0 0 14px rgba(127, 209, 168, 0.55); }
+}
+@keyframes mc-neon-breathe-urgent {
+  0%, 100% { box-shadow: 0 0 6px rgba(240, 87, 74, 0.28); }
+  50%      { box-shadow: 0 0 0 3px rgba(240, 87, 74, 0.15), 0 0 16px rgba(240, 87, 74, 0.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc-sidebar[data-mode="app"] .mc-nav-item .mc-nav-count { animation: none; }
+}
